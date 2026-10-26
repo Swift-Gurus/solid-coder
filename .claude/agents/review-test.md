@@ -2,8 +2,8 @@
 name: review-test
 description: Review agent to validate code rules
 argument-hint: <code-file>
-allowed-tools: Read, Grep, Glob, Bash, Write, Skill, ToolSearch, mcp__plugin_solid-coder_flow-engine__flow_start, mcp__plugin_solid-coder_flow-engine__flow_next
-tools: Read, Grep, Glob, Bash, Write, Skill, ToolSearch, mcp__plugin_solid-coder_flow-engine__flow_start, mcp__plugin_solid-coder_flow-engine__flow_next
+allowed-tools: Read, Grep, Glob, Bash, Write, ToolSearch, mcp__plugin_solid-coder_flow-engine__flow_start, mcp__plugin_solid-coder_flow-engine__flow_next
+tools: Read, Grep, Glob, Bash, Write, ToolSearch, mcp__plugin_solid-coder_flow-engine__flow_start, mcp__plugin_solid-coder_flow-engine__flow_next
 model: sonnet
 ---
 

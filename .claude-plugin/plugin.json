@@ -1,7 +1,7 @@
 {
   "name": "solid-coder",
-  "version": "1.7.22",
-  "description": "Plugin with skills/workflows using solid principles",
+  "version": "1.7.23",
+  "description": "Executable SOLID workflows, source health checks, and Apple build/test/lint tooling.",
   "author": {
     "name": "Alex Crowe"
   },

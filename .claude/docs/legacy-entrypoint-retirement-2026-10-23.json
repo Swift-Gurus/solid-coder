@@ -1,7 +1,7 @@
 {
   "date": "2026-10-23",
-  "status": "implemented and non-live verified; uncommitted",
-  "scope": "Disable automatic MCP and skill/agent entrypoints; preserve all handlers, scripts, schemas and archived instructions. No global settings or installed plugin caches modified.",
+  "status": "All repository skill and legacy plugin-agent entrypoints disabled and focused checks passed; installed clients not refreshed.",
+  "scope": "Retire all solid-coder skills, including project maintenance and spec authoring, and all legacy skill-driven plugin agents in favor of flow-engine. Preserve handlers, scripts, schemas and disabled instructions. Installed caches and global settings unchanged.",
   "active_mcp_tools": {
     "docs": [
       "get_candidate_tags",
@@ -60,27 +60,8 @@
   },
   "tools_before": 36,
   "tools_after": 18,
-  "active_skills": [
-    "build-spec",
-    "build-spec-from-code",
-    "code",
-    "cohesion-cluster",
-    "create-type",
-    "find-spec",
-    "predict-loc-heuristic",
-    "predict-loc-skeleton",
-    "propose-split",
-    "scope-synthesize",
-    "validate-spec"
-  ],
-  "active_agents": [
-    "code-agent",
-    "cohesion-cluster-agent",
-    "predict-loc-heuristic-agent",
-    "predict-loc-skeleton-agent",
-    "propose-split-agent",
-    "scope-synthesize-agent"
-  ],
+  "active_skills": [],
+  "active_agents": [],
   "archived_entrypoints": [
     {
       "original": "skills/validate-completeness/SKILL.md",
@@ -201,6 +182,96 @@
       "original": "agents/synthesize-fixes-agent.md",
       "disabled": "agents/synthesize-fixes-agent.md.disabled",
       "sha256": "f5afc18c871cf2bf83e2a524d74634a538a40b88f473cd529c07e2db33130ad3"
+    },
+    {
+      "original": "skills/build-spec/SKILL.md",
+      "disabled": "skills/build-spec/SKILL.md.disabled",
+      "sha256": "2025bd166afdbd693fae673c7b0eac012b34f34d7d2607bb374bde10cc629a75"
+    },
+    {
+      "original": "skills/build-spec-from-code/SKILL.md",
+      "disabled": "skills/build-spec-from-code/SKILL.md.disabled",
+      "sha256": "c42a5288a44a964c2908e1babc3df4b95257267c4a23dea0e150f1a9ace99b5b"
+    },
+    {
+      "original": "skills/code/SKILL.md",
+      "disabled": "skills/code/SKILL.md.disabled",
+      "sha256": "47906bb706ea34fc0a7f8bcb4ec93542da65e1111b0870add714f6768e8bfe3f"
+    },
+    {
+      "original": "skills/cohesion-cluster/SKILL.md",
+      "disabled": "skills/cohesion-cluster/SKILL.md.disabled",
+      "sha256": "db0f096d8da3284a50bf045741da88b8a60fc85433fe44fdf9992b903be59a5d"
+    },
+    {
+      "original": "skills/create-type/SKILL.md",
+      "disabled": "skills/create-type/SKILL.md.disabled",
+      "sha256": "26756a4370cbc52ba68e5012334ae91573f3c353f2cbe2db3edd8217489e81c9"
+    },
+    {
+      "original": "skills/find-spec/SKILL.md",
+      "disabled": "skills/find-spec/SKILL.md.disabled",
+      "sha256": "b6cd353997550c638aad865a04e4fe103bd703258da57d7244f81c0bc88c7ec4"
+    },
+    {
+      "original": "skills/predict-loc-heuristic/SKILL.md",
+      "disabled": "skills/predict-loc-heuristic/SKILL.md.disabled",
+      "sha256": "83f92084deaffe2ff14c8ade469c86bbdcab03acee033290d6b14ba56a046566"
+    },
+    {
+      "original": "skills/predict-loc-skeleton/SKILL.md",
+      "disabled": "skills/predict-loc-skeleton/SKILL.md.disabled",
+      "sha256": "7557ab1ca5da97eaa8a81d7decdb793bd3463c1dcbc9af86d8fcaeba3c03c317"
+    },
+    {
+      "original": "skills/propose-split/SKILL.md",
+      "disabled": "skills/propose-split/SKILL.md.disabled",
+      "sha256": "741a813cec2c293c053f8e1b62caed4e86237008739c4c94c65c49e535018668"
+    },
+    {
+      "original": "skills/scope-synthesize/SKILL.md",
+      "disabled": "skills/scope-synthesize/SKILL.md.disabled",
+      "sha256": "2ac0ca925ea9cd9f50ba4e8b4c4982500c988dc1869f23a1f3ccd2da48d0f115"
+    },
+    {
+      "original": "skills/validate-spec/SKILL.md",
+      "disabled": "skills/validate-spec/SKILL.md.disabled",
+      "sha256": "9ede4dec16778d3261ecf133f414d5fbb031a0a02d694c3c04a0a5e77783bfb6"
+    },
+    {
+      "original": ".claude/skills/version-bumper/SKILL.md",
+      "disabled": ".claude/skills/version-bumper/SKILL.md.disabled",
+      "sha256": "7e0e0b408fc5788f8443719a0b57b2ef6c89b9324d1622fd0426f5cb65c60105"
+    },
+    {
+      "original": "agents/code-agent.md",
+      "disabled": "agents/code-agent.md.disabled",
+      "sha256": "dfe9daacbac2ea71c3918588341c2ac8d94959e02c1d088cfc4250cbd5b6b9d8"
+    },
+    {
+      "original": "agents/cohesion-cluster-agent.md",
+      "disabled": "agents/cohesion-cluster-agent.md.disabled",
+      "sha256": "4e49c1b4973fa2c262c4808449060fb642dcff67e51652d6da8f3cea90bf9967"
+    },
+    {
+      "original": "agents/predict-loc-heuristic-agent.md",
+      "disabled": "agents/predict-loc-heuristic-agent.md.disabled",
+      "sha256": "d22c1563844d819c770162b37bb5b6babd4f59d5559bc325d4f6ac16cc907d17"
+    },
+    {
+      "original": "agents/predict-loc-skeleton-agent.md",
+      "disabled": "agents/predict-loc-skeleton-agent.md.disabled",
+      "sha256": "7fdc30ad95f6fb4c645c57a99343f43282bf935b05b65aa46d2315420a6d4007"
+    },
+    {
+      "original": "agents/propose-split-agent.md",
+      "disabled": "agents/propose-split-agent.md.disabled",
+      "sha256": "d9a13114c60853a9a82cd170581c7f3433477b76a020e017634b3e0db51bab1a"
+    },
+    {
+      "original": "agents/scope-synthesize-agent.md",
+      "disabled": "agents/scope-synthesize-agent.md.disabled",
+      "sha256": "9d187cf2955509c9ac62e818596f3dfba1280e76dc5331774b675623372c4d7d"
     }
   ],
   "removed_server_registrations": {
@@ -223,39 +294,84 @@
     }
   },
   "retained_dependencies": {
-    "get_output_path": "Used by legacy health output resolution and retained validate-spec scope measurement.",
-    "docs_tools": "Retain health detection/fix/severity and standalone coding rules/pattern/tag tools.",
-    "spec_authoring": "CLI scripts and gateway functions remain accessible even though the specs MCP server is not registered.",
+    "get_output_path": "Used by legacy health output resolution; no discoverable validate-spec skill remains.",
+    "docs_tools": "Retain legacy health detection/fix/severity and internal rule/pattern/tag capabilities; standalone coding skill is disabled.",
+    "spec_authoring": "Scripts and gateway functions remain as internal implementation; all spec-authoring skill entrypoints are disabled. Replacement flow-engine authoring workflows remain a migration gap.",
     "project_review_agent": ".claude/agents/review-test.md uses dedicated flow-engine and is retained.",
-    "legacy_verification_harness": "Its preserved archived prompt uses submit_batch_findings. Unused single submit_findings permission is removed from its allowed-tools list; the internal callable remains available to old CLI/helper tests."
+    "legacy_verification_harness": "Its preserved archived prompt uses submit_batch_findings. Unused single submit_findings permission is removed from its allowed-tools list; the internal callable remains available to old CLI/helper tests.",
+    "version_bumper": "Project maintenance skill is disabled under .claude/skills; .agents/skills/version-bumper points to the same directory and exposes no active SKILL.md. Its script is preserved for explicit maintenance use."
   },
   "restore": "Rename each archived entrypoint to its original name; restore the specs server entries shown here; remove or extend _ENABLED_MCP_TOOLS in docs/server.py and pipeline/application_bootstrapper_factory.py. Remove enabled_tools filters (or pass None) to restore every retained MCP handler. Legacy harness prompt path must match the restored skill filename.",
   "validation": {
-    "focused_tests_passed": 101,
-    "focused_subtests_passed": 14,
-    "non_live_tests_passed": 3197,
-    "subtests_passed": 322,
-    "existing_skips": 4,
-    "subtest_count_change": "Two per-server subtests disappear because specs registration was removed from .mcp.json and .claude-plugin/plugin.json; all configured-server startup checks remain intact.",
-    "mcp_rpc": "All four configured servers initialize; 18 retained metadata/schema descriptors exactly match the baseline; all 14 retired docs/pipeline RPC calls reject as unknown tools; specs server registrations are absent from both host manifests.",
-    "preserved_archive_files": 24,
-    "archive_bytes_identical": true,
-    "retained_health_tools": "Legacy and workflow session allowlists verified against retained MCP surfaces; archived review harness builds its explicit prompt.",
-    "ruff_changed_files": "passed",
-    "ruff_whole_repo": "passed: zero findings with project-pinned Ruff 0.17.1 and installed Ruff 0.17.2 after restoring the approved local BLE001 exemption",
-    "gate_enabled": true,
-    "infrastructure_failures": [],
+    "archive_integrity": "42 disabled entrypoints match ledger SHA-256 and committed pre-retirement bytes; original active paths absent.",
+    "discovery": "Zero active SKILL.md entrypoints across skills, .claude/skills, and linked .agents/skills; zero legacy plugin agents. Direct flow-engine review agent retained without Skill permission.",
     "live_checks_run": false,
     "installed_caches_modified": false,
-    "latest_scoped_tests": {
-      "permission_hook": 18,
-      "retirement_contracts": 7,
-      "harness_and_other_non_live": 171,
-      "subtests": 18
-    },
-    "latest_infrastructure_observations": [
-      "mise exec returned Operation not permitted in sandbox; existing standalone Ruff binaries pass; machine setup unchanged"
-    ]
+    "historical_results": "See partial_retirement_2026_10_23.validation; not evidence of corrected-scope completion.",
+    "focused_retirement_and_pipeline_boundary_tests_passed": 9,
+    "ruff_changed_test": "passed",
+    "diff_check": "passed",
+    "additional_focused_tests_passed": 32
   },
-  "spec": "SPEC-070"
+  "spec": "SPEC-070",
+  "partial_retirement_2026_10_23": {
+    "status": "implemented and non-live verified; uncommitted",
+    "active_skills": [
+      "build-spec",
+      "build-spec-from-code",
+      "code",
+      "cohesion-cluster",
+      "create-type",
+      "find-spec",
+      "predict-loc-heuristic",
+      "predict-loc-skeleton",
+      "propose-split",
+      "scope-synthesize",
+      "validate-spec"
+    ],
+    "active_agents": [
+      "code-agent",
+      "cohesion-cluster-agent",
+      "predict-loc-heuristic-agent",
+      "predict-loc-skeleton-agent",
+      "propose-split-agent",
+      "scope-synthesize-agent"
+    ],
+    "validation": {
+      "focused_tests_passed": 101,
+      "focused_subtests_passed": 14,
+      "non_live_tests_passed": 3197,
+      "subtests_passed": 322,
+      "existing_skips": 4,
+      "subtest_count_change": "Two per-server subtests disappear because specs registration was removed from .mcp.json and .claude-plugin/plugin.json; all configured-server startup checks remain intact.",
+      "mcp_rpc": "All four configured servers initialize; 18 retained metadata/schema descriptors exactly match the baseline; all 14 retired docs/pipeline RPC calls reject as unknown tools; specs server registrations are absent from both host manifests.",
+      "preserved_archive_files": 24,
+      "archive_bytes_identical": true,
+      "retained_health_tools": "Legacy and workflow session allowlists verified against retained MCP surfaces; archived review harness builds its explicit prompt.",
+      "ruff_changed_files": "passed",
+      "ruff_whole_repo": "passed: zero findings with project-pinned Ruff 0.17.1 and installed Ruff 0.17.2 after restoring the approved local BLE001 exemption",
+      "gate_enabled": true,
+      "infrastructure_failures": [],
+      "live_checks_run": false,
+      "installed_caches_modified": false,
+      "latest_scoped_tests": {
+        "permission_hook": 18,
+        "retirement_contracts": 7,
+        "harness_and_other_non_live": 171,
+        "subtests": 18
+      },
+      "latest_infrastructure_observations": [
+        "mise exec returned Operation not permitted in sandbox; existing standalone Ruff binaries pass; machine setup unchanged"
+      ]
+    },
+    "retained_dependencies": {
+      "get_output_path": "Used by legacy health output resolution; no discoverable validate-spec skill remains.",
+      "docs_tools": "Retain legacy health detection/fix/severity and internal rule/pattern/tag capabilities; standalone coding skill is disabled.",
+      "spec_authoring": "Scripts and gateway functions remain as internal implementation; all spec-authoring skill entrypoints are disabled. Replacement flow-engine authoring workflows remain a migration gap.",
+      "project_review_agent": ".claude/agents/review-test.md uses dedicated flow-engine and is retained.",
+      "legacy_verification_harness": "Its preserved archived prompt uses submit_batch_findings. Unused single submit_findings permission is removed from its allowed-tools list; the internal callable remains available to old CLI/helper tests.",
+      "version_bumper": "Project maintenance skill is disabled under .claude/skills; .agents/skills/version-bumper points to the same directory and exposes no active SKILL.md. Its script is preserved for explicit maintenance use."
+    }
+  },
+  "updated": "2026-10-25"
 }

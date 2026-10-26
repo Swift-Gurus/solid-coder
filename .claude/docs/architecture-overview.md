@@ -2,6 +2,12 @@
 
 `solid-coder` is a staged workflow system for spec-driven coding.
 
+Flow-engine is the executable workflow entrypoint. All plugin skills, project
+maintenance skills, and legacy skill-driven plugin agents are archived under
+`.disabled` filenames. The map below describes the intended stages, not active
+skill commands or a claim that each replacement workflow is implemented.
+Spec authoring and standalone coding replacements remain migration gaps.
+
 The main execution model is:
 
 1. build or refine a spec
@@ -16,14 +22,13 @@ The main execution model is:
 
 ```mermaid
 flowchart TD
-    A[build-spec] --> V[validate-spec]
-    B[build-spec-from-code] --> V
-    V --> I[implement]
-    I --> P[plan]
-    P --> VP[validate-plan]
-    VP --> SI[synthesize-implementation]
-    SI --> C[code]
-    C --> R[refactor]
+    A[Author spec] --> V[Validate spec]
+    B[Analyze existing code] --> V
+    V --> P[Plan architecture]
+    P --> VP[Validate architecture]
+    VP --> SI[Synthesize implementation]
+    SI --> C[Implement code]
+    C --> R[Review and refactor]
 ```
 
 ## Why the workflow is split

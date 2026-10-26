@@ -96,13 +96,40 @@ def test_disabled_entrypoints_preserve_exact_copies_outside_discovery() -> None:
         assert hashlib.sha256(archived.read_bytes()).hexdigest() == entry["sha256"]
     active_skills = {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
     active_agents = {p.stem for p in (ROOT / "agents").glob("*.md")}
-    assert active_skills == set(ledger["active_skills"])
-    assert active_agents == set(ledger["active_agents"])
-    for agent in (ROOT / "agents").glob("*.md"):
-        frontmatter = yaml.safe_load(agent.read_text().split("---", 2)[1])
-        assert set(frontmatter.get("skills", [])) <= active_skills
+    assert active_skills == set(ledger["active_skills"]) == set()
+    assert active_agents == set(ledger["active_agents"]) == set()
+    for directory in (
+        ROOT / "skills",
+        ROOT / ".claude/skills",
+        ROOT / ".agents/skills",
+    ):
+        assert not list(directory.glob("**/SKILL.md"))
+        # Check linked skill directories too; recursive glob may not follow them.
+        assert not any((child / "SKILL.md").exists() for child in directory.iterdir())
+    archived_paths = {entry["disabled"] for entry in ledger["archived_entrypoints"]}
+    actual_archives = {
+        str(path.relative_to(ROOT))
+        for pattern in (
+            "skills/*/SKILL.md.disabled",
+            ".claude/skills/*/SKILL.md.disabled",
+            "agents/*.md.disabled",
+        )
+        for path in ROOT.glob(pattern)
+    }
+    assert actual_archives == archived_paths
     # This project agent uses dedicated flow-engine, not the retired orchestration.
     assert (ROOT / ".claude/agents/review-test.md").is_file()
+    project_agent = (ROOT / ".claude/agents/review-test.md").read_text()
+    frontmatter = yaml.safe_load(project_agent.split("---", 2)[1])
+    assert not frontmatter.get("skills")
+    assert "Skill" not in frontmatter["tools"].split(", ")
+
+
+def test_plugin_metadata_and_docs_do_not_advertise_retired_skills() -> None:
+    codex = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
+    assert "skills" not in codex
+    assert codex["interface"]["defaultPrompt"] == ["Run the solid-review workflow"]
+    assert "active user-facing skills" not in (ROOT / "README.md").read_text()
 
 
 def test_retained_skill_and_agent_tool_dependencies_are_available() -> None:

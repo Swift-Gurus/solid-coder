@@ -1,11 +1,11 @@
 <constraints>
-Do NOT use Bash, shell commands, temp files, sed, awk, tee, Python file
-operations (open/read/write), or ANY other external mechanism to produce
-your output. A PreToolUse hook will block every such attempt — they will
-fail silently and your response will be incorrect.
+Use the file-reading capabilities available in your session to inspect source
+files, including a native Read tool, an MCP file reader, or read-only shell
+commands. A tool named Read is not required. Follow applicable tool permissions
+and active hooks.
 
-Reason through the content entirely in your head and write your response
-inline. If you need to read a file, use the Read tool. If you need to
-write a file, use the Write tool. Do not attempt to work around these
-constraints — any workaround will be blocked by the hook.
+Follow the task's required output format and submission mechanism. Do not use
+shell commands, temporary files, or file-write operations to produce your output.
+When the workflow requires a submission tool, submit through that tool rather
+than substituting prose or manually written result files.
 </constraints>

@@ -102,14 +102,20 @@ native review rules remain distinct.
 
 - Source-write review through the legacy healthcheck or the flow engine.
 - Executable workflows and bundled principle-review workflows.
-- Spec creation, code-to-spec analysis, and spec validation.
-- Coding with loaded SOLID rules and source metadata.
 - Apple build, test, and lint tools, with build logs and test-failure inspection.
 
-The active user-facing skills are `build-spec`, `build-spec-from-code`,
-`validate-spec`, and `code`. The older `implement`, `plan`, `refactor`, `review`,
-and related pipeline skills and agents are retained as disabled copies.
-They are not the current entry points.
+Flow-engine is the entrypoint for executable workflows. All solid-coder skills
+and legacy skill-driven plugin agents are preserved as `.disabled` files and
+are excluded from discovery, including spec authoring, spec validation, coding,
+helper skills, and the project version-bumper skill. Their scripts and schemas
+remain available as internal implementation and recovery material.
+
+Flow-engine replacements for spec authoring and standalone coding remain
+migration gaps; the archived skills are not fallback entrypoints. The project
+review agent remains a direct flow-engine client. Existing installed plugin
+copies and running sessions need a separate refresh before their advertised
+catalog reflects the checkout retirement; this change does not modify caches
+or global client settings.
 
 The plugin registers four MCP servers: `docs` for principle rules and patterns,
 `pipeline` for preserved healthcheck/search support, `flow-engine` for workflows,
