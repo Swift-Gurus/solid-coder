@@ -38,45 +38,53 @@ class FlowTransitionGateFactory:
         self._session_id = session_id
 
     def build(self) -> FlowTransitionGate:
-        from harness.active_run_locator import ActiveRunLocator
-        from harness.active_run_pointer_store import ActiveRunPointerStore
-        from harness.aggregate_ready_step_expander_factory import (
+        from harness.aggregate.aggregate_ready_step_expander_factory import (
             AggregateReadyStepExpanderFactory,
         )
-        from harness.attempt_exhaustion_evaluator import AttemptExhaustionEvaluator
-        from harness.attempt_exhaustion_message_builder import (
+        from harness.attempt.attempt_exhaustion_evaluator import (
+            AttemptExhaustionEvaluator,
+        )
+        from harness.attempt.attempt_exhaustion_message_builder import (
             AttemptExhaustionMessageBuilder,
         )
-        from harness.attempt_failure_handler import AttemptFailureHandler
-        from harness.collection_operation_registrations_factory import (
+        from harness.attempt.attempt_failure_handler import AttemptFailureHandler
+        from harness.collection.collection_operation_registrations_factory import (
             CollectionOperationRegistrationsFactory,
         )
-        from harness.condition_serializer_factory import make_condition_serializer
+        from harness.condition.condition_serializer_factory import (
+            make_condition_serializer,
+        )
+        from harness.flow.flow_file_resolver import FlowFileResolver
+        from harness.flow.flow_status_reader import FlowStatusReader
+        from harness.flow.flow_validation_error_factory import (
+            FlowValidationErrorFactory,
+        )
+        from harness.flow.name_resolving_flow_loader import NameResolvingFlowLoader
         from harness.flow_engine_assembly_factory import FlowEngineAssemblyFactory
-        from harness.flow_file_resolver import FlowFileResolver
-        from harness.flow_status_reader import FlowStatusReader
-        from harness.flow_validation_error_factory import FlowValidationErrorFactory
-        from harness.logical_operation_name_validator import (
+        from harness.operation.logical_operation_name_validator import (
             LogicalOperationNameValidator,
         )
-        from harness.name_resolving_flow_loader import NameResolvingFlowLoader
-        from harness.operation_registry import OperationRegistry
-        from harness.path_checking import PathChecker
+        from harness.operation.operation_registry import OperationRegistry
+        from harness.path.path_checking import PathChecker
         from harness.project_context import McpRequestContextProjectDirectoryReader
-        from harness.rule_run_finalizer_factory import RuleRunFinalizerFactory
-        from harness.run_completion_checker import RunCompletionChecker
-        from harness.run_context_builder import RunContextBuilder
-        from harness.run_metadata_store import RunMetadataStore
-        from harness.run_snapshot_resolver import RunSnapshotResolver
-        from harness.run_timeout_message_builder import RunTimeoutMessageBuilder
-        from harness.runs_base_dir_resolver import RunsBaseDirResolver
-        from harness.session_scoped_active_path_resolver import (
+        from harness.rule.rule_run_finalizer_factory import RuleRunFinalizerFactory
+        from harness.run.active_run_locator import ActiveRunLocator
+        from harness.run.active_run_pointer_store import ActiveRunPointerStore
+        from harness.run.run_completion_checker import RunCompletionChecker
+        from harness.run.run_context_builder import RunContextBuilder
+        from harness.run.run_metadata_store import RunMetadataStore
+        from harness.run.run_snapshot_resolver import RunSnapshotResolver
+        from harness.run.run_timeout_message_builder import RunTimeoutMessageBuilder
+        from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
+        from harness.session.session_scoped_active_path_resolver import (
             SessionScopedActivePathResolver,
         )
-        from harness.static_session_id_reader import StaticSessionIdReader
-        from harness.workflow_catalog_factory import WorkflowCatalogFactory
-        from harness.workflow_context_values_mapper import WorkflowContextValuesMapper
-        from harness.workflow_results_context_builder_factory import (
+        from harness.session.static_session_id_reader import StaticSessionIdReader
+        from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
+        from harness.workflow.workflow_context_values_mapper import (
+            WorkflowContextValuesMapper,
+        )
+        from harness.workflow.workflow_results_context_builder_factory import (
             WorkflowResultsContextBuilderFactory,
         )
         from pending_step_failure_recorder import PendingStepFailureRecorder

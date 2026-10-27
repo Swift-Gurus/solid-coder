@@ -33,7 +33,7 @@ from frontmatter_file_filter import FrontmatterFileFilter
 from frontmatter_file_policy import FrontmatterFilePolicy
 from hc_config_timeout_provider import HcConfigTimeoutProvider
 from hc_runner_factory import make_llm_runner
-from hook_utils import (
+from hooks.support.hook_utils import (
     PLUGIN_ROOT,
     HookResponder,
     parse_hook_event,

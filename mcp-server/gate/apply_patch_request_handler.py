@@ -1,7 +1,7 @@
 """Handles one parsed apply_patch gate request."""
 
 from apply_patch_reviewing import ApplyPatchReviewing
-from gate_handling import GateHandling
+from gate.gate_handling import GateHandling
 
 """
 solid-name: ApplyPatchRequestHandler

@@ -1,7 +1,7 @@
 """Combines existing flow event projections with submitting-session identity."""
 
 from flow_audit_event import FlowAuditEvent
-from harness.step_completed_event import StepCompletedEvent
+from harness.step.step_completed_event import StepCompletedEvent
 
 """
 solid-name: LiveGateEvent

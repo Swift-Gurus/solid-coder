@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Protocol
 
-from harness.session_id_reading import SessionIdReading
+from harness.session.session_id_reading import SessionIdReading
 from session.project_context import SessionProjectDirectoryReading
 
 """

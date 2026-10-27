@@ -24,10 +24,10 @@ from codex_prompt_artifact_user import CodexPromptArtifactUser
 from codex_prompt_executor import CodexPromptExecutor
 from codex_temp_file_manager import CodexTempFileManager
 from hc_codex_runner import CodexRunner, make_codex_runner
-from hook_utils import SubprocessError
+from hooks.support.hook_utils import SubprocessError
 from llama.json_deserializer import JsonDeserializer
 from llama.json_serializer import JsonSerializer
-from subprocess_error_factory import SubprocessErrorFactory
+from process.subprocess.subprocess_error_factory import SubprocessErrorFactory
 from test_utils import TempDirTestBase
 
 _MCP_CONFIG = """{

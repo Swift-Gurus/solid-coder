@@ -5,7 +5,7 @@ solid-tags: [hook]
 """
 
 from hc_checker import ClaudeRunner, ClaudeRunning
-from hook_utils import run_claude_bare
+from hooks.support.hook_utils import run_claude_bare
 from runner_strategy_base import RunnerStrategyBase
 
 

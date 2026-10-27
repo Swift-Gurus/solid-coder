@@ -1,6 +1,6 @@
 """Validates completed Codex subprocess executions."""
 
-from harness.flow_validation_error_creating import FlowValidationErrorCreating
+from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 
 """
 solid-name: CodexExecutionValidator

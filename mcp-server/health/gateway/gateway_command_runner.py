@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from typing import Protocol
 
-from hook_utils import SubprocessJsonRunning, _default_subprocess_runner
+from hooks.support.hook_utils import SubprocessJsonRunning, _default_subprocess_runner
 
 """
 solid-name: GatewayInvoking

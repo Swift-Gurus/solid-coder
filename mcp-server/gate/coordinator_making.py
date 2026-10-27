@@ -7,7 +7,7 @@ solid-tags: [hook]
 from typing import Protocol
 
 from coordinator_running import CoordinatorRunning
-from hook_utils import GateHandling
+from hooks.support.hook_utils import GateHandling
 from patch_review_context import PatchReviewContext
 
 """

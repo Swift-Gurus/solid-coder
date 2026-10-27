@@ -1,7 +1,7 @@
 import unittest
 
-from harness.flow_validation_error import FlowValidationError
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from source.analysis.declarations.bind_declaration_classifications_input import (
     BindDeclarationClassificationsInput,
 )

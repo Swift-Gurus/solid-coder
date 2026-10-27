@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from health.config.config_section_reading import ConfigSectionReading
 from health.config.frontmatter_config import FrontmatterConfig
 from health.config.hc_config_core import read_section

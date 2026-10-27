@@ -25,17 +25,17 @@ SKILLS_ROOT = PLUGIN_ROOT / "skills"
 
 sys.path.insert(0, str(MCP_DIR))
 
-import modes as modes_module
+import rules.modes as modes_module
 from common.chunker import Chunker
 from common.mcp_meta import LARGE_OUTPUT
 from findings.fix_file_lookup import find_fix_file
-from gate_logger import GateLogger
-from mcp_server_factory import MCPServerFactory
+from gate.gate_logger import GateLogger
 from rules import discover_principles
 from rules.load_reference import strip_frontmatter
 from rules.principle_registry import PrincipleRegistry
 from rules.rule_file_collector import collect_files
 from spec import parse_frontmatter
+from transport.mcp_server_factory import MCPServerFactory
 from utils.debug_logger import DebugLogger
 
 # Legacy handlers remain below for direct CLI/internal callers; only this surface is advertised.

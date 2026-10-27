@@ -9,7 +9,7 @@ solid-tags: [utility, service]
 
 from pathlib import Path
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 _PROFILE_INSTR_DIR: dict[str, str] = {"review": "review", "code": "fix"}
 _PROFILE_INCLUDE_CODE: dict[str, bool] = {"review": False, "code": True}

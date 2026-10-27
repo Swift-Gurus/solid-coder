@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from message_transport_running import MessageTransportRunning
+from stdio.message_transport_running import MessageTransportRunning
 
 """
 solid-name: ApplicationBootstrapperCreating

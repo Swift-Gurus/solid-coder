@@ -3,8 +3,8 @@
 from unittest import TestCase
 from unittest.mock import Mock
 
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from json_rpc_response_builder import JsonRpcResponseBuilder
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from rpc.json_rpc_response_builder import JsonRpcResponseBuilder
 from source.analysis.provenance.native.native_sourcekit_dispatcher import (
     NativeSourceKitDispatcher,
 )

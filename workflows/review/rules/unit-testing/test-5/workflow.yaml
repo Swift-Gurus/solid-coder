@@ -1,0 +1,80 @@
+id: unit-testing-test-5
+name: Unit Testing TEST-5 — Setup and Flow Structure
+max_turns: 32
+
+steps:
+  - id: classify_test_setup
+    type: agent
+    prompt: Classify test setup and repeated test-flow patterns.
+    outputs:
+      - name: patterns
+        type: data
+        schema:
+          type: array
+          description: >
+            One record per setup or test-flow pattern within a suite,
+            including compliant patterns with an empty issues array.
+            Group equivalent occurrences across tests in one record.
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, issues, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: >
+                  Suite and setup or test-flow pattern identifying the
+                  assessed occurrences.
+              issues:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                    - REPEATED_INLINE_SETUP
+                    - COMPLEX_INLINE_SETUP
+                    - REPEATED_TEST_FLOW
+                description: >
+                  REPEATED_INLINE_SETUP: equivalent SUT construction or
+                  common preparation is assembled directly inside two or
+                  more test methods in the same suite. Repeated calls to
+                  a shared setup helper are not duplicated inline setup.
+
+                  COMPLEX_INLINE_SETUP: multi-stage dependency assembly,
+                  collaborator configuration, or substantial fixture
+                  preparation is embedded in a test body instead of
+                  delegated to test support. This can apply to one test;
+                  scenario-specific input values alone do not establish it.
+
+                  REPEATED_TEST_FLOW: multiple tests repeat equivalent
+                  preparation, action, and assertion structure, differing
+                  only in input data or expected values, and could express
+                  those cases through one parameterized test.
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+
+  - id: test_setup_structure
+    type: metric
+    depends_on: [classify_test_setup]
+    metric_id: TEST-5
+    observation_id: setup
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_test_setup.outputs.patterns}}"
+      when:
+        not:
+          ref: "{{item.issues}}"
+          equals: []
+      reducer: {type: distinct_count, value: "{{item.location}}"}
+      severe: {operator: greater_than_or_equal, value: 1}

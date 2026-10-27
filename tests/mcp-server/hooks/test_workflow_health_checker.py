@@ -15,8 +15,8 @@ from codex_flow_continuation_instruction_builder import (
     CodexFlowContinuationInstructionBuilder,
 )
 from gate_flow_prompt_builder import GateFlowPromptBuilder
-from harness.flow_start_result import FlowStartResult
-from harness.flow_status_result import FlowStatusResult
+from harness.flow.flow_start_result import FlowStartResult
+from harness.flow.flow_status_result import FlowStatusResult
 from health_check_outcome import HealthCheckOutcome
 from review.prepare_review_input import PrepareReviewInput
 from source.analysis.operations.source_introduction_evidence import (

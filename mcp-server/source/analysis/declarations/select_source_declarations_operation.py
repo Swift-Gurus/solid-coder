@@ -1,5 +1,5 @@
-from harness.operation_handling import OperationHandling
-from harness.template_value_rendering import TemplateValueRendering
+from harness.operation.operation_handling import OperationHandling
+from harness.template.template_value_rendering import TemplateValueRendering
 from source.analysis.declarations.select_source_declarations_input import (
     SelectSourceDeclarationsInput,
 )

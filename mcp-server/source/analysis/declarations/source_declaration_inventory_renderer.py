@@ -1,4 +1,4 @@
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from source.analysis.declarations.source_scoped_declaration import (
     SourceScopedDeclaration,
 )

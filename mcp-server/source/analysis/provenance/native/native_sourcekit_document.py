@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from scoring.yaml_loader import YamlLoading
 from source.analysis.provenance.native.native_sourcekit_cursor_info import (
     NativeSourceKitCursorInfo,

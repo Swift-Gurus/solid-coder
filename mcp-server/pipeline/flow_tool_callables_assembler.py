@@ -1,8 +1,8 @@
 """Assembles model-facing flow tool callables."""
 
-from harness.flow_result_rendering import FlowResultRendering
-from harness.flow_run_orchestrating import FlowRunOrchestrating
-from harness.flow_status_response_renderer import FlowStatusResponseRenderer
+from harness.flow.flow_result_rendering import FlowResultRendering
+from harness.flow.flow_status_response_renderer import FlowStatusResponseRenderer
+from harness.run.flow_run_orchestrating import FlowRunOrchestrating
 from pipeline.flow_tool_callables_factory import FlowToolCallablesFactory
 from pipeline.tool_callables_building import ToolCallablesBuilding
 

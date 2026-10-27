@@ -1,4 +1,4 @@
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.operations.bind_member_classifications_input import (
     BindMemberClassificationsInput,
 )

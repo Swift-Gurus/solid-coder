@@ -7,7 +7,7 @@ solid-tags: [utility, service]
 from pathlib import Path
 from typing import Protocol
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 from scoring.yaml_loader import YamlLoading
 

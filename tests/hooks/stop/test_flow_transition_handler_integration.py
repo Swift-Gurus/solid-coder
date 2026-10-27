@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server" / "hoo
 
 from flow_transition_gate_factory import FlowTransitionGateFactory
 from flow_transition_handler import FlowStopEvaluator
-from harness.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
-from harness.flow_submission_format import FlowSubmissionFormat
-from harness.runs_base_dir_resolver import RunsBaseDirResolver
+from harness.flow.flow_submission_format import FlowSubmissionFormat
+from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
+from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
 
 _TWO_STEP_FLOW_YAML = textwrap.dedent("""
     name: two_step

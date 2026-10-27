@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from harness.ordered_string_collecting import OrderedStringCollecting
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from harness.validation.ordered_string_collecting import OrderedStringCollecting
 from scoring.yaml_config_file_loader import ConfigFileLoading
 from source.source_tokens_resolving import SourceTokensResolving
 

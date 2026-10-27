@@ -11,8 +11,8 @@ from threading import Thread
 from time import monotonic
 from types import SimpleNamespace
 
-from content_length_reader import ContentLengthReader
-from content_length_writer import ContentLengthWriter
+from stdio.framing.content_length_reader import ContentLengthReader
+from stdio.framing.content_length_writer import ContentLengthWriter
 
 """
 solid-name: TestSourceKitSymbolContract

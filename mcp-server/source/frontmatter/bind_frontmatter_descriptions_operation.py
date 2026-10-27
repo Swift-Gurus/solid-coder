@@ -1,7 +1,7 @@
 """Validates complete model judgments against authoritative metadata targets."""
 
 from findings.metric_additional_info import MetricAdditionalInfo
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.frontmatter.bind_frontmatter_descriptions_input import (
     BindFrontmatterDescriptionsInput,
 )

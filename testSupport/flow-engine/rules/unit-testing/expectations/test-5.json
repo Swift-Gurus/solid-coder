@@ -1,0 +1,51 @@
+{
+  "fixture-22": {
+    "review_file": "fixture-22.swift",
+    "suite": "CheckoutServiceTests",
+    "issues": [
+      "REPEATED_INLINE_SETUP"
+    ],
+    "value": 1,
+    "severity": "SEVERE",
+    "evidence_terms": [
+      "CheckoutService",
+      "prices"
+    ]
+  },
+  "fixture-23": {
+    "review_file": "fixture-23.swift",
+    "suite": "HeadingCoordinatorTests",
+    "issues": [
+      "COMPLEX_INLINE_SETUP"
+    ],
+    "value": 1,
+    "severity": "SEVERE",
+    "evidence_terms": [
+      "FileTextReader",
+      "HeadingService"
+    ]
+  },
+  "fixture-24": {
+    "review_file": "fixture-24.swift",
+    "suite": "HeadingServiceTests",
+    "issues": [
+      "REPEATED_TEST_FLOW"
+    ],
+    "value": 1,
+    "severity": "SEVERE",
+    "evidence_terms": [
+      "makeHeadingService",
+      "heading"
+    ]
+  },
+  "fixture-25": {
+    "review_file": "fixture-25.swift",
+    "suite": "HeadingServiceTests",
+    "issues": [],
+    "value": 0,
+    "severity": "COMPLIANT",
+    "evidence_terms": [
+      "makeHeadingService"
+    ]
+  }
+}

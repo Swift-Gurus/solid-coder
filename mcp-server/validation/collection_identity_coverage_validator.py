@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from harness.flow_validation_error_creating import FlowValidationErrorCreating
+from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 
 """
 solid-name: CollectionIdentityCoverageValidating

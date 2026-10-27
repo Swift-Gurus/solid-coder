@@ -7,7 +7,7 @@ from unittest.mock import call, patch
 
 from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
-from harness.sha256_content_hasher import Sha256ContentHasher
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from source.repository_source_snapshot import RepositorySourceSnapshot
 from source.source_candidate_origin import SourceCandidateOrigin
 from source.source_search_context import SourceSearchContext

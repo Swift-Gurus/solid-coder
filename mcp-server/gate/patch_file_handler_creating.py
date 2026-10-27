@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from hook_handling import HookHandling
+from hooks.handling.hook_handling import HookHandling
 from patch_file_simulation import PatchFileSimulation
 from patch_review_context import PatchReviewContext
 

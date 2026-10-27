@@ -1,8 +1,8 @@
 """Builds typed review files from one completed source analysis."""
 
 from findings.review_unit_kind import ReviewUnitKind
-from harness.rule_applicability_context import RuleApplicabilityContext
-from harness.rule_applicability_context_resolving import (
+from harness.rule.rule_applicability_context import RuleApplicabilityContext
+from harness.rule.rule_applicability_context_resolving import (
     RuleApplicabilityContextResolving,
 )
 from review.normalized_review_file import NormalizedReviewFile

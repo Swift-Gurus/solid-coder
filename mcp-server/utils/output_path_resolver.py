@@ -7,7 +7,7 @@ solid-tags: [hook, utility]
 from collections.abc import Callable
 from typing import Protocol
 
-from hook_utils import solid_coder_project_dir
+from hooks.support.hook_utils import solid_coder_project_dir
 
 
 class OutputPathResolving(Protocol):

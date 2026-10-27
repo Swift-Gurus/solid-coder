@@ -27,9 +27,9 @@ warnings.filterwarnings("ignore")
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from gate_logger import GateLogger
-from logging_protocol import Logging
-from mcp_server_factory import MCPServerFactory
+from diagnostics.logging_protocol import Logging
+from gate.gate_logger import GateLogger
+from transport.mcp_server_factory import MCPServerFactory
 from utils.debug_logger import DebugLogger
 
 server = MCPServerFactory().build("apple-build", "1.1.0")

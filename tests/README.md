@@ -8,6 +8,10 @@ Convention-based test infrastructure for principle integration tests.
 tests/
   harness/           Python test harness package
     tests/           Unit tests (run via python3 -m unittest discover)
+  mcp-server/        Runtime tests, mirroring production packages
+  workflows/         Workflow tests, fixtures, and support
+  scripts/           Repository script tests
+  skills/            Skill script tests, mirroring skill paths
   models/            Model profile TOML files (one per backend)
   principles/        Principle fixture+expectation trees (mirrors references/principles/)
     SRP/
@@ -16,7 +20,7 @@ tests/
   run_principle_tests.py   CLI entry point
 ```
 
-The `tests/` tree mirrors `references/` exactly. A `references/<suffix>` argument resolves to `tests/<suffix>`.
+The legacy principle fixture trees mirror `references/`: a `references/<suffix>` argument resolves to `tests/<suffix>`. Runtime and workflow tests use the separate directories above. Run the non-live groups through `mise run test`; its separate processes preserve the existing import isolation between server and script suites.
 
 ## Fixture and expectation convention
 
@@ -59,7 +63,7 @@ python3 -m unittest discover -s tests/harness/tests -v
 Run the hooks test suite (includes `hc_config` seam tests):
 
 ```bash
-python3 -m unittest discover -s hooks/tests -v
+python3 -m pytest tests/mcp-server/hooks -q
 ```
 
 ## Running principle tests (requires live CC+MCP servers)

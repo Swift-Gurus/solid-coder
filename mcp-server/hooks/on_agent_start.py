@@ -12,9 +12,9 @@ for _d in (_MCP_DIR,):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from harness.json_loading import JsonLoader
-from harness.os_env_reader import OsEnvReader
-from harness.pydantic_model_decoder import PydanticModelDecoder
+from harness.environment.os_env_reader import OsEnvReader
+from harness.serialization.json_loading import JsonLoader
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 from session.agent_start import (
     AgentStartApplication,
     AgentStartEvent,

@@ -1,6 +1,6 @@
 """Reads discovered source metadata through injected document and decoding boundaries."""
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from source.analysis.tree_sitter_syntax_parser import SourceSyntaxParsing
 from source.source_frontmatter import SourceFrontmatter
 from source.source_frontmatter_reading import SourceFrontmatterReading

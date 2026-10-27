@@ -1,9 +1,9 @@
 from typing import Protocol
 
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from health.hc_violation_parser import BlockReasonFormatting
 from health_check_outcome import HealthCheckOutcome
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 from unavailable_health_metric import UnavailableHealthMetric
 
 """

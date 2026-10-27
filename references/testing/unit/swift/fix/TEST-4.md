@@ -2,7 +2,7 @@
 
 <trigger>
 Over-mocking (mocking value types, pure logic, or partial SUT mocks), brittle
-interaction verification, circular mock assertions, or stubs in integration tests.
+interaction verification, mocked coordinator services, or stubs in integration tests.
 </trigger>
 
 <strategy severity="SEVERE">
@@ -16,9 +16,6 @@ Use real instances where possible. Assert on observable outcomes, not internal c
 
 **Brittle verification:**
 - [ ] Replace `verify(mock.method was called)` assertions with assertions on SUT output/state
-
-**Circular mock assertions:**
-- [ ] Remove tests that set a value on a mock then assert the mock returns it — this tests the mock, not the SUT
 
 **Facades/coordinators:**
 - [ ] Use real service implementations with their boundaries mocked (e.g. real `OrderService` with mocked network), not a `MockOrderService`

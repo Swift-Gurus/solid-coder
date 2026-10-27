@@ -1,6 +1,5 @@
-from harness.flow_validation_error_creating import FlowValidationErrorCreating
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.pydantic_operation_output_specs_resolver import (
+from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
+from harness.operation.pydantic_operation_output_specs_resolver import (
     PydanticOperationOutputSpecsResolver,
 )
 from harness.schema_references.referencing_json_schema_expander import (
@@ -9,7 +8,8 @@ from harness.schema_references.referencing_json_schema_expander import (
 from harness.schema_references.referencing_schema_registry_factory import (
     ReferencingSchemaRegistryFactory,
 )
-from harness.workflow_data_schema import WorkflowDataSchema
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.workflow.workflow_data_schema import WorkflowDataSchema
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 

@@ -15,4 +15,4 @@ from guard_checking import GuardChecking  # noqa: F401 — re-exported for consu
 from health.hc_checker import HealthChecking  # noqa: F401 — re-exported for consumers; canonical definition
 from health.hc_violation_parser import BlockReasonFormatting as ViolationFormatting  # noqa: F401 — re-exported; canonical definition
 from health_gate_checking import HealthGateChecking  # noqa: F401 — re-exported for consumers
-from hook_utils import GateHandling  # noqa: F401 — re-exported for consumers
+from hooks.support.hook_utils import GateHandling  # noqa: F401 — re-exported for consumers

@@ -1,10 +1,10 @@
 """Composes deterministic review-target normalization."""
 
-from harness.ordered_string_collector import OrderedStringCollector
 from harness.project_context import ProjectDirectoryReading
-from harness.rule_applicability_context_resolver import (
+from harness.rule.rule_applicability_context_resolver import (
     RuleApplicabilityContextResolver,
 )
+from harness.validation.ordered_string_collector import OrderedStringCollector
 from review.normalized_review_file_builder import NormalizedReviewFileBuilder
 from review.prepare_review_operation import PrepareReviewOperation
 from source.analysis_source_resolver_factory import AnalysisSourceResolverFactory

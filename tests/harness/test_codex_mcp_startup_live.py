@@ -15,15 +15,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codex_test_base import CodexTestBase
 from harness_factory import HookUtilsTomlLoader
 from hc_codex_runner import make_codex_runner
-from hook_utils import solid_coder_project_dir
-from json_serializer import JsonSerializer
+from hooks.support.hook_utils import solid_coder_project_dir
 from live_session_artifact_directory_creator import LiveSessionArtifactDirectoryCreator
 from live_session_artifact_scope import LiveSessionArtifactScope
 from llm_config import LlmConfig
 from mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
 from model_profile_loader import ModelProfileLoader
-from subprocess_error import SubprocessError
+from process.subprocess.subprocess_error import SubprocessError
+from serialization.json_serializer import JsonSerializer
 
 """
 solid-name: TestCodexMcpStartupLive

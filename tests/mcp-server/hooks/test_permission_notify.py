@@ -8,7 +8,7 @@ HOOKS_DIR = str(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks")
 if HOOKS_DIR not in sys.path:
     sys.path.insert(0, HOOKS_DIR)
 
-from slack_notify import (
+from hooks.notifications.slack_notify import (
     EnvConfigReader,
     PermissionPayloadBuilder,
     SlackPermissionNotifier,
@@ -18,22 +18,34 @@ from slack_notify import (
 
 
 class FakeEnv:
-    def __init__(self, values): self._v = values
-    def get(self, k, d=""): return self._v.get(k, d)
+    def __init__(self, values):
+        self._v = values
+
+    def get(self, k, d=""):
+        return self._v.get(k, d)
 
 
 class RecordingHttpSender:
-    def __init__(self): self.calls = []
-    def send(self, url, data, headers, timeout): self.calls.append((url, data))
-    def return_bytes(self): return b""
+    def __init__(self):
+        self.calls = []
+
+    def send(self, url, data, headers, timeout):
+        self.calls.append((url, data))
+
+    def return_bytes(self):
+        return b""
 
 
 class TestSummariseToolInput(unittest.TestCase):
     def test_write_returns_file_path(self):
-        self.assertEqual(_summarise_tool_input("Write", {"file_path": "/a/b.swift"}), "/a/b.swift")
+        self.assertEqual(
+            _summarise_tool_input("Write", {"file_path": "/a/b.swift"}), "/a/b.swift"
+        )
 
     def test_bash_returns_command(self):
-        self.assertEqual(_summarise_tool_input("Bash", {"command": "git push"}), "git push")
+        self.assertEqual(
+            _summarise_tool_input("Bash", {"command": "git push"}), "git push"
+        )
 
     def test_bash_truncates_at_120(self):
         long = "x" * 150
@@ -42,7 +54,9 @@ class TestSummariseToolInput(unittest.TestCase):
         self.assertTrue(result.endswith("…"))
 
     def test_webfetch_returns_url(self):
-        self.assertEqual(_summarise_tool_input("WebFetch", {"url": "https://x.com"}), "https://x.com")
+        self.assertEqual(
+            _summarise_tool_input("WebFetch", {"url": "https://x.com"}), "https://x.com"
+        )
 
     def test_unknown_tool_returns_first_string_value(self):
         self.assertEqual(_summarise_tool_input("Custom", {"foo": "bar"}), "bar")
@@ -90,13 +104,15 @@ class TestPermissionPayloadBuilder(unittest.TestCase):
 
 class TestSlackPermissionNotifier(unittest.TestCase):
     def _make(self, enabled=True):
-        config = EnvConfigReader(env=FakeEnv(
-            {"CLAUDE_SLACK_NOTIFY": "https://x"} if enabled else {}
-        ))
+        config = EnvConfigReader(
+            env=FakeEnv({"CLAUDE_SLACK_NOTIFY": "https://x"} if enabled else {})
+        )
         self._sender = RecordingHttpSender()
         return SlackPermissionNotifier(
             config=config,
-            dispatcher_factory=lambda url: WebhookDispatcher(url, http_sender=self._sender),
+            dispatcher_factory=lambda url: WebhookDispatcher(
+                url, http_sender=self._sender
+            ),
         )
 
     def test_should_handle_when_enabled(self):
@@ -107,7 +123,9 @@ class TestSlackPermissionNotifier(unittest.TestCase):
 
     def test_handle_sends_payload(self):
         n = self._make()
-        n.handle({"tool_name": "Write", "tool_input": {"file_path": "/f.py"}, "cwd": "/p"})
+        n.handle(
+            {"tool_name": "Write", "tool_input": {"file_path": "/f.py"}, "cwd": "/p"}
+        )
         self.assertEqual(len(self._sender.calls), 1)
 
     def test_gate_skips_handle_when_disabled(self):

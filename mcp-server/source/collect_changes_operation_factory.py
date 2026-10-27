@@ -1,7 +1,9 @@
 """Composes deterministic Git change collection."""
 
-from harness.process_execution_runner_adapter import ProcessExecutionRunnerAdapter
-from hook_utils import SubprocessAdapter
+from harness.process.process_execution_runner_adapter import (
+    ProcessExecutionRunnerAdapter,
+)
+from hooks.support.hook_utils import SubprocessAdapter
 from source.collect_changes_operation import CollectChangesOperation
 from source.diff_hunk_destination_decoder import DiffHunkDestinationDecoder
 from source.git_added_line_ranges_reader import GitAddedLineRangesReader

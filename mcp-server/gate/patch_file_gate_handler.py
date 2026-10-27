@@ -2,8 +2,8 @@
 
 from coordinator_making import CoordinatorMaking
 from decision_gate_creating import DecisionGateCreating
-from hook_decision import HookDecision
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
+from hooks.decision.hook_decision import HookDecision
 from patch_file_simulation import PatchFileSimulation
 from patch_review_context import PatchReviewContext
 

@@ -14,7 +14,9 @@ sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "harness" / "flow_engine"))
 
 from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
-from operation_workflow_integration_driver import OperationWorkflowIntegrationDriver
+from harness.support.operation_workflow_integration_driver import (
+    OperationWorkflowIntegrationDriver,
+)
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )

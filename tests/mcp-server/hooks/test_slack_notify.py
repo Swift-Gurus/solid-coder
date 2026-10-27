@@ -9,7 +9,7 @@ HOOKS_DIR = str(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks")
 if HOOKS_DIR not in sys.path:
     sys.path.insert(0, HOOKS_DIR)
 
-from slack_notify import (
+from hooks.notifications.slack_notify import (
     AssistantTextReader,
     EnvConfigReader,
     JSONLTranscriptParser,

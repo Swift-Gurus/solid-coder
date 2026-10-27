@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
-from stop_hook_responder import StopHookResponder
+from hooks.response.stop_hook_responder import StopHookResponder
 
 
 class RecordingOutput:
@@ -44,12 +44,17 @@ class TestStopHookResponder(unittest.TestCase):
 
         responder.allow(additional_context="reminder text")
 
-        self.assertEqual(output.payloads, [{
-            "hookSpecificOutput": {
-                "hookEventName": "Stop",
-                "additionalContext": "reminder text",
-            }
-        }])
+        self.assertEqual(
+            output.payloads,
+            [
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "Stop",
+                        "additionalContext": "reminder text",
+                    }
+                }
+            ],
+        )
         self.assertEqual(exit_calls, [0])
 
     def test_allow_ignores_updated_input_since_stop_events_have_no_tool_input(self):
@@ -65,7 +70,9 @@ class TestStopHookResponder(unittest.TestCase):
 
         responder.block("flow left in_progress")
 
-        self.assertEqual(output.payloads, [{"decision": "block", "reason": "flow left in_progress"}])
+        self.assertEqual(
+            output.payloads, [{"decision": "block", "reason": "flow left in_progress"}]
+        )
         self.assertEqual(exit_calls, [0])
 
     def test_block_with_additional_context_includes_hook_specific_output(self):
@@ -73,14 +80,19 @@ class TestStopHookResponder(unittest.TestCase):
 
         responder.block("flow left in_progress", additional_context="call flow_next")
 
-        self.assertEqual(output.payloads, [{
-            "decision": "block",
-            "reason": "flow left in_progress",
-            "hookSpecificOutput": {
-                "hookEventName": "Stop",
-                "additionalContext": "call flow_next",
-            },
-        }])
+        self.assertEqual(
+            output.payloads,
+            [
+                {
+                    "decision": "block",
+                    "reason": "flow left in_progress",
+                    "hookSpecificOutput": {
+                        "hookEventName": "Stop",
+                        "additionalContext": "call flow_next",
+                    },
+                }
+            ],
+        )
         self.assertEqual(exit_calls, [0])
 
 

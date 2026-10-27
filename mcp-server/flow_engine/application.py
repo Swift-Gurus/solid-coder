@@ -1,9 +1,9 @@
 """Runs the model-facing flow-engine MCP application."""
 
 from common.mcp_meta import COMPLETE_FLOW_OUTPUT
-from message_transport_running import MessageTransportRunning
 from pipeline.tool_callables_building import ToolCallablesBuilding
-from tool_registering import ToolRegistering
+from stdio.message_transport_running import MessageTransportRunning
+from tool.registration.tool_registering import ToolRegistering
 
 """
 solid-name: FlowEngineApplication

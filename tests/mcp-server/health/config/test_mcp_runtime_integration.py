@@ -10,8 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from health.config.mcp_config_builder import McpConfigBuilder
-from json_serializer import JsonSerializer
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializer
 
 ROOT = Path(__file__).resolve().parents[4]
 

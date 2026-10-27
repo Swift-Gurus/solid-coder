@@ -21,10 +21,10 @@ from codex_prompt_artifact_user import CodexPromptArtifactUser
 from codex_prompt_executing import CodexPromptExecuting
 from codex_prompt_executor import CodexPromptExecutor
 from codex_temp_file_manager import CodexTempFileManager
-from hook_utils import SubprocessAdapter, solid_coder_project_dir
+from hooks.support.hook_utils import SubprocessAdapter, solid_coder_project_dir
 from llama.json_deserializer import JsonDeserializer
 from llama.json_serializer import JsonSerializer
-from subprocess_error_factory import SubprocessErrorFactory
+from process.subprocess.subprocess_error_factory import SubprocessErrorFactory
 from utils.debug_logger import DebugLogger
 
 """

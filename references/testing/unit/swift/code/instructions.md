@@ -27,7 +27,7 @@ Note isolation violations.
 - No `guard let ... else { XCTFail }` — use `try #require`.
 - No phase comments (`// Arrange`, `// Given`, etc.) — use blank lines.
 - No assertions interleaved with actions — clear Arrange-Act-Assert order.
-- No vacuous assertions — every assertion must be falsifiable by the SUT.
+- No vacuous assertions, including checks of a double's configured values without exercising the SUT.
 - No 4+ unrelated assertions — one behavior per test.
 - No `Thread.sleep`/`Task.sleep` to wait for async results — use `await fulfillment(of:timeout:)`.
 Note structure violations.
@@ -45,7 +45,6 @@ Note naming violations.
 - No mocking value types, pure logic types (formatters, mappers, calculators), or simple data structures — use the real instance.
 - No partial mocks (subclassing the SUT to override some methods) — inject dependencies instead.
 - No verifying internal method calls — assert on observable outcomes.
-- No circular mock assertions (set value on mock, assert same mock returns it).
 - No stubs in integration tests — integration tests use real implementations.
 Note test double violations.
 </rule>
@@ -72,6 +71,5 @@ Note framework violations.
 - Test helpers/fixtures in shared setUp — shared immutable fixtures reset per test are not TEST-1 isolation violations.
 
 If the test falls into one of these exceptions, note it and do not treat it as a violation. Otherwise, validate noted violations against severity bands:
-- MINOR (1-2 naming violations only, no other issues) → Proceed.
-- SEVERE (any isolation, structure, test double, setup, or framework violation; 3+ naming violations) → Fix before proceeding. Use loaded fix instructions.
+- SEVERE (any isolation, structure, naming, test double, setup, or framework violation) → Fix before proceeding. Use loaded fix instructions.
 </exceptions>

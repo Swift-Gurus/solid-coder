@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 from gate.dict_extension_lookup import DictExtensionLookup
 from harness.project_context import ProjectDirectory
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from review.prepare_review_input import PrepareReviewInput
 from review.prepare_review_operation_factory import PrepareReviewOperationFactory
 from source.analysis.provenance.prepared_type_inspections import PreparedTypeInspections

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Protocol
 
 from claude_runner import ClaudeRunning
-from hook_utils import Logging
+from hooks.support.hook_utils import Logging
 
 
 class LLMExecuting(Protocol):

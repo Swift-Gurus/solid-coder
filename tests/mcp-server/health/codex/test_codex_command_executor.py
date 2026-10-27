@@ -11,7 +11,7 @@ from _path_bootstrap import ensure_on_path
 ensure_on_path(Path(__file__).resolve().parents[4] / "mcp-server")
 
 from health.codex.codex_command_executor import CodexCommandExecutor
-from subprocess_error import SubprocessError
+from process.subprocess.subprocess_error import SubprocessError
 
 """
 solid-name: TestCodexCommandExecutor

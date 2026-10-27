@@ -1,7 +1,7 @@
 """Composes source-backed metadata operations and bounded technology vocabulary."""
 
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
-from harness.operation_registration import OperationRegistration
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.operation.operation_registration import OperationRegistration
 from harness.project_context import ProjectDirectoryReading
 from source.frontmatter.bind_frontmatter_descriptions_input import (
     BindFrontmatterDescriptionsInput,

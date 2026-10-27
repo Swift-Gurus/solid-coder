@@ -14,10 +14,10 @@ _MCP_DIR = Path(__file__).resolve().parents[1]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
-from harness.active_run_locating import ActiveRunLocating
-from harness.attempt_failure_handling import AttemptFailureHandling
-from harness.flow_loading import FlowLoading
-from harness.flow_next_result import FlowNextResult
+from harness.attempt.attempt_failure_handling import AttemptFailureHandling
+from harness.flow.flow_loading import FlowLoading
+from harness.flow.flow_next_result import FlowNextResult
+from harness.run.active_run_locating import ActiveRunLocating
 
 
 class PendingStepFailureRecorder:

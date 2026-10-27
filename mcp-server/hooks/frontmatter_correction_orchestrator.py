@@ -4,7 +4,7 @@ solid-category: service
 solid-tags: [hook]
 """
 
-from hook_utils import HookResponder
+from hooks.support.hook_utils import HookResponder
 from prompt_correcting import PromptCorrecting
 from tool_content_extractor import ToolContentExtractor
 

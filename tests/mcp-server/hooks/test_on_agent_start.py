@@ -11,8 +11,8 @@ _MCP_SERVER_DIRECTORY = _REPOSITORY_ROOT / "mcp-server"
 if str(_MCP_SERVER_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(_MCP_SERVER_DIRECTORY))
 
-from harness.json_loading import JsonLoader
-from harness.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.json_loading import JsonLoader
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 from session.agent_start import (
     AgentStartApplication,
     AgentStartEvent,

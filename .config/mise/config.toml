@@ -27,11 +27,11 @@ run = ["ruff check --fix .", "ruff check ."]
 [tasks.test]
 description = "Run all non-live test groups in separate processes"
 run = [
-    "python -m pytest tests/harness/flow_engine --ignore-glob='*live.py' -q --tb=short",
-    "python -m pytest tests/mcp-server tests/mcp -q --tb=short",
-    "python -m pytest tests/harness tests/hooks tests/integration tests/validators tests/coding tests/testing --ignore=tests/harness/flow_engine --ignore=tests/harness/integration_tests --ignore-glob='*live.py' -q --tb=short",
-    "python -m pytest scripts/tests -q --tb=short",
-    "python -m pytest mcp-server/build/apple/tests skills .claude/skills/version-bumper/scripts/tests -q --tb=short",
+    "python -m pytest tests/mcp-server/harness tests/workflows --ignore-glob='*live.py' -q --tb=short",
+    "python -m pytest tests/mcp-server --ignore=tests/mcp-server/harness --ignore=tests/mcp-server/build/apple -q --tb=short",
+    "python -m pytest tests/harness tests/hooks tests/integration tests/validators tests/coding tests/testing --ignore=tests/harness/integration_tests --ignore-glob='*live.py' -q --tb=short",
+    "python -m pytest tests/scripts -q --tb=short",
+    "python -m pytest tests/mcp-server/build/apple tests/skills .claude/skills/version-bumper/scripts/tests -q --tb=short",
 ]
 
 [tasks."release:check"]

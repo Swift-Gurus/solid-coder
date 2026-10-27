@@ -28,7 +28,7 @@ if str(_MCP_DIR) not in sys.path:
 
 from bash_write_gate import BashWriteGate
 from chunk_read_gate import ChunkReadGate
-from hook_utils import GateHandling, HookGateFactory, parse_hook_event
+from hooks.support.hook_utils import GateHandling, HookGateFactory, parse_hook_event
 
 _gate = HookGateFactory().build()
 

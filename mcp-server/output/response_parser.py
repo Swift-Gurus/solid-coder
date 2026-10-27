@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Protocol
 
 from hc_violation_parser import ViolationParsing
-from hook_utils import Logging
+from hooks.support.hook_utils import Logging
 
 
 class ResponseParsing(Protocol):

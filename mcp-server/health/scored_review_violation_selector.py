@@ -1,7 +1,7 @@
 """Selects blocking metrics from an authoritative review result."""
 
 from findings.review_severity import ReviewSeverity
-from harness.review_result import ReviewResult
+from harness.review.review_result import ReviewResult
 from health_violation import HealthViolation
 
 """

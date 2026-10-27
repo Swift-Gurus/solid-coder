@@ -20,7 +20,11 @@ for _d in (
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_utils import ListValidator, ViolationDictValidator, parse_json_field
+from hooks.support.hook_utils import (
+    ListValidator,
+    ViolationDictValidator,
+    parse_json_field,
+)
 
 
 class LLMResponseParsing(Protocol):

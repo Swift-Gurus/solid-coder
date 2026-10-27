@@ -14,7 +14,7 @@ from _frontmatter_fixtures import CLEAN_CONTENT
 
 class TestParseCorrectedContent(unittest.TestCase):
     def _parse(self, raw):
-        from hook_utils import StrValidator, parse_json_field
+        from hooks.support.hook_utils import StrValidator, parse_json_field
 
         v = parse_json_field(raw, "corrected_content", StrValidator())
         return v if v is not None else None

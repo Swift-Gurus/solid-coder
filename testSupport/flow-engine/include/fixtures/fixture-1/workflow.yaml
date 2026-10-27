@@ -1,0 +1,49 @@
+id: reference-child
+name: Reference Child
+max_turns: 8
+steps:
+  - id: classify
+    type: agent
+    prompt: Classify the supplied source.
+    outputs:
+      - name: verification
+        type: data
+        schema:
+          type: object
+          required: [status]
+          properties:
+            status: {type: string, enum: [VERIFIED]}
+      - name: findings
+        type: data
+        schema:
+          type: array
+          items: {type: string}
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string}
+            evidence: {type: string}
+  - id: unconditional_count
+    type: metric
+    depends_on: [classify]
+    metric_id: REF-1
+    observation_id: unconditional
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify.outputs.findings}}"
+      severe: {operator: greater_than_or_equal, value: 1}
+  - id: conditional_count
+    type: metric
+    depends_on: [classify]
+    metric_id: REF-1
+    observation_id: conditional
+    when:
+      ref: "{{steps.classify.outputs.verification.status}}"
+      equals: VERIFIED
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify.outputs.findings}}"
+      severe: {operator: greater_than_or_equal, value: 1}

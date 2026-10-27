@@ -10,7 +10,7 @@ from default_exclusion_checker_factory import DefaultExclusionCheckerFactory
 from default_guard_factory import DefaultGuardFactory
 from default_hook_event_parser import DefaultHookEventParser
 from dict_extension_lookup import DictExtensionLookup
-from gate_handling import GateHandling
+from gate.gate_handling import GateHandling
 from gate_orchestrator import GateOrchestrator
 from gate_request_router import GateRequestRouter
 from pathlib_extractor import PathlibExtractor
@@ -43,7 +43,7 @@ class GateOrchestratorFactory:
         coordinator_maker: CoordinatorMaking,
     ) -> GateOrchestrator:
         import code_health_check as health
-        from hook_utils import parse_hook_event
+        from hooks.support.hook_utils import parse_hook_event
 
         extension_lookup = DictExtensionLookup(health.SUPPORTED_EXTENSIONS)
         extension_extractor = PathlibExtractor(lambda path: Path(path).suffix.lower())

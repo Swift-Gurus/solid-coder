@@ -21,7 +21,7 @@ for _d in (
 
 from typing import Protocol
 
-from hook_utils import PLUGIN_ROOT
+from hooks.support.hook_utils import PLUGIN_ROOT
 from prompt_builder import BasePromptBuilder, PromptReading
 
 _PROMPTS_DIR = PLUGIN_ROOT / "mcp-server" / "prompts" / "health-check"

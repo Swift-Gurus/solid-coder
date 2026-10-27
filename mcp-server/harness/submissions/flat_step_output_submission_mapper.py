@@ -1,12 +1,12 @@
 """Maps flat records to the existing canonical output boundary."""
 
-from harness.flow_validation_error import FlowValidationError
-from harness.step_instance import StepInstance
-from harness.step_output_submission_mapping import StepOutputSubmissionMapping
-from harness.step_output_submission_mapping_result import (
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from harness.step.step_instance import StepInstance
+from harness.step.step_output_submission_mapping import StepOutputSubmissionMapping
+from harness.step.step_output_submission_mapping_result import (
     StepOutputSubmissionMappingResult,
 )
-from harness.structured_model_decoding import StructuredModelDecoding
 from harness.submissions.flat_submission_envelope import FlatSubmissionEnvelope
 
 """

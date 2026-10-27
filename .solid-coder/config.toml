@@ -10,6 +10,7 @@ code_review_on_write_enabled = true
 [hooks.pre_write_gate]
 exclude = [
     "tests/**",
+    "testSupport/flow-engine/rules/unit-testing/fixtures/**",
     "hooks/tests/**",
 ]
 

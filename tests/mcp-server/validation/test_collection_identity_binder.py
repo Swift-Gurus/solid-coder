@@ -2,8 +2,8 @@
 
 import unittest
 
-from harness.flow_validation_error import FlowValidationError
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from validation.collection_identity_binder import CollectionIdentityBinder
 from validation.collection_identity_coverage_validator import (
     CollectionIdentityCoverageValidator,

@@ -17,9 +17,9 @@ for _d in (_MCP_DIR, _MODULE_DIR):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from harness.flow_validation_error import FlowValidationError
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from scoring.config_merger import ConfigMerger, ConfigMerging
 from scoring.parent_chain import parent_chain
 from solid_coder_config import SolidCoderConfig

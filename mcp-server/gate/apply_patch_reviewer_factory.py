@@ -2,14 +2,14 @@
 
 from apply_patch_reviewer import ApplyPatchReviewer
 from apply_patch_reviewing import ApplyPatchReviewing
-from concurrent_handler_executor import ConcurrentHandlerExecutor
 from coordinator_making import CoordinatorMaking
 from decision_gate_factory import DecisionGateFactory
 from exclusion_checking import ExclusionChecking
 from extension_lookup import ExtensionLookup
 from file_extension_extracting import FileExtensionExtracting
-from gate_handling import GateHandling
-from parallel_hook_dispatcher import ParallelHookDispatcher
+from gate.gate_handling import GateHandling
+from hooks.handling.concurrent_handler_executor import ConcurrentHandlerExecutor
+from hooks.handling.parallel_hook_dispatcher import ParallelHookDispatcher
 from patch_file_handler_factory import PatchFileHandlerFactory
 from patch_files_simulating import PatchFilesSimulating
 from patch_handler_planner import PatchHandlerPlanner

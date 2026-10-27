@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from harness.path_building import PathBuilding
+from harness.path.path_building import PathBuilding
 
 from findings.hook_context_path_resolving import HookContextPathResolving
 

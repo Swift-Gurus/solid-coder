@@ -1,0 +1,48 @@
+{
+  "fixture-17": {
+    "review_file": "fixture-17.swift",
+    "test": "NoteStoreTests.title_whenWhitespacePresent_returnsTrimmedText",
+    "test_type": "UNIT",
+    "misuses": [
+      "PARTIAL_SUT_MOCK"
+    ],
+    "value": 1,
+    "severity": "SEVERE"
+  },
+  "fixture-18": {
+    "review_file": "fixture-18.swift",
+    "test": "HeadingServiceTests.heading_whenWhitespacePresent_returnsTrimmedText",
+    "test_type": "UNIT",
+    "misuses": [
+      "INTERNAL_CALL_VERIFICATION"
+    ],
+    "value": 1,
+    "severity": "SEVERE"
+  },
+  "fixture-19": {
+    "review_file": "fixture-19.swift",
+    "test": "HeadingCoordinatorTests.title_whenHeadingAvailable_returnsHeading",
+    "test_type": "UNIT",
+    "misuses": [],
+    "value": 0,
+    "severity": "COMPLIANT"
+  },
+  "fixture-20": {
+    "review_file": "fixture-20.swift",
+    "test": "HeadingIntegrationTests.heading_whenDocumentIsReadFromDisk_returnsTrimmedText",
+    "test_type": "INTEGRATION",
+    "misuses": [
+      "MOCKED_INTEGRATION_COMPONENT"
+    ],
+    "value": 1,
+    "severity": "SEVERE"
+  },
+  "fixture-21": {
+    "review_file": "fixture-21.swift",
+    "test": "HeadingCoordinatorTests.title_whenDocumentHasHeadings_returnsFirstTopLevelHeading",
+    "test_type": "INTEGRATION",
+    "misuses": [],
+    "value": 0,
+    "severity": "COMPLIANT"
+  }
+}

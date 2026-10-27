@@ -1,6 +1,6 @@
 """Runs the agent-start hook from injected process boundaries."""
 
-from harness.env_reading import EnvReading
+from harness.environment.env_reading import EnvReading
 from session.agent_start.current_directory import CurrentDirectoryReading
 from session.agent_start.event_parser import AgentStartEventParsing
 from session.agent_start.handler import AgentStartHandler
@@ -15,8 +15,9 @@ solid-category: service
 solid-spec: [SPEC-049]
 solid-description: Coordinates typed agent-start input with project and session registration.
 """
-class AgentStartApplication:
 
+
+class AgentStartApplication:
     def __init__(
         self,
         input_reader: AgentStartInputReading,

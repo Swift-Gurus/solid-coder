@@ -21,9 +21,9 @@ for _d in (str(_HARNESS_DIR), str(_HOOKS_DIR), str(_MCP_HEALTH_CONFIG)):
         sys.path.insert(0, _d)
 
 from interfaces import McpConfigBuilding
-from json_serializer import JsonSerializer
 from mcp_config_builder import McpConfigBuilder as ProductionMcpConfigBuilder
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializer
 
 
 class McpConfigBuilder(McpConfigBuilding):

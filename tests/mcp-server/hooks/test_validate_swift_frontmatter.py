@@ -110,7 +110,7 @@ class TestMainHook(unittest.TestCase):
     def test_llm_failure_propagates_original_subprocess_error(self):
         from unittest.mock import MagicMock
 
-        from hook_utils import SubprocessError
+        from hooks.support.hook_utils import SubprocessError
 
         runner = MagicMock()
         error = SubprocessError("subprocess died")

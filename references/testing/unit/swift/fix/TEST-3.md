@@ -5,7 +5,7 @@ Generic names (`test1`, `testIt`), method-name-only names (`testLogin`, `testSav
 with no condition or expectation), or inconsistent convention across the test class.
 </trigger>
 
-<strategy severity="MINOR">
+<strategy severity="SEVERE">
 Rename tests to describe the scenario and expected outcome. Standardise convention.
 </strategy>
 

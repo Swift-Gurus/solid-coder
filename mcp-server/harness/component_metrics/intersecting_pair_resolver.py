@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from harness.collection_value_matching import CollectionValueMatching
+from harness.collection.collection_value_matching import CollectionValueMatching
 from harness.component_metrics.indexed_relation_edge import IndexedRelationEdge
 from harness.component_metrics.pairwise_projection_evidence import (
     PairwiseProjectionEvidence,

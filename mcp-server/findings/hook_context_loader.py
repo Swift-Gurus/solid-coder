@@ -15,7 +15,7 @@ _MCP_DIR = Path(__file__).resolve().parents[1]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
-from hook_utils import solid_coder_project_dir
+from hooks.support.hook_utils import solid_coder_project_dir
 
 from findings.unit_coverage_validator import HookContextLoading
 

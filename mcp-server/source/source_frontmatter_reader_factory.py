@@ -1,7 +1,7 @@
 """Composes typed source-frontmatter reading dependencies."""
 
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.yaml_support import SafeYamlParser
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.yaml_support import SafeYamlParser
 from source.frontmatter.frontmatter_documents_parser import FrontmatterDocumentsParser
 from source.frontmatter.source_frontmatter_decoder import SourceFrontmatterDecoder
 from source.source_frontmatter import SourceFrontmatter

@@ -15,7 +15,7 @@ _MCP_DIR = Path(__file__).resolve().parents[1]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 
 
 class SlackNotifying(Protocol):

@@ -1,8 +1,8 @@
 """Builds the callable map exposed by flow MCP tools."""
 
-from harness.flow_result_rendering import FlowResultRendering
-from harness.flow_run_orchestrating import FlowRunOrchestrating
-from harness.flow_status_rendering import FlowStatusRendering
+from harness.flow.flow_result_rendering import FlowResultRendering
+from harness.flow.flow_status_rendering import FlowStatusRendering
+from harness.run.flow_run_orchestrating import FlowRunOrchestrating
 from pipeline.tool_callables_building import ToolCallablesBuilding
 
 """

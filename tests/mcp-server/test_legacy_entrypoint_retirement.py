@@ -8,11 +8,11 @@ from unittest.mock import Mock
 
 import pytest
 import yaml
-from handler_store import HandlerStore
-from mcp_server_factory import MCPServerFactory
-from tool_metadata_store import ToolMetadataStore
-from tool_result_formatter import ToolResultFormatter
-from tools_call_handler import ToolsCallHandler
+from tool.formatting.tool_result_formatter import ToolResultFormatter
+from tool.handling.tools_call_handler import ToolsCallHandler
+from tool.store.handler_store import HandlerStore
+from tool.store.tool_metadata_store import ToolMetadataStore
+from transport.mcp_server_factory import MCPServerFactory
 
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / ".claude/docs/legacy-entrypoint-retirement-2026-10-23.json"

@@ -1,7 +1,7 @@
 """Composes verified candidate-source loading."""
 
 from harness.project_context import ProjectDirectoryReading
-from harness.sha256_content_hasher import Sha256ContentHasher
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from health.config.hc_config_core import find_repository_root
 from source.path_source_bytes_reader import PathSourceBytesReader
 from source.proposed_candidate_source_resolver import (

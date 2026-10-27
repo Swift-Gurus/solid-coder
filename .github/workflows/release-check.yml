@@ -25,4 +25,4 @@ jobs:
       - name: Install regression test dependencies
         run: python3.12 -m pip install --requirement requirements.txt
       - name: Verify installed search uses real session context and strict containment
-        run: python3.12 -m pytest scripts/tests/test_installed_mcp_search.py -q --tb=short
+        run: python3.12 -m pytest tests/scripts/test_installed_mcp_search.py -q --tb=short

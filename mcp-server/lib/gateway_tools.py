@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from diagnostics.logging_protocol import Logging
 from findings.batch_submission_coordinator import BatchSubmissionCoordinator
 from findings.batch_submission_decorating import BatchSubmissionDecorating
 from findings.batch_submission_handling import BatchSubmissionHandling
@@ -60,11 +61,9 @@ from findings.unit_coverage_validator import load_applies_to
 from findings.utf8_text_file_writer import Utf8TextFileWriter
 from findings.violation_reader import ViolationReader
 from findings.violation_response_formatting import ViolationResponseFormatter
-from gate_logger import GateLogger
-from harness.path_builder import PathBuilder
+from gate.gate_logger import GateLogger
+from harness.path.path_builder import PathBuilder
 from health.llama.json_deserializer import JsonDeserializer
-from json_serializer import JsonSerializer
-from logging_protocol import Logging
 from rules.detection_rules_loader import DetectionRulesLoader
 from rules.fix_instructions_loader import FixInstructionsLoader
 from rules.metric_submission_example_builder import MetricSubmissionExampleBuilder
@@ -81,6 +80,7 @@ from scoring.principle_submission_scorer import PrincipleSubmissionScorer
 from scoring.review_unit_scorer import ReviewUnitScorer
 from scoring.scoring_handler import ScoringHandler
 from scoring.severity_scorer_factory import SeverityScorerFactory
+from serialization.json_serializer import JsonSerializer
 from utils.debug_logger import DebugLogger
 from utils.prompt_builder import PlainTextFileReader
 

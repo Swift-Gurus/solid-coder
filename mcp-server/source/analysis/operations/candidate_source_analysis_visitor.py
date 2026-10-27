@@ -1,6 +1,6 @@
 from typing import Protocol, TypeVar
 
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.operations.source_candidate_analyses import SourceCandidateAnalyses
 from source.analyze_source_input import AnalyzeSourceInput
 from source.loaded_candidate_source import LoadedCandidateSource

@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from harness.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 from scoring.yaml_loader import PyYamlLoader
 from source.analysis.provenance.bounded_rpc_process_factory import (
     BoundedRpcProcessFactory,

@@ -1,6 +1,6 @@
 import pytest
-from harness.flow_validation_error import FlowValidationError
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from source.analysis.operations.bind_member_classifications_input import (
     BindMemberClassificationsInput,
 )

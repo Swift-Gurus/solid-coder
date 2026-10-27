@@ -1,10 +1,10 @@
 """Renders addressed results without nested item/rule/step envelopes."""
 
-from harness.aggregate_step_schema_building import AggregateStepSchemaBuilding
-from harness.authored_step_coordinate import AuthoredStepCoordinate
-from harness.batch_step_rendering import BatchStepRendering
-from harness.step_result import StepResult
-from json_serializer import JsonSerializing
+from harness.aggregate.aggregate_step_schema_building import AggregateStepSchemaBuilding
+from harness.step.authored_step_coordinate import AuthoredStepCoordinate
+from harness.step.batch_step_rendering import BatchStepRendering
+from harness.step.step_result import StepResult
+from serialization.json_serializer import JsonSerializing
 
 """
 solid-name: FlatSubmissionStepRenderer

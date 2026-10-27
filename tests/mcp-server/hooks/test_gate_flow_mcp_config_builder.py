@@ -12,9 +12,9 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from json_serializer import JsonSerializer
 from mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializer
 
 """
 solid-name: TestGateFlowMcpConfigBuilder

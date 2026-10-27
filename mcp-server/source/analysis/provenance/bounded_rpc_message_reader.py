@@ -3,9 +3,9 @@
 from concurrent.futures import Executor
 from typing import BinaryIO, Protocol
 
-from harness.structured_model_decoding import StructuredModelDecoding
-from message_reading import MessageReading
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from source.analysis.provenance.rpc_inbound_message import RpcInboundMessage
+from stdio.incoming.message_reading import MessageReading
 
 """
 solid-name: TimedRpcMessageReading

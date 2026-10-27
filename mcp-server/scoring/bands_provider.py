@@ -6,7 +6,7 @@ solid-tags: [utility, service]
 
 from collections.abc import Callable
 
-from gate_logger import GateLogger
+from gate.gate_logger import GateLogger
 from utils.debug_logger import DebugLogger
 
 from scoring.band_evaluator import BandEvaluating, BandEvaluator  # noqa: F401

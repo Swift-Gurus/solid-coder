@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from harness.flow_next_result import FlowNextResult
+from harness.flow.flow_next_result import FlowNextResult
 
 
 class PendingStepFailureRecording(Protocol):

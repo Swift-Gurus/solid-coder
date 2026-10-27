@@ -1,6 +1,6 @@
 """Renders immutable scored review outputs as JSON text."""
 
-from json_serializer import JsonSerializing
+from serialization.json_serializer import JsonSerializing
 
 from findings.partial_review_output import PartialReviewOutput
 from findings.partial_review_output_payload_building import (

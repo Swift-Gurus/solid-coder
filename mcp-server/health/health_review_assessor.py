@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from harness.review_result import ReviewResult
+from harness.review.review_result import ReviewResult
 from health_check_outcome import HealthCheckOutcome
 from review_violation_selecting import ReviewViolationSelecting
 from source.analysis.operations.source_introduction_evidence import (

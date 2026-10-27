@@ -43,7 +43,7 @@ from health.gateway.gateway_rule_loader import GatewayRuleLoader
 from health_check_context_writer_factory import HealthCheckContextWriterFactory
 from health_checker_creating import HealthCheckerCreating
 from health_output_path_resolver import HealthOutputPathResolver
-from hook_utils import GATEWAY, GateLogger, solid_coder_project_dir
+from hooks.support.hook_utils import GATEWAY, GateLogger, solid_coder_project_dir
 from legacy_health_violation_payload import LegacyHealthViolationPayload
 from output_path_resolver import SessionOutputPathResolver
 from runner_strategy_base import RunnerStrategyBase

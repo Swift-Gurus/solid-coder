@@ -1,4 +1,4 @@
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analyze_source_input import AnalyzeSourceInput
 from source.source_analysis import SourceAnalysis
 from source.text_analysis_source import TextAnalysisSource

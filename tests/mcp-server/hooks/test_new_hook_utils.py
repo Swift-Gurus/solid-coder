@@ -10,7 +10,11 @@ from pathlib import Path
 HOOKS_DIR = Path(__file__).resolve().parents[3] / "mcp-server" / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
 
-from hook_utils import SubprocessAdapter, SubprocessError, SubprocessJsonRunner
+from hooks.support.hook_utils import (
+    SubprocessAdapter,
+    SubprocessError,
+    SubprocessJsonRunner,
+)
 
 
 class TestSubprocessError(unittest.TestCase):

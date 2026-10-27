@@ -6,12 +6,12 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-from gateway_tool_runner import GatewayToolRunner
-from handler_store import HandlerStore
+from cli.gateway_tool_runner import GatewayToolRunner
 from health.llama.json_deserializer import JsonDeserializer
 from pipeline.handlers import _default_read
-from tool_result_formatter import ToolResultFormatter
-from tools_call_handler import ToolsCallHandler
+from tool.formatting.tool_result_formatter import ToolResultFormatter
+from tool.handling.tools_call_handler import ToolsCallHandler
+from tool.store.handler_store import HandlerStore
 
 
 @pytest.mark.parametrize("raw", [b"not json", b"\xff"])

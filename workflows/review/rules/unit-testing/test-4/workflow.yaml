@@ -1,0 +1,99 @@
+id: unit-testing-test-4
+name: Unit Testing TEST-4 — Test Double Quality
+max_turns: 32
+
+steps:
+  - id: classify_test_double_misuse
+    type: agent
+    prompt: Classify test scope and misuse of test doubles.
+    outputs:
+      - name: usages
+        type: data
+        schema:
+          type: array
+          description: >
+            One record per test-double use, including compliant uses
+            with an empty misuses array. Return an empty array when
+            no doubles are used.
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, test_type, misuses, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: >
+                  Qualified test name and double binding or source site
+                  identifying this use.
+              test_type:
+                type: string
+                enum: [UNIT, INTEGRATION]
+                description: >
+                  UNIT: targets behavior owned by one production component,
+                  with other production services outside the test's scope.
+                  Real value objects and implementation helpers do not by
+                  themselves make the test an integration test.
+
+                  INTEGRATION: targets combined behavior across production
+                  components with separate responsibilities, or interaction
+                  with a real external system. External boundaries outside
+                  that integration scope may be substituted.
+
+                  Classify the intended scope even when a double incorrectly
+                  replaces behavior within it.
+              misuses:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  enum:
+                    - UNNECESSARY_DOUBLE
+                    - PARTIAL_SUT_MOCK
+                    - INTERNAL_CALL_VERIFICATION
+                    - MOCKED_INTEGRATION_COMPONENT
+                description: >
+                  UNNECESSARY_DOUBLE: replaces value data, simple data
+                  structures, or stateless deterministic logic where the
+                  real implementation could be used.
+
+                  PARTIAL_SUT_MOCK: subclasses the SUT to override some
+                  behavior while testing other behavior of that same SUT.
+
+                  INTERNAL_CALL_VERIFICATION: checks internal implementation
+                  calls instead of observable outcomes.
+
+                  MOCKED_INTEGRATION_COMPONENT: an integration test replaces
+                  a component or external behavior inside its intended
+                  integration scope. Preserve real components within that
+                  scope; substitute dependencies at boundaries outside it,
+                  regardless of the number of intervening components.
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+  - id: test_double_quality
+    type: metric
+    depends_on: [classify_test_double_misuse]
+    metric_id: TEST-4
+    observation_id: doubles
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_test_double_misuse.outputs.usages}}"
+      when:
+        not:
+          ref: "{{item.misuses}}"
+          equals: []
+      reducer:
+        type: distinct_count
+        value: "{{item.location}}"
+      severe: {operator: greater_than_or_equal, value: 1}

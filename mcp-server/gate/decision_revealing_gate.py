@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from gate_handling import GateHandling
-from hook_decision import HookDecision
+from gate.gate_handling import GateHandling
+from hooks.decision.hook_decision import HookDecision
 
 """
 solid-name: DecisionRevealingGate

@@ -21,9 +21,13 @@ FIND_SPEC_SCRIPT = SKILLS_ROOT / "find-spec" / "scripts" / "find-spec-query.py"
 BUILD_SPEC_SCRIPT = SKILLS_ROOT / "build-spec" / "scripts" / "build-spec-query.py"
 
 sys.path.insert(0, str(MCP_DIR))
-from hook_utils import SubprocessAdapter, SubprocessError, SubprocessJsonRunner
-from mcp_server_factory import MCPServerFactory
+from hooks.support.hook_utils import (
+    SubprocessAdapter,
+    SubprocessError,
+    SubprocessJsonRunner,
+)
 from spec import parse_frontmatter
+from transport.mcp_server_factory import MCPServerFactory
 
 server = MCPServerFactory().build("solid-coder-specs", "1.0.0")
 

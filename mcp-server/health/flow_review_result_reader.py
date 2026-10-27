@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from harness.isolated_run_paths import ISOLATED_RUNS_DIRNAME
-from harness.review_result import ReviewResult
-from harness.runs_base_dir_resolving import RunsBaseDirResolving
+from harness.review.review_result import ReviewResult
+from harness.run.isolated_run_paths import ISOLATED_RUNS_DIRNAME
+from harness.run.runs_base_dir_resolving import RunsBaseDirResolving
 
 _RESULT_PATH = Path("results") / "review" / "result.json"
 

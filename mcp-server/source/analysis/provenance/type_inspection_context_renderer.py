@@ -1,6 +1,6 @@
 """Presents compact, verified inspection facts without internal provenance."""
 
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from source.analysis.provenance.source_type_inspection_provenance import (
     SourceTypeInspectionProvenance,
 )

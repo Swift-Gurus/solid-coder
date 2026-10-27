@@ -1,6 +1,6 @@
 """Adapts codebase-search calls to LLM-facing typed source-search results."""
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 
 from search.codebase_search_executing import CodebaseSearchExecuting
 from search.codebase_search_output_rendering import CodebaseSearchOutputRendering

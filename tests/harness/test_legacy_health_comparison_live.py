@@ -6,8 +6,10 @@ from typing import ClassVar
 from legacy_health_comparison_e2e_live_base import (
     LegacyHealthComparisonE2ELiveBase,
 )
-from live_rule_validation_expectation import LiveRuleValidationExpectation
-from rule_metric_result_expectation import RuleMetricResultExpectation
+from workflows.support.live_rule_validation_expectation import (
+    LiveRuleValidationExpectation,
+)
+from workflows.support.rule_metric_result_expectation import RuleMetricResultExpectation
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 

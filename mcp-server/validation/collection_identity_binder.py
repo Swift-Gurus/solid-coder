@@ -2,7 +2,7 @@
 
 from typing import Generic, Protocol, TypeVar
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from validation.collection_identity_coverage_validator import (
     CollectionIdentityCoverageValidating,
 )

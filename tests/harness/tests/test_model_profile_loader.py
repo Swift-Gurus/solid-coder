@@ -22,7 +22,7 @@ ensure_on_path(
     _HARNESS_DIR, _HERE, _HOOKS_DIR, _PROJECT_ROOT / "mcp-server" / "health" / "config"
 )
 
-from hook_utils import load_toml
+from hooks.support.hook_utils import load_toml
 from interfaces import TomlLoading
 from llm_config import LlmConfig
 from model_profile_loader import ModelProfileLoader

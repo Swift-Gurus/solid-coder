@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from findings.metric_additional_info import MetricAdditionalInfo
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from harness.project_context import ProjectDirectory
 from source.frontmatter.bind_frontmatter_descriptions_input import (
     BindFrontmatterDescriptionsInput,

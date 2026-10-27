@@ -1,8 +1,8 @@
 """Keeps native semantic calls outside the MCP server process."""
 
-from harness.structured_model_decoding import StructuredModelDecoding
-from json_rpc_response_building import JsonRpcResponseBuilding
-from rpc_dispatching import RpcDispatching
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from rpc.json_rpc_response_building import JsonRpcResponseBuilding
+from rpc.rpc_dispatching import RpcDispatching
 from source.analysis.provenance.native.native_sourcekit_request import (
     NativeSourceKitRequest,
 )

@@ -4,7 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from code_health_check_request import CodeHealthCheckRequest
-from gate_logger import GateLogger
+from gate.gate_logger import GateLogger
 from hc_checker import HealthChecking
 from hc_checker_factory import LegacyHealthCheckerFactory
 from hc_runner_factory import select_strategy
@@ -12,11 +12,11 @@ from health.config.hc_config_core import find_repository_root
 from health_check_mode import HealthCheckMode
 from health_check_outcome import HealthCheckOutcome
 from health_checker_creating import HealthCheckerCreating
-from hook_utils import _resolve_project_root, solid_coder_project_dir
-from json_serializer import JsonSerializer
+from hooks.support.hook_utils import _resolve_project_root, solid_coder_project_dir
 from legacy_health_outcome_adapter import LegacyHealthOutcomeAdapter
 from mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializer
 from solid_coder_config_loader import SolidCoderConfigLoader
 from source.repository_target_resolver import RepositoryTargetResolver
 from utils.debug_logger import DebugLogger

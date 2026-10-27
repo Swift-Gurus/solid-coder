@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from harness.path_building import PathBuilding
+from harness.path.path_building import PathBuilding
 from source.repository_source_unit import RepositorySourceUnit
 from source.search_target_granularity import SearchTargetGranularity
 from source.source_operation_error import SourceOperationError

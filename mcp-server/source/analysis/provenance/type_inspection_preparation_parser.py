@@ -1,7 +1,7 @@
 """Selects authoritative source inspections before semantic lookup."""
 
 from findings.review_unit_kind import ReviewUnitKind
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from source.analysis.provenance.prepared_type_inspections import PreparedTypeInspections
 from source.analysis.provenance.resolve_type_inspections_input import (
     ResolveTypeInspectionsInput,

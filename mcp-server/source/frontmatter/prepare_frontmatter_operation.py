@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from findings.review_unit_kind import ReviewUnitKind
-from harness.flow_validation_error import FlowValidationError
-from harness.operation_handling import OperationHandling
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.operation.operation_handling import OperationHandling
 from harness.project_context import ProjectDirectoryReading
 from health.config.frontmatter_config import FrontmatterConfig
 from source.analysis.declarations.source_scope_kind import SourceScopeKind

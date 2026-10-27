@@ -15,8 +15,12 @@ for _d in (_MCP_DIR, _SESSION_DIR, _MCP_HEALTH):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_utils import ensure_on_path
-from slack_notify import FileSystemLineReader, JSONLParsing, JSONLTranscriptParser
+from hooks.notifications.slack_notify import (
+    FileSystemLineReader,
+    JSONLParsing,
+    JSONLTranscriptParser,
+)
+from hooks.support.hook_utils import ensure_on_path
 
 ensure_on_path(_MCP_DIR)
 

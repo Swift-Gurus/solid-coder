@@ -1,7 +1,7 @@
 """Reviews every applicable file represented by one apply_patch request."""
 
 from handler_dispatching import HandlerDispatching
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 from patch_handler_planning import PatchHandlerPlanning
 
 """

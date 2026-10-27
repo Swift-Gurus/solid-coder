@@ -1,5 +1,5 @@
-from harness.effective_metric_plan_entry import EffectiveMetricPlanEntry
-from harness.metric_declaration import MetricDeclaration
+from harness.metric.effective_metric_plan_entry import EffectiveMetricPlanEntry
+from harness.metric.metric_declaration import MetricDeclaration
 from harness.scoring_policy.metric_plan_applying import MetricPlanApplying
 
 """

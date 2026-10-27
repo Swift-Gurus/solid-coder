@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from harness.path_builder import PathBuilder
-from harness.path_canonicalizer import PathCanonicalizer
+from harness.path.path_builder import PathBuilder
+from harness.path.path_canonicalizer import PathCanonicalizer
 from harness.project_context import ProjectDirectoryReading
 from health.config.hc_config_core import find_repository_root
-from hook_utils import _resolve_project_root
 from hooks.pathlib_extractor import PathlibExtractor
+from hooks.support.hook_utils import _resolve_project_root
 from source.analysis_source_dispatch_visitor import AnalysisSourceDispatchVisitor
 from source.analysis_source_resolver import AnalysisSourceResolver
 from source.file_analysis_source_resolver import FileAnalysisSourceResolver

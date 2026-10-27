@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 
 import_module("_path_bootstrap")
 from decision_capturing_gate import DecisionCapturingGate
+from gate.hook_gate import HookGate
 from hook_context_buffer import HookContextBuffer
-from hook_gate import HookGate
-from hook_responder import HookResponder
+from hooks.response.hook_responder import HookResponder
 from review_decision_store import ReviewDecisionStore
 
 

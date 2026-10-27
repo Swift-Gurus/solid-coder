@@ -18,12 +18,17 @@ _HERE = Path(__file__).resolve().parent
 _PROJECT_ROOT = _HERE.parents[2]
 _HARNESS_DIR = _PROJECT_ROOT / "tests" / "harness"
 
-ensure_on_path(_HARNESS_DIR, _HERE, _PROJECT_ROOT / "hooks", _PROJECT_ROOT / "mcp-server" / "health" / "config")
+ensure_on_path(
+    _HARNESS_DIR,
+    _HERE,
+    _PROJECT_ROOT / "hooks",
+    _PROJECT_ROOT / "mcp-server" / "health" / "config",
+)
 
-from json_serializer import JsonSerializer
 from mcp_config_builder import McpConfigBuilder as ProductionMcpConfigBuilder
 from mcp_config_profile import McpConfigProfile
 from mcp_utils import McpConfigBuilder
+from serialization.json_serializer import JsonSerializer
 
 
 class TestMcpConfigBuilder(unittest.TestCase):

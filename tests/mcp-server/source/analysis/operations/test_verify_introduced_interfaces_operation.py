@@ -8,8 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "mcp-server"))
 
-from harness.path_builder import PathBuilder
-from harness.sha256_content_hasher import Sha256ContentHasher
+from harness.path.path_builder import PathBuilder
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from source.analysis.operations.verify_introduced_interfaces_operation import (
     VerifyIntroducedInterfacesOperation,
 )

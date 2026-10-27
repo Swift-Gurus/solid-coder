@@ -1,18 +1,22 @@
 """Derives component counts from filtered collection observations."""
 
-from harness.collection_metric_projection_resolving import (
+from harness.collection.collection_metric_projection_resolving import (
     CollectionMetricProjectionResolving,
 )
-from harness.collection_metric_reducer import CollectionMetricReducer
-from harness.collection_metric_reducing import CollectionMetricReducing
-from harness.collection_metric_reduction_result import CollectionMetricReductionResult
+from harness.collection.collection_metric_reducer import CollectionMetricReducer
+from harness.collection.collection_metric_reducing import CollectionMetricReducing
+from harness.collection.collection_metric_reduction_result import (
+    CollectionMetricReductionResult,
+)
+from harness.collection.selected_collection_metric_entry import (
+    SelectedCollectionMetricEntry,
+)
 from harness.component_metrics.component_metric_evidence import ComponentMetricEvidence
 from harness.component_metrics.connected_index_groups import IndexComponentsResolving
 from harness.component_metrics.intersecting_pair_resolver import PairwiseEdgesResolving
 from harness.component_metrics.pairwise_projection_evidence import (
     PairwiseProjectionEvidence,
 )
-from harness.selected_collection_metric_entry import SelectedCollectionMetricEntry
 
 """
 solid-name: ComponentCountMetricReducer

@@ -1,0 +1,121 @@
+id: unit-testing-test-1
+name: Unit Testing TEST-1 — Isolation
+max_turns: 32
+
+steps:
+  - id: classify_test_type
+    type: agent
+    prompt: |
+      Classify each test by its purpose.
+    outputs:
+      - name: tests
+        type: data
+        schema:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, test_type, is_performance_test, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: Qualified name of the test function or method being classified.
+              test_type:
+                type: string
+                enum: [UNIT, INTEGRATION, UI, UNKNOWN]
+              is_performance_test:
+                type: boolean
+                description: Whether the test measures performance.
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+
+  - id: classify_shared_test_state
+    type: agent
+    depends_on: [classify_test_type]
+    prompt: |
+      Identify state sources used or declared by the tests and classify
+      their isolation violations.
+
+      Test types: {{steps.test_1.classify_test_type.outputs.tests}}
+    outputs:
+      - name: state
+        type: data
+        schema:
+          type: array
+          description: >
+            One record per distinct state source, even when multiple tests
+            reference it. Include compliant sources with an empty violations array.
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, source_kind, violations, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: >
+                  Qualified name of the property, singleton, or shared
+                  resource being classified, rather than the referencing
+                  test method.
+              source_kind:
+                type: string
+                enum: [TEST_INSTANCE_PROPERTY, STATIC_OR_GLOBAL, SINGLETON, EXTERNAL_RESOURCE]
+                description: >
+                  TEST_INSTANCE_PROPERTY: a stored property of a test suite.
+                  STATIC_OR_GLOBAL: static or global storage, including
+                  state owned by static helpers.
+                  SINGLETON: a production or test-defined singleton;
+                  prefer this kind over its storage mechanism.
+                  EXTERNAL_RESOURCE: filesystem, database, environment,
+                  settings, or other state outside in-memory properties.
+                  A name such as shared or default alone does not establish
+                  that a value is a singleton.
+              violations:
+                type: array
+                uniqueItems: true
+                description: >
+                  SHARED_MUTABLE_STATE: mutable state accessible across
+                  test executions, including shared external resources.
+                  TEST_PROPERTY_NOT_RESET: test-owned instance or static
+                  property state is neither reset nor recreated for each
+                  execution.
+                  SINGLETON_ACCESS: a test uses a production or test-defined
+                  singleton, even if its state is immutable.
+                  Neither var nor let
+                  alone determines mutability or sharing. Fresh suite
+                  instances recreate instance properties, but do not reset
+                  referenced static or external storage.
+                items:
+                  type: string
+                  enum: [SHARED_MUTABLE_STATE, TEST_PROPERTY_NOT_RESET, SINGLETON_ACCESS]
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+  - id: isolation_shared_state
+    type: metric
+    depends_on: [classify_shared_test_state]
+    metric_id: TEST-1
+    observation_id: shared_state
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_shared_test_state.outputs.state}}"
+      when:
+        not:
+          ref: "{{item.violations}}"
+          equals: []
+      reducer:
+        type: distinct_count
+        value: "{{item.location}}"
+      severe:
+        operator: greater_than_or_equal
+        value: 1

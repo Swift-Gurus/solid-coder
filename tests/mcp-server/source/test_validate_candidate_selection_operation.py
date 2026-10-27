@@ -10,8 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
 from git_working_tree_fixture import GitWorkingTreeFixture
-from harness.flow_validation_error import FlowValidationError
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.project_context import ProjectDirectory
 from source.selected_source_candidate import SelectedSourceCandidate
 from source.source_candidate_disposition import SourceCandidateDisposition

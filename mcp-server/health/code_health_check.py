@@ -25,7 +25,7 @@ from code_health_check_service import CodeHealthCheckService
 from configured_health_checker_factory import ConfiguredHealthCheckerFactory
 from health.config.hc_config_core import find_repository_root
 from health_check_outcome import HealthCheckOutcome
-from hook_utils import PLUGIN_ROOT, _resolve_project_root
+from hooks.support.hook_utils import PLUGIN_ROOT, _resolve_project_root
 from patch_review_context import PatchReviewContext
 from source.repository_target_resolver import RepositoryTargetResolver
 

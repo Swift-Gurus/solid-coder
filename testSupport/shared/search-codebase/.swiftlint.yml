@@ -1,0 +1,4 @@
+# Search inputs are fixture data rather than application code.
+# No custom rules are configured here, so this enables no style rules.
+only_rules:
+  - custom_rules

@@ -6,8 +6,6 @@ from pathlib import Path
 from findings.gateway_handler import GatewayHandling
 from health.dry_search_service_factory import DrySearchServiceFactory
 from lib.gateway_tools import GatewayHandlerFactory
-from mcp_server_factory import MCPServerFactory
-from message_transport_running import MessageTransportRunning
 from pipeline.application_bootstrapper_creating import ApplicationBootstrapperCreating
 from pipeline.check_severity_running import CheckSeverityRunning
 from pipeline.context_loading import ContextLoading
@@ -31,6 +29,8 @@ from pipeline.tool_callables_building import ToolCallablesBuilding
 from pipeline.tool_registry import ToolRegistering, ToolRegistry
 from search.codebase_searcher_factory import CodebaseSearcherFactory
 from search.tag_codebase_searching import TagCodebaseSearching
+from stdio.message_transport_running import MessageTransportRunning
+from transport.mcp_server_factory import MCPServerFactory
 
 # Preserve legacy helpers while restricting the default MCP surface to retained callers.
 _ENABLED_MCP_TOOLS: frozenset[str] = frozenset(

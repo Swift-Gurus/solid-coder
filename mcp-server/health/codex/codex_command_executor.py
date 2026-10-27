@@ -1,7 +1,7 @@
 """Executes and validates Codex commands."""
 
 from codex_execution_validating import CodexExecutionValidating
-from subprocess_running import SubprocessRunning
+from process.subprocess.subprocess_running import SubprocessRunning
 from utils.debug_logger import DebugLogging
 
 """

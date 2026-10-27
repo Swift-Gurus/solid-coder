@@ -2,231 +2,263 @@
 
 from __future__ import annotations
 
-from gate_logger import GateLogger
-from harness.agent_step_shape_validator import AgentStepShapeValidator
-from harness.authored_workflow_outputs import AuthoredWorkflowOutputs
-from harness.batch_step_presentation_builder import BatchStepPresentationBuilder
-from harness.batch_step_presentation_resolver import BatchStepPresentationResolver
-from harness.builtin_attribute_reader import BuiltinAttributeReader
-from harness.co_located_metric_collection_decoder import (
-    CoLocatedMetricCollectionDecoder,
-)
-from harness.co_located_metric_declaration import CoLocatedMetricDeclaration
-from harness.co_located_metric_dependency_rebaser import (
-    CoLocatedMetricDependencyRebaser,
-)
-from harness.co_located_metric_dependency_resolver import (
-    CoLocatedMetricDependencyResolver,
-)
-from harness.co_located_metric_normalizer import CoLocatedMetricNormalizer
-from harness.co_located_metric_owner_validator import CoLocatedMetricOwnerValidator
-from harness.co_located_metric_source_validator import CoLocatedMetricSourceValidator
-from harness.co_located_metric_step_expander import CoLocatedMetricStepExpander
-from harness.co_located_metrics_clearer import CoLocatedMetricsClearer
-from harness.collection_metric_evaluator_factory import (
+from findings.metric_additional_info import MetricAdditionalInfo
+from gate.gate_logger import GateLogger
+from harness.collection.collection_metric_evaluator_factory import (
     CollectionMetricEvaluatorFactory,
 )
-from harness.collection_metric_reducer_decoder_factory import (
+from harness.collection.collection_metric_reducer_decoder_factory import (
     CollectionMetricReducerDecoderFactory,
 )
-from harness.collection_metric_step_instance_builder import (
+from harness.collection.collection_metric_step_instance_builder import (
     CollectionMetricStepInstanceBuilder,
 )
-from harness.collection_reference_validator_factory import (
+from harness.collection.collection_reference_validator_factory import (
     CollectionReferenceValidatorFactory,
 )
-from harness.collection_source_reference_parser import (
+from harness.collection.collection_source_reference_parser import (
     CollectionSourceReferenceParser,
 )
-from harness.combined_rule_presentation import CombinedRulePresentation
-from harness.command_allowlist_resolver import CommandAllowlistResolver
-from harness.command_allowlist_resolving import CommandAllowlistResolving
-from harness.command_allowlist_validator import CommandAllowlistValidator
-from harness.command_step_shape_validator import CommandStepShapeValidator
-from harness.command_step_value_validator import CommandStepValueValidator
-from harness.comparison_condition_parser import ComparisonConditionParser
-from harness.comparison_operation_parser import ComparisonOperationParser
-from harness.composition_condition_parser import CompositionConditionParser
-from harness.condition_comparator import ConditionComparator
-from harness.condition_declaration_evaluator import ConditionDeclarationEvaluator
-from harness.condition_evaluator import ConditionEvaluator
-from harness.condition_parser import ConditionParser
-from harness.condition_reference_resolver import ConditionReferenceResolver
-from harness.condition_value_matcher import ConditionValueMatcher
-from harness.conditional_step_instance_builder import ConditionalStepInstanceBuilder
-from harness.dag_runner import DAGRunner
-from harness.data_output_validator import DataOutputValidator
-from harness.dataclass_co_located_metrics_replacer import (
-    DataclassCoLocatedMetricsReplacer,
+from harness.collection.output_collection_resolver import OutputCollectionResolver
+from harness.collection.step_collection_uses_resolver import StepCollectionUsesResolver
+from harness.collection.strict_collection_value_matcher import (
+    StrictCollectionValueMatcher,
 )
-from harness.dataclass_include_alias_group_members_appender import (
+from harness.command.command_allowlist_resolver import CommandAllowlistResolver
+from harness.command.command_allowlist_resolving import CommandAllowlistResolving
+from harness.command.command_allowlist_validator import CommandAllowlistValidator
+from harness.condition.comparison_condition_parser import ComparisonConditionParser
+from harness.condition.composition_condition_parser import CompositionConditionParser
+from harness.condition.condition_comparator import ConditionComparator
+from harness.condition.condition_declaration_evaluator import (
+    ConditionDeclarationEvaluator,
+)
+from harness.condition.condition_evaluator import ConditionEvaluator
+from harness.condition.condition_parser import ConditionParser
+from harness.condition.condition_reference_resolver import ConditionReferenceResolver
+from harness.condition.condition_serializer_factory import make_condition_serializer
+from harness.condition.condition_value_matcher import ConditionValueMatcher
+from harness.condition.step_condition_qualifier import StepConditionQualifier
+from harness.expression.builtin_attribute_reader import BuiltinAttributeReader
+from harness.expression.expression_evaluating import ExpressionEvaluating
+from harness.expression.expression_resolver import ExpressionResolver
+from harness.expression.filter_resolver import FilterResolver
+from harness.expression.filtered_expression_evaluator import FilteredExpressionEvaluator
+from harness.expression.interpolator import Interpolator
+from harness.expression.nested_component_accessor import NestedComponentAccessor
+from harness.flow.flow_config_extractor import FlowConfigExtractor
+from harness.flow.flow_definition_assembler import FlowDefinitionAssembler
+from harness.flow.flow_definition_resolver import FlowDefinitionResolver
+from harness.flow.flow_definition_validator import FlowDefinitionValidator
+from harness.flow.flow_engine_assembly import FlowEngineAssembly
+from harness.flow.flow_loader import FlowLoader
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.policy_applying_flow_loader import PolicyApplyingFlowLoader
+from harness.graph.dag_runner import DAGRunner
+from harness.graph.directed_graph_factory import DirectedGraphFactory
+from harness.graph.group_dependency_expander import GroupDependencyExpander
+from harness.graph.incoming_edge_checker import IncomingEdgeChecker
+from harness.graph.kahn_cycle_detector import KahnCycleDetector
+from harness.identity.local_nested_identity_qualifier import (
+    LocalNestedIdentityQualifier,
+)
+from harness.include.condition_scoped_include_group_runtime_rebaser import (
+    ConditionScopedIncludeGroupRuntimeRebaser,
+)
+from harness.include.dataclass_include_alias_group_members_appender import (
     DataclassIncludeAliasGroupMembersAppender,
 )
-from harness.dataclass_step_dependencies_replacer import (
-    DataclassStepDependenciesReplacer,
-)
-from harness.delegate_step_shape_validator import DelegateStepShapeValidator
-from harness.directed_graph_factory import DirectedGraphFactory
-from harness.dynamic_include_alias_groups_assembler import (
+from harness.include.dynamic_include_alias_groups_assembler import (
     DynamicIncludeAliasGroupsAssembler,
 )
-from harness.dynamic_include_alias_groups_selector import (
+from harness.include.dynamic_include_alias_groups_selector import (
     DynamicIncludeAliasGroupsSelector,
 )
-from harness.dynamic_include_group_hierarchy_resolver import (
+from harness.include.dynamic_include_group_hierarchy_resolver import (
     DynamicIncludeGroupHierarchyResolver,
 )
-from harness.dynamic_workflow_materialization_builder import (
-    DynamicWorkflowMaterializationBuilder,
+from harness.include.include_alias_collision_validator import (
+    IncludeAliasCollisionValidator,
 )
-from harness.dynamic_workflow_steps_resolver import DynamicWorkflowStepsResolver
-from harness.effective_metric_plan_resolver import EffectiveMetricPlanResolver
-from harness.effective_metric_scoring_applier import EffectiveMetricScoringApplier
-from harness.event_appender import EventAppender, EventSerializer, POSIXFileAppender
-from harness.event_replayer import EventParser, EventReplayer
-from harness.expression_evaluating import ExpressionEvaluating
-from harness.expression_resolver import ExpressionResolver
-from harness.file_output_validator import FileOutputValidator
-from harness.filter_resolver import FilterResolver
-from harness.filtered_expression_evaluator import FilteredExpressionEvaluator
-from harness.flow_config_extractor import FlowConfigExtractor
-from harness.flow_definition_assembler import FlowDefinitionAssembler
-from harness.flow_definition_resolver import FlowDefinitionResolver
-from harness.flow_definition_validator import FlowDefinitionValidator
-from harness.flow_engine_assembly import FlowEngineAssembly
-from harness.flow_loader import FlowLoader
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
-from harness.for_each_declaration_parser import ForEachDeclarationParser
-from harness.for_each_items_resolver import ForEachItemsResolver
-from harness.for_each_reference_parser import ForEachReferenceParser
-from harness.for_each_source_identity_resolver import ForEachSourceIdentityResolver
-from harness.group_dependency_expander import GroupDependencyExpander
-from harness.hierarchical_dynamic_workflow_materializer import (
-    HierarchicalDynamicWorkflowMaterializer,
+from harness.include.include_alias_group_entry_parser import (
+    IncludeAliasGroupEntryParser,
 )
-from harness.include_alias_collision_validator import IncludeAliasCollisionValidator
-from harness.include_alias_group_entry_parser import IncludeAliasGroupEntryParser
-from harness.include_alias_group_finder import IncludeAliasGroupFinder
-from harness.include_alias_group_for_each_normalizer import (
+from harness.include.include_alias_group_finder import IncludeAliasGroupFinder
+from harness.include.include_alias_group_for_each_normalizer import (
     IncludeAliasGroupForEachNormalizer,
 )
-from harness.include_alias_group_for_each_parser import (
+from harness.include.include_alias_group_for_each_parser import (
     IncludeAliasGroupForEachParser,
 )
-from harness.include_alias_group_input_bindings_normalizer import (
+from harness.include.include_alias_group_input_bindings_normalizer import (
     IncludeAliasGroupInputBindingsNormalizer,
 )
-from harness.include_alias_group_snapshot_parser import IncludeAliasGroupSnapshotParser
-from harness.include_cycle_validator import IncludeCycleValidator
-from harness.include_group_dynamic_checker import IncludeGroupDynamicChecker
-from harness.include_group_membership_resolver import IncludeGroupMembershipResolver
-from harness.include_group_opacity_validator import IncludeGroupOpacityValidator
-from harness.include_group_readiness_checker import IncludeGroupReadinessChecker
-from harness.include_group_templates_selector import IncludeGroupTemplatesSelector
-from harness.include_resolver_factory import IncludeResolverFactory
-from harness.include_structure_validator import IncludeStructureValidator
-from harness.included_metric_calculation_resolver import (
-    IncludedMetricCalculationResolver,
+from harness.include.include_alias_group_snapshot_parser import (
+    IncludeAliasGroupSnapshotParser,
 )
-from harness.included_rule_workflow import IncludedRuleWorkflow
-from harness.included_workflow_dependencies_resolver import (
+from harness.include.include_cycle_validator import IncludeCycleValidator
+from harness.include.include_group_dynamic_checker import IncludeGroupDynamicChecker
+from harness.include.include_group_membership_resolver import (
+    IncludeGroupMembershipResolver,
+)
+from harness.include.include_group_opacity_validator import IncludeGroupOpacityValidator
+from harness.include.include_group_readiness_checker import IncludeGroupReadinessChecker
+from harness.include.include_group_templates_selector import (
+    IncludeGroupTemplatesSelector,
+)
+from harness.include.include_resolver_factory import IncludeResolverFactory
+from harness.include.include_structure_validator import IncludeStructureValidator
+from harness.include.included_workflow_dependencies_resolver import (
     IncludedWorkflowDependenciesResolver,
 )
-from harness.included_workflow_step_identity_resolver import (
+from harness.include.included_workflow_step_identity_resolver import (
     IncludedWorkflowStepIdentityResolver,
 )
-from harness.included_workflow_steps_resolver import IncludedWorkflowStepsResolver
-from harness.incoming_edge_checker import IncomingEdgeChecker
-from harness.interpolation_error_factory import InterpolationErrorFactory
-from harness.interpolator import Interpolator
-from harness.json_loading import JsonLoader
-from harness.json_schema_validating import JsonSchemaValidator
-from harness.kahn_cycle_detector import KahnCycleDetector
-from harness.logical_operation_name_validator import LogicalOperationNameValidator
-from harness.materialized_workflow_instances_collector import (
-    MaterializedWorkflowInstancesCollector,
+from harness.include.included_workflow_steps_resolver import (
+    IncludedWorkflowStepsResolver,
 )
-from harness.metric_declaration import MetricDeclaration
-from harness.metric_declaration_decoder import MetricDeclarationDecoder
-from harness.metric_override_applier import MetricOverrideApplier
-from harness.metric_step_contract_assembling import MetricStepContractAssembler
-from harness.metric_step_shape_validator import MetricStepShapeValidator
-from harness.nested_component_accessor import NestedComponentAccessor
-from harness.nested_include_group_runtime_builder import (
+from harness.include.nested_include_group_runtime_builder import (
     NestedIncludeGroupRuntimeBuilder,
 )
-from harness.nested_path_resolver import NestedPathResolver
-from harness.operation_inputs_resolver import OperationInputsResolver
-from harness.operation_registration_resolving import OperationRegistrationResolving
-from harness.operation_registry import OperationRegistry
-from harness.operation_step_contract_resolver import OperationStepContractResolver
-from harness.operation_step_shape_validator import OperationStepShapeValidator
-from harness.output_collection_resolver import OutputCollectionResolver
-from harness.output_schema_declaration_validator import OutputSchemaDeclarationValidator
-from harness.output_schema_description_collector import OutputSchemaDescriptionCollector
-from harness.output_schema_file_loader import OutputSchemaFileLoader
-from harness.output_schema_prompt_annotator import OutputSchemaPromptAnnotator
-from harness.output_schema_reference_resolver import OutputSchemaReferenceResolver
-from harness.output_schema_resolver import OutputSchemaResolver
-from harness.output_validating import OutputValidating
-from harness.owned_include_dependencies_rebaser import (
+from harness.include.owned_include_dependencies_rebaser import (
     OwnedIncludeDependenciesRebaser,
 )
-from harness.path_builder import PathBuilder
-from harness.path_checking import PathChecker
-from harness.policy_applying_flow_loader import PolicyApplyingFlowLoader
-from harness.prompt_content_resolver import PromptContentResolver
-from harness.prompt_file_loader import PromptFileLoader
-from harness.prompt_file_path_resolver import PromptFilePathResolver
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.recursive_dynamic_include_group_expander import (
+from harness.include.recursive_dynamic_include_group_expander import (
     RecursiveDynamicIncludeGroupExpander,
 )
-from harness.recursive_dynamic_include_group_materializer import (
+from harness.include.recursive_dynamic_include_group_materializer import (
     RecursiveDynamicIncludeGroupMaterializer,
 )
-from harness.registered_template_value_renderer import RegisteredTemplateValueRenderer
-from harness.resolved_output_schema_applier import ResolvedOutputSchemaApplier
-from harness.resolved_outputs_applier import ResolvedOutputsApplier
-from harness.resolved_prompt_applier import ResolvedPromptApplier
-from harness.resolved_script_file_applier import ResolvedScriptFileApplier
-from harness.resolved_step_resources_applier import ResolvedStepResourcesApplier
-from harness.resolved_step_resources_factory import ResolvedStepResourcesFactory
-from harness.review_policy_loading import ReviewPolicyLoading
-from harness.rule_additional_info_output_provider import (
-    RuleAdditionalInfoOutputProvider,
-)
-from harness.rule_assessment_declaration import RuleAssessmentDeclaration
-from harness.rule_assessment_output_provider import RuleAssessmentOutputProvider
-from harness.rule_declaration import RuleDeclaration
-from harness.rule_match_validator import RuleMatchValidator
-from harness.rule_metric_identity_validator import RuleMetricIdentityValidator
-from harness.rule_step_contract_resolver import RuleStepContractResolver
-from harness.rule_validating_flow_definition_validator import (
-    RuleValidatingFlowDefinitionValidator,
-)
-from harness.rule_workflow_structure_validator import RuleWorkflowStructureValidator
-from harness.rule_workflow_validation_plan_validator import (
-    RuleWorkflowValidationPlanValidator,
-)
-from harness.rule_workflow_validation_planner import (
-    RuleWorkflowValidationPlanner,
-)
-from harness.rule_workflow_validation_scope_validator import (
-    RuleWorkflowValidationScopeValidator,
-)
-from harness.rule_workflow_validator import RuleWorkflowValidator
-from harness.run_state_reconstructor_factory import make_run_state_reconstructor
-from harness.runtime_include_group_dynamic_checker import (
+from harness.include.runtime_include_group_dynamic_checker import (
     RuntimeIncludeGroupDynamicChecker,
 )
-from harness.runtime_include_identity_qualifier import RuntimeIncludeIdentityQualifier
-from harness.scalar_template_value_renderer import ScalarTemplateValueRenderer
+from harness.include.runtime_include_identity_qualifier import (
+    RuntimeIncludeIdentityQualifier,
+)
+from harness.include.workflow_include_runtime_parser import WorkflowIncludeRuntimeParser
+from harness.interpolation.interpolation_error_factory import InterpolationErrorFactory
+from harness.iteration.for_each_declaration_parser import ForEachDeclarationParser
+from harness.iteration.for_each_items_resolver import ForEachItemsResolver
+from harness.iteration.for_each_reference_parser import ForEachReferenceParser
+from harness.iteration.for_each_source_identity_resolver import (
+    ForEachSourceIdentityResolver,
+)
+from harness.metric.co_located_metric_collection_decoder import (
+    CoLocatedMetricCollectionDecoder,
+)
+from harness.metric.co_located_metric_declaration import CoLocatedMetricDeclaration
+from harness.metric.co_located_metric_dependency_rebaser import (
+    CoLocatedMetricDependencyRebaser,
+)
+from harness.metric.co_located_metric_dependency_resolver import (
+    CoLocatedMetricDependencyResolver,
+)
+from harness.metric.co_located_metric_normalizer import CoLocatedMetricNormalizer
+from harness.metric.co_located_metric_owner_validator import (
+    CoLocatedMetricOwnerValidator,
+)
+from harness.metric.co_located_metric_source_validator import (
+    CoLocatedMetricSourceValidator,
+)
+from harness.metric.co_located_metric_step_expander import CoLocatedMetricStepExpander
+from harness.metric.co_located_metrics_clearer import CoLocatedMetricsClearer
+from harness.metric.dataclass_co_located_metrics_replacer import (
+    DataclassCoLocatedMetricsReplacer,
+)
+from harness.metric.effective_metric_plan_resolver import EffectiveMetricPlanResolver
+from harness.metric.effective_metric_scoring_applier import (
+    EffectiveMetricScoringApplier,
+)
+from harness.metric.included_metric_calculation_resolver import (
+    IncludedMetricCalculationResolver,
+)
+from harness.metric.metric_declaration import MetricDeclaration
+from harness.metric.metric_declaration_decoder import MetricDeclarationDecoder
+from harness.metric.metric_override_applier import MetricOverrideApplier
+from harness.metric.metric_step_contract_assembling import MetricStepContractAssembler
+from harness.metric.metric_step_shape_validator import MetricStepShapeValidator
+from harness.metric.rule_metric_identity_validator import RuleMetricIdentityValidator
+from harness.metric_assessment.calculated_metric_assessment_renderer import (
+    CalculatedMetricAssessmentRenderer,
+)
+from harness.metric_assessment.classification_metric_assessment_resolver import (
+    ClassificationMetricAssessmentResolver,
+)
+from harness.metric_assessment.classification_record_assessment_decoder import (
+    ClassificationRecordAssessmentDecoder,
+)
+from harness.metric_assessment.source_metric_assessment_resolver import (
+    SourceMetricAssessmentResolver,
+)
+from harness.operation.comparison_operation_parser import ComparisonOperationParser
+from harness.operation.logical_operation_name_validator import (
+    LogicalOperationNameValidator,
+)
+from harness.operation.operation_inputs_resolver import OperationInputsResolver
+from harness.operation.operation_registration_resolving import (
+    OperationRegistrationResolving,
+)
+from harness.operation.operation_registry import OperationRegistry
+from harness.output.data_output_validator import DataOutputValidator
+from harness.output.file_output_validator import FileOutputValidator
+from harness.output.output_validating import OutputValidating
+from harness.output.resolved_outputs_applier import ResolvedOutputsApplier
+from harness.path.nested_path_resolver import NestedPathResolver
+from harness.path.path_builder import PathBuilder
+from harness.path.path_checking import PathChecker
+from harness.path.prompt_file_path_resolver import PromptFilePathResolver
+from harness.prompt.output_schema_prompt_annotator import OutputSchemaPromptAnnotator
+from harness.prompt.prompt_content_resolver import PromptContentResolver
+from harness.prompt.prompt_file_loader import PromptFileLoader
+from harness.prompt.resolved_prompt_applier import ResolvedPromptApplier
+from harness.review.review_policy_loading import ReviewPolicyLoading
+from harness.rule.combined_rule_presentation import CombinedRulePresentation
+from harness.rule.included_rule_workflow import IncludedRuleWorkflow
+from harness.rule.rule_additional_info_output_provider import (
+    RuleAdditionalInfoOutputProvider,
+)
+from harness.rule.rule_assessment_declaration import RuleAssessmentDeclaration
+from harness.rule.rule_assessment_output_provider import RuleAssessmentOutputProvider
+from harness.rule.rule_declaration import RuleDeclaration
+from harness.rule.rule_match_validator import RuleMatchValidator
+from harness.rule.rule_step_contract_resolver import RuleStepContractResolver
+from harness.rule.rule_validating_flow_definition_validator import (
+    RuleValidatingFlowDefinitionValidator,
+)
+from harness.rule.rule_workflow_structure_validator import (
+    RuleWorkflowStructureValidator,
+)
+from harness.rule.rule_workflow_validation_plan_validator import (
+    RuleWorkflowValidationPlanValidator,
+)
+from harness.rule.rule_workflow_validation_planner import (
+    RuleWorkflowValidationPlanner,
+)
+from harness.rule.rule_workflow_validation_scope_validator import (
+    RuleWorkflowValidationScopeValidator,
+)
+from harness.rule.rule_workflow_validator import RuleWorkflowValidator
+from harness.run.event_appender import EventAppender, EventSerializer, POSIXFileAppender
+from harness.run.event_replayer import EventParser, EventReplayer
+from harness.run.run_state_reconstructor_factory import make_run_state_reconstructor
+from harness.schema.json_schema_validating import JsonSchemaValidator
+from harness.schema.output_schema_declaration_validator import (
+    OutputSchemaDeclarationValidator,
+)
+from harness.schema.output_schema_description_collector import (
+    OutputSchemaDescriptionCollector,
+)
+from harness.schema.output_schema_file_loader import OutputSchemaFileLoader
+from harness.schema.output_schema_reference_resolver import (
+    OutputSchemaReferenceResolver,
+)
+from harness.schema.output_schema_resolver import OutputSchemaResolver
+from harness.schema.resolved_output_schema_applier import ResolvedOutputSchemaApplier
+from harness.schema.schema_resolving import SchemaResolver
+from harness.schema.schema_validator import SchemaValidator
 from harness.schema_references.operation_output_specs_resolver_factory import (
     OperationOutputSpecsResolverFactory,
 )
-from harness.schema_resolving import SchemaResolver
-from harness.schema_validator import SchemaValidator
 from harness.scoring_policy.metric_declaration_scoring_applier import (
     MetricDeclarationScoringApplier,
 )
@@ -234,79 +266,137 @@ from harness.scoring_policy.scoring_policy_scope_applier import (
     ScoringPolicyScopeApplier,
 )
 from harness.scoring_policy.step_scoring_applier import StepScoringApplier
-from harness.script_file_resolver import ScriptFileResolver
-from harness.script_step_shape_validator import ScriptStepShapeValidator
-from harness.script_step_value_validator import ScriptStepValueValidator
-from harness.step_builder import StepBuilder
-from harness.step_collection_uses_resolver import StepCollectionUsesResolver
-from harness.step_condition_applier import StepConditionApplier
-from harness.step_declaration_factory import StepDeclarationFactory
-from harness.step_declaring_file_resolver import StepDeclaringFileResolver
-from harness.step_dependency_checker import StepDependencyChecker
-from harness.step_dependency_graph_factory import StepDependencyGraphFactory
-from harness.step_executable_resolver import StepExecutableResolver
-from harness.step_field_validator_registration import StepFieldValidatorRegistration
-from harness.step_for_each_declaration_resolver import (
+from harness.script.resolved_script_file_applier import ResolvedScriptFileApplier
+from harness.script.script_file_resolver import ScriptFileResolver
+from harness.serialization.json_loading import JsonLoader
+from harness.serialization.list_model_decoder import ListModelDecoder
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.pydantic_type_adapter_decoder import (
+    PydanticTypeAdapterDecoder,
+)
+from harness.serialization.structured_mode_resolver import StructuredModeResolver
+from harness.step.agent_step_shape_validator import AgentStepShapeValidator
+from harness.step.batch_step_presentation_builder import BatchStepPresentationBuilder
+from harness.step.batch_step_presentation_resolver import BatchStepPresentationResolver
+from harness.step.command_step_shape_validator import CommandStepShapeValidator
+from harness.step.command_step_value_validator import CommandStepValueValidator
+from harness.step.conditional_step_instance_builder import (
+    ConditionalStepInstanceBuilder,
+)
+from harness.step.dataclass_step_dependencies_replacer import (
+    DataclassStepDependenciesReplacer,
+)
+from harness.step.delegate_step_shape_validator import DelegateStepShapeValidator
+from harness.step.operation_step_contract_resolver import OperationStepContractResolver
+from harness.step.operation_step_shape_validator import OperationStepShapeValidator
+from harness.step.resolved_step_resources_applier import ResolvedStepResourcesApplier
+from harness.step.resolved_step_resources_factory import ResolvedStepResourcesFactory
+from harness.step.script_step_shape_validator import ScriptStepShapeValidator
+from harness.step.script_step_value_validator import ScriptStepValueValidator
+from harness.step.step_builder import StepBuilder
+from harness.step.step_condition_applier import StepConditionApplier
+from harness.step.step_declaration_factory import StepDeclarationFactory
+from harness.step.step_declaring_file_resolver import StepDeclaringFileResolver
+from harness.step.step_dependency_checker import StepDependencyChecker
+from harness.step.step_dependency_graph_factory import StepDependencyGraphFactory
+from harness.step.step_executable_resolver import StepExecutableResolver
+from harness.step.step_field_validator_registration import (
+    StepFieldValidatorRegistration,
+)
+from harness.step.step_for_each_declaration_resolver import (
     StepForEachDeclarationResolver,
 )
-from harness.step_graph_validator import StepGraphValidator
-from harness.step_identity_resolver import StepIdentityResolver
-from harness.step_instance_builder import StepInstanceBuilder
-from harness.step_instance_expander import StepInstanceExpander
-from harness.step_output_expression_resolver import StepOutputExpressionResolver
-from harness.step_output_reference_parser import StepOutputReferenceParser
-from harness.step_output_reference_resolver import StepOutputReferenceResolver
-from harness.step_output_workflow_input_binding_normalizer import (
-    StepOutputWorkflowInputBindingNormalizer,
+from harness.step.step_graph_validator import StepGraphValidator
+from harness.step.step_identity_resolver import StepIdentityResolver
+from harness.step.step_instance_builder import StepInstanceBuilder
+from harness.step.step_instance_expander import StepInstanceExpander
+from harness.step.step_output_expression_resolver import StepOutputExpressionResolver
+from harness.step.step_output_path_parser import StepOutputPathParser
+from harness.step.step_output_reference_parser import StepOutputReferenceParser
+from harness.step.step_output_reference_resolver import StepOutputReferenceResolver
+from harness.step.step_prompt_augmenter import StepPromptAugmenter
+from harness.step.step_readiness_checker import StepReadinessChecker
+from harness.step.step_reference_expression_mapper import StepReferenceExpressionMapper
+from harness.step.step_shape_validator import StepShapeValidator
+from harness.step.step_source_annotator import StepSourceAnnotator
+from harness.step.step_source_collector import StepSourceCollector
+from harness.step.step_status_checker import StepStatusChecker
+from harness.step.unique_step_identity_validator import UniqueStepIdentityValidator
+from harness.template.registered_template_value_renderer import (
+    RegisteredTemplateValueRenderer,
 )
-from harness.step_prompt_augmenter import StepPromptAugmenter
-from harness.step_readiness_checker import StepReadinessChecker
-from harness.step_shape_validator import StepShapeValidator
-from harness.step_source_annotator import StepSourceAnnotator
-from harness.step_source_collector import StepSourceCollector
-from harness.step_status_checker import StepStatusChecker
-from harness.strict_collection_value_matcher import StrictCollectionValueMatcher
-from harness.strict_value_comparator import StrictValueComparator
-from harness.structured_mode_resolver import StructuredModeResolver
-from harness.template_value_renderer_registration import (
+from harness.template.scalar_template_value_renderer import ScalarTemplateValueRenderer
+from harness.template.template_value_renderer_registration import (
     TemplateValueRendererRegistration,
 )
-from harness.unique_step_identity_validator import UniqueStepIdentityValidator
-from harness.unique_string_validator import UniqueStringValidator
-from harness.uses_resolver import UsesResolver
-from harness.workflow_alias_results import WorkflowAliasResults
-from harness.workflow_alias_results_template_value_renderer import (
+from harness.validation.strict_value_comparator import StrictValueComparator
+from harness.validation.unique_string_validator import UniqueStringValidator
+from harness.workflow.authored_workflow_outputs import AuthoredWorkflowOutputs
+from harness.workflow.dynamic_workflow_materialization_builder import (
+    DynamicWorkflowMaterializationBuilder,
+)
+from harness.workflow.dynamic_workflow_steps_resolver import (
+    DynamicWorkflowStepsResolver,
+)
+from harness.workflow.hierarchical_dynamic_workflow_materializer import (
+    HierarchicalDynamicWorkflowMaterializer,
+)
+from harness.workflow.materialized_workflow_instances_collector import (
+    MaterializedWorkflowInstancesCollector,
+)
+from harness.workflow.step_output_workflow_input_binding_normalizer import (
+    StepOutputWorkflowInputBindingNormalizer,
+)
+from harness.workflow.uses_resolver import UsesResolver
+from harness.workflow.workflow_alias_results import WorkflowAliasResults
+from harness.workflow.workflow_alias_results_template_value_renderer import (
     WorkflowAliasResultsTemplateValueRenderer,
 )
-from harness.workflow_catalog_factory import WorkflowCatalogFactory
-from harness.workflow_catalog_resolving import WorkflowCatalogResolving
-from harness.workflow_config_resource_loader import WorkflowConfigResourceLoader
-from harness.workflow_execution_declaration import WorkflowExecutionDeclaration
-from harness.workflow_expression_parser import WorkflowExpressionParser
-from harness.workflow_include_runtime_parser import WorkflowIncludeRuntimeParser
-from harness.workflow_input_binding_snapshot_parser import (
+from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
+from harness.workflow.workflow_catalog_resolving import WorkflowCatalogResolving
+from harness.workflow.workflow_config_resource_loader import (
+    WorkflowConfigResourceLoader,
+)
+from harness.workflow.workflow_execution_declaration import WorkflowExecutionDeclaration
+from harness.workflow.workflow_expression_parser import WorkflowExpressionParser
+from harness.workflow.workflow_input_binding_snapshot_parser import (
     WorkflowInputBindingSnapshotParser,
 )
-from harness.workflow_input_bindings_resolver import WorkflowInputBindingsResolver
-from harness.workflow_output_declaration_parser import WorkflowOutputDeclarationParser
-from harness.workflow_output_declaration_resolver import (
+from harness.workflow.workflow_input_bindings_resolver import (
+    WorkflowInputBindingsResolver,
+)
+from harness.workflow.workflow_output_declaration_parser import (
+    WorkflowOutputDeclarationParser,
+)
+from harness.workflow.workflow_output_declaration_resolver import (
     WorkflowOutputDeclarationResolver,
 )
-from harness.workflow_package_root_locator import WorkflowPackageRootLocator
-from harness.workflow_presentation_declaration import WorkflowPresentationDeclaration
-from harness.workflow_resource_directory import WorkflowResourceDirectory
-from harness.workflow_resource_path_classifier import WorkflowResourcePathClassifier
-from harness.workflow_resource_path_resolver import WorkflowResourcePathResolver
-from harness.workflow_resource_reference_factory import WorkflowResourceReferenceFactory
-from harness.workflow_result_envelope_serializer import WorkflowResultEnvelopeSerializer
-from harness.workflow_results_visibility_selector import (
+from harness.workflow.workflow_package_root_locator import WorkflowPackageRootLocator
+from harness.workflow.workflow_presentation_declaration import (
+    WorkflowPresentationDeclaration,
+)
+from harness.workflow.workflow_resource_directory import WorkflowResourceDirectory
+from harness.workflow.workflow_resource_path_classifier import (
+    WorkflowResourcePathClassifier,
+)
+from harness.workflow.workflow_resource_path_resolver import (
+    WorkflowResourcePathResolver,
+)
+from harness.workflow.workflow_resource_reference_factory import (
+    WorkflowResourceReferenceFactory,
+)
+from harness.workflow.workflow_result_envelope_serializer import (
+    WorkflowResultEnvelopeSerializer,
+)
+from harness.workflow.workflow_results_visibility_selector import (
     WorkflowResultsVisibilitySelector,
 )
-from harness.workflow_step_context_resolver import WorkflowStepContextResolver
-from json_serializer import JsonSerializer
-from jsonschema_error_formatter import format_schema_errors
+from harness.workflow.workflow_step_context_resolver import WorkflowStepContextResolver
+from pydantic import TypeAdapter
 from scoring.yaml_config_file_loader import YamlConfigFileLoader
 from scoring.yaml_loader import PyYamlLoader
+from serialization.json_serializer import JsonSerializer
+from serialization.jsonschema_error_formatter import format_schema_errors
 from utils.debug_logger import DebugLogger
 from utils.prompt_builder import PlainTextFileReader
 
@@ -384,6 +474,8 @@ class FlowEngineAssemblyFactory:
         )
         interpolation_error_factory = InterpolationErrorFactory()
         step_output_reference_parser = StepOutputReferenceParser()
+        step_output_path_parser = StepOutputPathParser(step_output_reference_parser)
+        condition_references = StepReferenceExpressionMapper(step_output_path_parser)
         collection_source_reference_parser = CollectionSourceReferenceParser(
             step_reference_parser=step_output_reference_parser,
         )
@@ -441,7 +533,7 @@ class FlowEngineAssemblyFactory:
         )
         unfiltered_expression_resolver = ExpressionResolver(
             step_output_resolver=StepOutputExpressionResolver(
-                reference_parser=step_output_reference_parser,
+                reference_parser=step_output_path_parser,
                 reference_resolver=step_output_reference_resolver,
                 error_factory=interpolation_error_factory,
                 nested_value_resolver=nested_value_resolver,
@@ -505,6 +597,12 @@ class FlowEngineAssemblyFactory:
             error_factory=error_factory,
         )
         include_resolver = IncludeResolverFactory(
+            condition_qualifier=StepConditionQualifier(
+                parser=condition_parser,
+                mapper=condition_references,
+                serializer=make_condition_serializer(),
+                identity=LocalNestedIdentityQualifier(),
+            ),
             file_loader=yaml_file_loader,
             resource_loader=yaml_resource_loader,
             catalog_resolver=catalog_resolver,
@@ -874,10 +972,15 @@ class FlowEngineAssemblyFactory:
                             identity_resolver=included_step_identity_resolver,
                             dependency_resolver=IncludedWorkflowDependenciesResolver(),
                             metric_calculation_resolver=IncludedMetricCalculationResolver(),
+                            condition_references=condition_references,
                         ),
-                        runtime_rebaser=NestedIncludeGroupRuntimeBuilder(
-                            identity=runtime_identity_qualifier,
-                            dependency_rebaser=owned_dependency_rebaser,
+                        runtime_rebaser=ConditionScopedIncludeGroupRuntimeRebaser(
+                            rebaser=NestedIncludeGroupRuntimeBuilder(
+                                identity=runtime_identity_qualifier,
+                                dependency_rebaser=owned_dependency_rebaser,
+                            ),
+                            identity_resolver=included_step_identity_resolver,
+                            condition_references=condition_references,
                         ),
                         context_resolver=workflow_step_context_resolver,
                         template_selector=IncludeGroupTemplatesSelector(),
@@ -933,6 +1036,23 @@ class FlowEngineAssemblyFactory:
                                 error_factory=error_factory,
                             ),
                             context_resolver=workflow_step_context_resolver,
+                            assessment_resolver=ClassificationMetricAssessmentResolver(
+                                expressions=expression_resolver,
+                                decoder=ListModelDecoder(
+                                    item_decoder=ClassificationRecordAssessmentDecoder(
+                                        decoder=PydanticTypeAdapterDecoder(
+                                            TypeAdapter(list[MetricAdditionalInfo])
+                                        )
+                                    )
+                                ),
+                                fallback=SourceMetricAssessmentResolver(
+                                    expressions=expression_resolver,
+                                    decoder=PydanticTypeAdapterDecoder(
+                                        TypeAdapter(list[MetricAdditionalInfo])
+                                    ),
+                                    fallback=CalculatedMetricAssessmentRenderer(),
+                                ),
+                            ),
                         ),
                         condition_applier=StepConditionApplier(
                             condition_evaluator,

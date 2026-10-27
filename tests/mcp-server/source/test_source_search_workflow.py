@@ -14,9 +14,11 @@ sys.path.insert(0, str(_REPOSITORY_ROOT / "mcp-server"))
 sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "harness" / "flow_engine"))
 
 from git_working_tree_fixture import GitWorkingTreeFixture
-from harness.operation_registration import OperationRegistration
+from harness.operation.operation_registration import OperationRegistration
 from harness.project_context import ProjectDirectory
-from operation_workflow_integration_driver import OperationWorkflowIntegrationDriver
+from harness.support.operation_workflow_integration_driver import (
+    OperationWorkflowIntegrationDriver,
+)
 from source.read_source_candidates_input import ReadSourceCandidatesInput
 from source.read_source_candidates_operation_factory import (
     ReadSourceCandidatesOperationFactory,

@@ -1,6 +1,6 @@
 """Defines one normalized unit supplied to review rules."""
 
-from harness.rule_applicability_context import RuleApplicabilityContext
+from harness.rule.rule_applicability_context import RuleApplicabilityContext
 from pydantic import BaseModel, ConfigDict, Field
 from source.source_search_target import SourceSearchTarget
 from source.technology_detection import TechnologyDetection

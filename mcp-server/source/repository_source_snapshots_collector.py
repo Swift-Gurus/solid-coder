@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from harness.content_hashing import ContentHashing
+from harness.storage.content_hashing import ContentHashing
 from source.repository_source_files_discovering import (
     RepositorySourceFilesDiscovering,
 )

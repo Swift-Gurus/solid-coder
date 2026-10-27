@@ -1,8 +1,8 @@
 """Composes file and unit source-search target construction."""
 
-from harness.ordered_string_collector import OrderedStringCollector
-from harness.path_builder import PathBuilder
-from harness.sha256_content_hasher import Sha256ContentHasher
+from harness.path.path_builder import PathBuilder
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
+from harness.validation.ordered_string_collector import OrderedStringCollector
 from source.exact_source_tokens_resolver_factory import (
     ExactSourceTokensResolverFactory,
 )

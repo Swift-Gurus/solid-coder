@@ -5,9 +5,7 @@ from io import BytesIO
 from unittest import TestCase
 from unittest.mock import Mock
 
-from content_length_reader import ContentLengthReader
-from content_length_writer import ContentLengthWriter
-from harness.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 from health.llama.timer import TimeMeasuring
 from source.analysis.provenance.bounded_rpc_message_reader import (
     BoundedRpcMessageReader,
@@ -15,6 +13,8 @@ from source.analysis.provenance.bounded_rpc_message_reader import (
 )
 from source.analysis.provenance.rpc_inbound_message import RpcInboundMessage
 from source.analysis.provenance.stdio_rpc_channel import StdioRpcChannel
+from stdio.framing.content_length_reader import ContentLengthReader
+from stdio.framing.content_length_writer import ContentLengthWriter
 
 
 class TestStdioRpcChannel(TestCase):

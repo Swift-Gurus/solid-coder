@@ -16,7 +16,7 @@ from diff_chunker_factory import DiffChunkerFactory
 from edit_classifier import EditClassifier
 from edit_content_simulator import EditContentSimulator
 from frontmatter_adapter import FrontmatterAdapter
-from gate_handling import GateHandling
+from gate.gate_handling import GateHandling
 from patch_review_context import PatchReviewContext
 from path_file_system_reader import PathFileSystemReader
 from write_content_simulator import WriteContentSimulator

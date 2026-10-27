@@ -1,6 +1,6 @@
 """Resolves registered source-search target construction policy."""
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from source.search_target_granularity import SearchTargetGranularity
 from source.source_search_targets_builder_registration import (
     SourceSearchTargetsBuilderRegistration,

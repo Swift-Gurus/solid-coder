@@ -1,7 +1,7 @@
 """Builds source-search targets through registered granularity policy."""
 
-from harness.content_hashing import ContentHashing
-from harness.path_building import PathBuilding
+from harness.path.path_building import PathBuilding
+from harness.storage.content_hashing import ContentHashing
 from source.prepare_search_targets_output import PrepareSearchTargetsOutput
 from source.repository_source_snapshot import RepositorySourceSnapshot
 from source.resolved_analysis_source import ResolvedAnalysisSource

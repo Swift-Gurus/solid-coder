@@ -1,6 +1,6 @@
 """Defines the complete typed result of the single-prompt SRP experiment."""
 
-from harness.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_decision import RuleExceptionDecision
 from pydantic import BaseModel, ConfigDict
 from srp_single_prompt_measurement import SRPSinglePromptMeasurement
 

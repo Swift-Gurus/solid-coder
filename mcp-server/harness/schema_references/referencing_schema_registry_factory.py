@@ -1,4 +1,4 @@
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from referencing import Registry, Resource, Specification
 
 """

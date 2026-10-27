@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 
 """
 solid-name: ApplyPatchReviewing

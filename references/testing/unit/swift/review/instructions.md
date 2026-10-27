@@ -54,7 +54,7 @@ output_schema: output.schema.json
       |-------------|-----------|----------|------------|
       |             |           |          |            |
 
-    - [ ] 1.2.5 Detect vacuous assertions — read each assertion's actual condition. Flag if the assertion is always true regardless of SUT behavior (tautology, self-comparison, unconstrained check) or if the assertion doesn't match what the test name/description claims to verify
+    - [ ] 1.2.5 Detect vacuous assertions — read each assertion's actual condition. Include tautologies, self-comparisons, unconstrained checks, and checks of a double's configured values without exercising the SUT. Separately identify meaningful assertions that verify a different behavior from the test's stated intent. For decomposed model assertions, explain missing equality support as the cause when established by source.
 
       | Test Method | Assertion | Always True? | Matches Intent? | Violation? |
       |-------------|-----------|-------------|-----------------|------------|
@@ -85,11 +85,11 @@ output_schema: output.schema.json
       Naming violations: ___
 
 - [ ] **1.4 TEST-4: Detect Test Double Quality Violations**
-    - [ ] 1.4.1 Inventory test doubles — list all mocks, stubs, fakes used
+    - [ ] 1.4.1 Identify test-double uses and their misuse signals
 
-      | Test Double | Type (mock/stub/fake/spy) | What It Replaces | Necessary? |
-      |-------------|--------------------------|-----------------|------------|
-      |             |                          |                 |            |
+      | Test Method | Double Use | Misuses | Evidence |
+      |-------------|------------|---------|----------|
+      |             |            |         |          |
 
     - [ ] 1.4.2 Detect over-mocking — mocked value types, partial mocks (SUT subclass), mocked pure logic types
 
@@ -103,7 +103,7 @@ output_schema: output.schema.json
       |-------------|-------------|-------|------------|
       |             |             |       |            |
 
-    - [ ] 1.4.4 Detect testing mock logic — circular mock assertions (set then assert same mock), facades with mocked direct deps instead of mocked boundaries
+    - [ ] 1.4.4 Detect facades/coordinators with mocked direct services instead of real services with mocked I/O boundaries
 
       | Test Method | Issue | Detail | Violation? |
       |-------------|-------|--------|------------|
@@ -145,13 +145,7 @@ output_schema: output.schema.json
       |----------|----------------|--------------------------|
       |          |                |                          |
 
-    - [ ] 1.6.3 Scan for decomposed model assertions and missing `Equatable` conformance
-
-      | Test Method | Assertion Pattern | Model Equatable? | Violation? |
-      |-------------|------------------|------------------|------------|
-      |             |                  |                  |            |
-
-    - [ ] 1.6.4 Count framework violations
+    - [ ] 1.6.3 Count framework violations
       Framework violations: ___
 
 #### Phase 2: Filter Out Exceptions
@@ -182,7 +176,7 @@ output_schema: output.schema.json
     - [ ] 4.1.1 Show isolation analysis with shared state and external call tables
     - [ ] 4.1.2 Show structure analysis with logic, phase, sleep-waiting, and multiple-suites-per-file tables
     - [ ] 4.1.3 Show naming analysis with descriptiveness assessment
-    - [ ] 4.1.4 Show test double analysis with mock inventory, over-mocking, brittle verification, and mock logic tables
+    - [ ] 4.1.4 Show test-double uses with misuse signals, reasoning, and evidence
     - [ ] 4.1.5 Show setup complexity analysis with inline construction and dependency count
-    - [ ] 4.1.6 Show framework analysis with XCTest usage table and decomposed assertion table
+    - [ ] 4.1.6 Show framework analysis with XCTest usage table
     - [ ] 4.1.7 Show cross-reference table with found exceptions

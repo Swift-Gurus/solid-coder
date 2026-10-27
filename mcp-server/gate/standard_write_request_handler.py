@@ -4,7 +4,7 @@ from coordinator_making import CoordinatorMaking
 from exclusion_checking import ExclusionChecking
 from extension_lookup import ExtensionLookup
 from file_extension_extracting import FileExtensionExtracting
-from gate_handling import GateHandling
+from gate.gate_handling import GateHandling
 
 """
 solid-name: StandardWriteRequestHandler

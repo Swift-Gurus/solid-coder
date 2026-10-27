@@ -14,7 +14,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from hook_utils import parse_hook_event
+from hooks.support.hook_utils import parse_hook_event
 
 
 class TestParseHookEventCwd(unittest.TestCase):

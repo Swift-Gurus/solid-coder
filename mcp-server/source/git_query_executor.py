@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from harness.process_execution_running import ProcessExecutionRunning
+from harness.process.process_execution_running import ProcessExecutionRunning
 from source.git_process_execution import GitProcessExecution
 from source.git_querying import GitQuerying
 from source.source_operation_error import SourceOperationError

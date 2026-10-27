@@ -32,7 +32,6 @@ for _d in (
         sys.path.insert(0, _d)
 
 import code_health_check
-import hook_utils
 from apply_flow_invoker import (
     ApplyFlowInvoker,
     ConfiguredReviewSessionRunner,
@@ -53,6 +52,7 @@ from health_flow_invoker import (
     HealthFlowInvoker,
     SupportedExtensionsProvider,
 )
+from hooks.support import hook_utils
 from interfaces import TimestampGenerating, TomlLoading
 from mcp_utils import McpConfigBuilder
 from metric_prefix_resolver import MetricPrefixResolver

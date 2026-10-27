@@ -7,8 +7,10 @@ from shutil import which
 from tempfile import TemporaryDirectory
 from typing import Protocol, TypeVar
 
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.pydantic_type_adapter_decoder import PydanticTypeAdapterDecoder
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.pydantic_type_adapter_decoder import (
+    PydanticTypeAdapterDecoder,
+)
 from pydantic import TypeAdapter
 from source.analysis.provenance.bounded_rpc_process_factory import (
     BoundedRpcProcessFactory,

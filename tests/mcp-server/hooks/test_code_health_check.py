@@ -422,7 +422,7 @@ class TestCheck(test_utils.TempDirTestBase):
         ]
         with (
             patch(
-                "hook_utils.subprocess.run",
+                "hooks.support.hook_utils.subprocess.run",
                 side_effect=_make_check_pipeline(self.output_dir / "health-test"),
             ),
             patch(
@@ -440,7 +440,7 @@ class TestCheck(test_utils.TempDirTestBase):
     def test_returns_empty_list_when_no_findings(self):
         with (
             patch(
-                "hook_utils.subprocess.run",
+                "hooks.support.hook_utils.subprocess.run",
                 side_effect=_make_check_pipeline(self.output_dir / "health-test"),
             ),
             patch("hc_checker.FileOutputReader.read_violations", return_value=[]),
@@ -452,11 +452,12 @@ class TestCheck(test_utils.TempDirTestBase):
         self.assertEqual(len(result), 0)
 
     def test_raises_on_gateway_failure(self):
-        from hook_utils import SubprocessError
+        from hooks.support.hook_utils import SubprocessError
 
         with (
             patch(
-                "hook_utils.subprocess.run", return_value=make_subprocess_mock(1, {})
+                "hooks.support.hook_utils.subprocess.run",
+                return_value=make_subprocess_mock(1, {}),
             ),
             self.assertRaises(SubprocessError),
         ):

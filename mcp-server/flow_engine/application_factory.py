@@ -3,11 +3,11 @@
 from pathlib import Path
 
 from flow_engine.application import FlowEngineApplication
-from mcp_server_factory import MCPServerFactory
 from pipeline.flow_result_renderer_creating import FlowResultRendererCreating
 from pipeline.flow_run_creating import FlowRunCreating
 from pipeline.flow_tool_callables_assembler import FlowToolCallablesAssembler
 from pipeline.tool_registry import ToolRegistry
+from transport.mcp_server_factory import MCPServerFactory
 
 _INSTRUCTIONS = (
     "Run named workflows with flow_start. Complete the single step returned by "

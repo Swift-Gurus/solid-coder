@@ -6,7 +6,7 @@ solid-tags: [hook]
 
 from typing import Protocol
 
-from hook_utils import GateHandling
+from hooks.support.hook_utils import GateHandling
 
 
 class FrontmatterGateApplying(Protocol):

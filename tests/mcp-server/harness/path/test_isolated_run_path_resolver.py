@@ -1,0 +1,41 @@
+"""
+solid-name: test_isolated_run_path_resolver
+solid-category: unit-test
+solid-spec: [SPEC-031]
+solid-description: Tests the isolation-aware base-directory decisions for provisioning and step execution.
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str((Path(__file__).resolve().parents[4]) / "mcp-server"))
+
+from harness.environment.startup_context import StartupContext
+from harness.path.isolated_run_path_resolver import IsolatedRunPathResolver
+from harness.run.isolated_run_paths import ISOLATED_RUNS_DIRNAME
+
+
+class TestIsolatedRunPathResolver(unittest.TestCase):
+    def setUp(self):
+        self.sut = IsolatedRunPathResolver()
+
+    def test_provisioning_base_dir_is_the_startup_base_dir_when_not_isolated(self):
+        startup = StartupContext(base_dir=Path("/runs"), search_paths=[])
+
+        result = self.sut.provisioning_base_dir(startup, isolated=False)
+
+        self.assertEqual(result, Path("/runs"))
+
+    def test_provisioning_base_dir_is_under_the_subagents_dirname_when_isolated(self):
+        startup = StartupContext(base_dir=Path("/runs"), search_paths=[])
+
+        result = self.sut.provisioning_base_dir(startup, isolated=True)
+
+        self.assertEqual(result, Path("/runs") / ISOLATED_RUNS_DIRNAME)
+
+
+if __name__ == "__main__":
+    unittest.main()

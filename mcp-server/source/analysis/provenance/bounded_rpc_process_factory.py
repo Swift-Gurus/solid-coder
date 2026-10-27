@@ -5,16 +5,16 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from content_length_reader import ContentLengthReader
-from content_length_writer import ContentLengthWriter
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.thread_pool_executor_factory import ThreadPoolExecutorFactory
+from harness.concurrency.thread_pool_executor_factory import ThreadPoolExecutorFactory
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 from health.llama.timer import MonotonicTimer
 from source.analysis.provenance.bounded_rpc_message_reader import (
     BoundedRpcMessageReader,
 )
 from source.analysis.provenance.rpc_inbound_message import RpcInboundMessage
 from source.analysis.provenance.stdio_rpc_channel import RpcExchanging, StdioRpcChannel
+from stdio.framing.content_length_reader import ContentLengthReader
+from stdio.framing.content_length_writer import ContentLengthWriter
 
 """
 solid-name: BoundedRpcProcessFactory

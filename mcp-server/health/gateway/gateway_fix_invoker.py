@@ -3,7 +3,7 @@
 from typing import Protocol
 
 from health.gateway.gateway_command_runner import GatewayInvoking
-from json_serializer import JsonSerializer, JsonSerializing
+from serialization.json_serializer import JsonSerializer, JsonSerializing
 
 """
 solid-name: FixInvoking

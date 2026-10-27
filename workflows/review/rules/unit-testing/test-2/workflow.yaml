@@ -1,0 +1,550 @@
+id: unit-testing-test-2
+name: Unit Testing TEST-2 — Structure
+max_turns: 32
+steps:
+- id: classify_test_logic
+  type: agent
+  prompt: Identify logic constructs in the reviewed test bodies and classify their kind and
+    purpose.
+  outputs:
+  - name: logic
+    type: data
+    schema:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - kind
+        - purpose
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Qualified test name and source location identifying the construct.
+              Distinguish separate constructs within one test.
+          kind:
+            type: string
+            enum:
+            - CONDITIONAL
+            - LOOP
+            - SWALLOWED_ERROR
+            - MANUAL_ERROR_HANDLING
+            - MANUAL_OPTIONAL_HANDLING
+            - FORCE_UNWRAP
+            description: 'CONDITIONAL: branches or early returns controlling test execution.
+              LOOP: repeated execution of test-body statements. SWALLOWED_ERROR: suppresses
+              an error instead of propagating it or verifying it as an expected outcome. MANUAL_ERROR_HANDLING:
+              catches errors to manually record a failure instead of using framework assertions
+              or propagation. MANUAL_OPTIONAL_HANDLING: manually branches or returns on a
+              missing value instead of using framework unwrapping. FORCE_UNWRAP: forcibly
+              unwraps a SUT-produced optional. Classify a construct by its specific error
+              or optional-handling kind rather than also recording it as a conditional.'
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+          purpose:
+            type: string
+            enum:
+            - TEST_LOGIC
+            - PARAMETERIZATION
+            - PERFORMANCE_MEASUREMENT
+            description: 'TEST_LOGIC: ordinary test-body control flow, error handling, or
+              optional access. PARAMETERIZATION: a loop applies the same test behavior and
+              assertions to different input data. PERFORMANCE_MEASUREMENT: the construct is
+              necessary to perform the measurement. Merely appearing in a performance test
+              does not establish this purpose.'
+      description: One record per distinct construct, including allowed constructs. Return
+        an empty array when none are present.
+  - name: additional_info
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - reasoning
+      - evidence
+      properties:
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+- id: test_logic
+  type: metric
+  depends_on:
+  - classify_test_logic
+  metric_id: TEST-2
+  observation_id: logic
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_logic.outputs.logic}}'
+    when:
+      all:
+      - not:
+          all:
+          - ref: '{{item.kind}}'
+            equals: LOOP
+          - ref: '{{item.purpose}}'
+            equals: PARAMETERIZATION
+      - not:
+          all:
+          - ref: '{{item.kind}}'
+            in:
+            - CONDITIONAL
+            - LOOP
+          - ref: '{{item.purpose}}'
+            equals: PERFORMANCE_MEASUREMENT
+    reducer:
+      type: distinct_count
+      value: '{{item.location}}'
+    severe:
+      operator: greater_than_or_equal
+      value: 1
+- id: classify_test_phases
+  type: agent
+  prompt: Classify phase structure and behavior scope in each reviewed test.
+  outputs:
+  - name: phases
+    type: data
+    schema:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - issues
+        - purpose
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Qualified test function or method name.
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+          issues:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+              enum:
+              - UNCLEAR_PHASES
+              - INTERLEAVED_PHASES
+              - PHASE_COMMENTS
+              - UNRELATED_BEHAVIORS
+            description: 'UNCLEAR_PHASES: setup, the behavior exercised, and verification
+              cannot be distinguished from the organization of the test. Construction or
+              property access may be the behavior exercised; a separate action statement
+              is not required. INTERLEAVED_PHASES: the test verifies an outcome, performs
+              another action, then verifies again, mixing action and verification phases.
+              An assertion inside a conditional does not by itself establish interleaving. PHASE_COMMENTS:
+              comments label phases such as Arrange, Act, Assert or Given, When, Then. UNRELATED_BEHAVIORS:
+              the test combines independent behaviors or code paths. Multiple assertions supporting
+              one behavior, including field-by-field comparisons, do not establish this. Return
+              an empty array when no issues apply.'
+          purpose:
+            type: string
+            enum:
+            - TEST_BEHAVIOR
+            - PERFORMANCE_MEASUREMENT
+            description: 'TEST_BEHAVIOR: ordinary test phase structure. PERFORMANCE_MEASUREMENT:
+              the observed phase layout is necessary to perform a measurement. Merely appearing
+              in a performance test does not establish this purpose.'
+      description: >-
+        One record per test. Include compliant tests with an empty issues array.
+        Assess the arrangement of the test, not whether its assertions meaningfully
+        verify behavior. Vacuous or incorrect assertions do not by themselves establish
+        a phase-structure issue.
+  - name: additional_info
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - reasoning
+      - evidence
+      properties:
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+- id: test_phases
+  type: metric
+  depends_on:
+  - classify_test_phases
+  metric_id: TEST-2
+  observation_id: phases
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_phases.outputs.phases}}'
+    when:
+      any:
+      - ref: '{{item.issues}}'
+        contains: UNRELATED_BEHAVIORS
+      - ref: '{{item.issues}}'
+        contains: PHASE_COMMENTS
+      - all:
+        - not:
+            ref: '{{item.issues}}'
+            equals: []
+        - ref: '{{item.purpose}}'
+          equals: TEST_BEHAVIOR
+    reducer:
+      type: distinct_count
+      value: '{{item.location}}'
+    severe:
+      operator: greater_than_or_equal
+      value: 1
+- id: classify_test_assertions
+  type: agent
+  prompt: Classify assertion quality in each reviewed test.
+  outputs:
+  - name: assertions
+    type: data
+    schema:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - issues
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Qualified test function or method name.
+          issues:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+              enum:
+              - MISSING
+              - VACUOUS
+              - INTENT_MISMATCH
+              - DECOMPOSED_MODEL
+            description: 'MISSING: the test verifies no outcome or expectation. Framework
+              measurement can verify a performance expectation without an explicit assertion
+              statement. VACUOUS: assertions cannot distinguish correct from incorrect behavior,
+              including self-comparisons, assertions guaranteed by their enclosing condition,
+              and mock-only checks of values assigned by the test without exercising the SUT.
+              INTENT_MISMATCH: a meaningful assertion verifies a different behavior from the
+              claimed test intent. DECOMPOSED_MODEL: field-by-field assertions could be expressed
+              as one whole-model comparison; explain missing equality support in the reasoning
+              when source evidence establishes it.'
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+      description: One record per test. Include compliant tests with an empty issues array.
+  - name: additional_info
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - reasoning
+      - evidence
+      properties:
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+- id: test_assertions
+  type: metric
+  depends_on:
+  - classify_test_assertions
+  metric_id: TEST-2
+  observation_id: assertions
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_assertions.outputs.assertions}}'
+    when:
+      not:
+        ref: '{{item.issues}}'
+        equals: []
+    reducer:
+      type: distinct_count
+      value: '{{item.location}}'
+    severe:
+      operator: greater_than_or_equal
+      value: 1
+- id: classify_test_waiting
+  type: agent
+  prompt: Classify sleep and delay usage in the reviewed tests.
+  outputs:
+  - name: waits
+    type: data
+    schema:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - waits_for_async_completion
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Qualified test name and source location identifying the delay site.
+              Distinguish separate delay sites within one test.
+          waits_for_async_completion:
+            type: boolean
+            description: True when a fixed sleep or delay gives asynchronous work time to
+              finish instead of observing its actual completion. Includes Thread.sleep, Task.sleep,
+              sleep, usleep, and equivalent delay mechanisms. A delay being measured or deliberately
+              supplied as test input does not by itself establish this violation. Performance
+              tests receive no exemption for delays used to wait for completion.
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+      description: One record per delay site, including allowed uses. Return an empty array
+        when no delays are present.
+  - name: additional_info
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - reasoning
+      - evidence
+      properties:
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+- id: test_waiting
+  type: metric
+  depends_on:
+  - classify_test_waiting
+  metric_id: TEST-2
+  observation_id: waiting
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_waiting.outputs.waits}}'
+    when:
+      ref: '{{item.waits_for_async_completion}}'
+      equals: true
+    reducer:
+      type: distinct_count
+      value: '{{item.location}}'
+    severe:
+      operator: greater_than_or_equal
+      value: 1
+- id: classify_test_organization
+  type: agent
+  prompt: Classify the reviewed file's test organization and the placement of its supporting
+    declarations using available source and paths.
+  outputs:
+  - name: files
+    type: data
+    schema:
+      type: array
+      minItems: 1
+      maxItems: 1
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - has_multiple_suites
+        - has_suite_mixing_units
+        - has_test_support_logic
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Repository-relative path of the reviewed file.
+          has_multiple_suites:
+            type: boolean
+            description: The file declares more than one test suite, such as XCTestCase subclasses
+              or test-bearing types.
+          has_suite_mixing_units:
+            type: boolean
+            description: A suite tests unrelated subjects under test. Using helpers, fixtures,
+              or test doubles does not itself introduce another subject under test. A mock-only
+              self-check alone does not establish mixed subjects.
+          has_test_support_logic:
+            type: boolean
+            description: The file declares test helpers, fixtures, mocks, stubs, fakes, spies,
+              or other test doubles. Merely importing or using them does not qualify. The
+              actual subject under test and the suite's test or lifecycle methods are not
+              support declarations.
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+      description: One record for the reviewed file.
+  - name: supporting_declarations
+    type: data
+    schema:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required:
+        - location
+        - is_mixed_with_tests
+        - folder_placement
+        - reasoning
+        - evidence
+        properties:
+          location:
+            type: string
+            minLength: 1
+            description: Qualified declaration name and repository-relative path when available.
+          is_mixed_with_tests:
+            type: boolean
+            description: The declaration is defined in a file containing a test suite. When
+              this is the reviewed file, has_test_support_logic must also be true.
+          folder_placement:
+            type: string
+            enum:
+            - DEDICATED
+            - OTHER
+            - UNKNOWN
+            description: 'DEDICATED: an established project folder for test support. OTHER:
+              a known location outside dedicated support folders. UNKNOWN: paths or project
+              conventions are insufficient to decide. Do not invent a required folder name.'
+          reasoning:
+            type: string
+            minLength: 1
+          evidence:
+            type: string
+            minLength: 1
+      description: One record per supporting declaration defined in or directly supporting
+        the reviewed file. Do not classify the test suite itself as support. Missing definitions
+        must be reflected in folder_verification rather than assumed absent.
+  - name: folder_verification
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - reasoning
+      - evidence
+      properties:
+        status:
+          type: string
+          enum:
+          - VERIFIED
+          - UNABLE_TO_VERIFY
+          description: 'VERIFIED: placement is established for all external supporting declarations,
+            or there are none to assess. UNABLE_TO_VERIFY: definitions, paths, or folder conventions
+            are missing. Colocated support is covered by the file classification and needs
+            no separate folder assessment.'
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+  - name: additional_info
+    type: data
+    schema:
+      type: object
+      additionalProperties: false
+      required:
+      - reasoning
+      - evidence
+      properties:
+        reasoning:
+          type: string
+          minLength: 1
+        evidence:
+          type: string
+          minLength: 1
+- id: test_suite_organization
+  type: metric
+  depends_on:
+  - classify_test_organization
+  metric_id: TEST-2
+  observation_id: suite_organization
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_organization.outputs.files}}'
+    when:
+      any:
+      - ref: '{{item.has_multiple_suites}}'
+        equals: true
+      - ref: '{{item.has_suite_mixing_units}}'
+        equals: true
+      - ref: '{{item.has_test_support_logic}}'
+        equals: true
+    severe:
+      operator: greater_than_or_equal
+      value: 1
+- id: test_support_folder_placement
+  type: metric
+  metric_id: TEST-2
+  observation_id: support_folder_placement
+  depends_on:
+  - classify_test_organization
+  when:
+    ref: '{{steps.classify_test_organization.outputs.folder_verification.status}}'
+    equals: VERIFIED
+  unavailable_reason: Dedicated support-folder placement could not be established from available
+    definitions and repository paths.
+  value:
+    type: integer
+    minimum: 0
+  scoring:
+    source: '{{steps.classify_test_organization.outputs.supporting_declarations}}'
+    when:
+      all:
+      - ref: '{{item.is_mixed_with_tests}}'
+        equals: false
+      - ref: '{{item.folder_placement}}'
+        equals: OTHER
+    reducer:
+      type: distinct_count
+      value: '{{item.location}}'
+    severe:
+      operator: greater_than_or_equal
+      value: 1

@@ -19,9 +19,9 @@ from claude_live_session_runner import ClaudeLiveSessionRunner
 from claude_test_base import ClaudeTestBase
 from codex_live_session_runner import CodexLiveSessionRunner
 from codex_test_base import CodexTestBase
-from flow_engine.flow_engine_e2e_live_base import FlowEngineE2ELiveBase
 from live_test_base import LiveTestBase
 from local_test_base import LocalTestBase
+from workflows.support.flow_engine_e2e_live_base import FlowEngineE2ELiveBase
 
 
 class TestModelProfileTestBases(unittest.TestCase):

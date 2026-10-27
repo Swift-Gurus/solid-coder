@@ -1,10 +1,10 @@
 """Selects the run's presentation contract without changing ready-work scope."""
 
-from harness.batch_step_rendering import BatchStepRendering
-from harness.ready_step_selecting import ReadyStepSelecting
-from harness.sibling_batch_step_selecting import SiblingBatchStepSelecting
-from harness.step_rendering import StepRendering
-from harness.step_result import StepResult
+from harness.step.batch_step_rendering import BatchStepRendering
+from harness.step.ready_step_selecting import ReadyStepSelecting
+from harness.step.sibling_batch_step_selecting import SiblingBatchStepSelecting
+from harness.step.step_rendering import StepRendering
+from harness.step.step_result import StepResult
 
 """
 solid-name: SubmissionFormatStepRenderer

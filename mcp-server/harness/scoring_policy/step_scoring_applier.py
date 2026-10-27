@@ -1,10 +1,10 @@
 from dataclasses import replace
 
-from harness.effective_metric_plan_entry import EffectiveMetricPlanEntry
-from harness.metric_declaration import MetricDeclaration
-from harness.rule_assessment_declaration import RuleAssessmentDeclaration
+from harness.metric.effective_metric_plan_entry import EffectiveMetricPlanEntry
+from harness.metric.metric_declaration import MetricDeclaration
+from harness.rule.rule_assessment_declaration import RuleAssessmentDeclaration
 from harness.scoring_policy.metric_plan_applying import MetricPlanApplying
-from harness.step_def import StepDef
+from harness.step.step_def import StepDef
 
 """
 solid-name: StepScoringApplier

@@ -7,8 +7,11 @@ import shutil
 import sys
 import unittest
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
+
+import yaml
 
 _HARNESS_DIRECTORY = Path(__file__).resolve().parent
 _MCP_SERVER_DIRECTORY = _HARNESS_DIRECTORY.parents[1] / "mcp-server"
@@ -22,7 +25,7 @@ for _directory in (
         sys.path.insert(0, str(_directory))
 
 from harness_factory import HookUtilsTomlLoader
-from hook_utils import solid_coder_project_dir
+from hooks.support.hook_utils import solid_coder_project_dir
 from live_session_request import LiveSessionRequest
 from live_session_running import LiveSessionRunning
 from live_workflow_scenario import LiveWorkflowScenario
@@ -90,6 +93,7 @@ class LiveWorkflowE2ELiveBase(unittest.TestCase, ABC):
         self,
         scenario: LiveWorkflowScenario,
     ) -> PreservedLiveWorkflowRun:
+        scenario = self._wrap_scenario(scenario)
         runs_directory = self._runs_directory()
         before = (
             set(runs_directory.glob("*/events.jsonl"))
@@ -134,6 +138,35 @@ class LiveWorkflowE2ELiveBase(unittest.TestCase, ABC):
         )
         self._assert_session_ownership(preserved_run)
         return preserved_run
+
+    def _wrap_scenario(self, scenario: LiveWorkflowScenario) -> LiveWorkflowScenario:
+        if scenario.execution_mode is None:
+            return scenario
+        wrapper_id = "live-workflow-wrapper"
+        entry = (
+            self.execution_project_root
+            / ".solid-coder/workflows"
+            / wrapper_id
+            / "workflow.yaml"
+        )
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        wrapper = {
+            "id": wrapper_id,
+            "name": "Live workflow execution contract",
+            "max_turns": 64,
+            "execution": {"mode": scenario.execution_mode},
+            "presentation": {"mode": scenario.presentation_mode},
+            "steps": [
+                {
+                    "include": {"workflow": scenario.workflow_id},
+                    "as": scenario.workflow_alias,
+                }
+            ],
+        }
+        if scenario.rule is not None:
+            wrapper["rule"] = scenario.rule
+        entry.write_text(yaml.safe_dump(wrapper, sort_keys=False), encoding="utf-8")
+        return replace(scenario, workflow_id=wrapper_id, execution_mode=None)
 
     def _prompt(self, scenario: LiveWorkflowScenario) -> str:
         model_context = (

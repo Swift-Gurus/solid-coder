@@ -6,12 +6,12 @@ import pytest
 from decision_gate_factory import DecisionGateFactory
 from findings.metric_additional_info import MetricAdditionalInfo
 from findings.review_severity import ReviewSeverity
-from harness.review_result import ReviewResult
-from harness.rule_exception_decision import RuleExceptionDecision
+from harness.review.review_result import ReviewResult
+from harness.rule.rule_exception_decision import RuleExceptionDecision
 from health_outcome_renderer import HealthOutcomeRenderer
 from health_review_assessor import HealthReviewAssessor
 from health_violation_block_formatter import HealthViolationBlockFormatter
-from hook_decision_aggregator import HookDecisionAggregator
+from hooks.decision.hook_decision_aggregator import HookDecisionAggregator
 from legacy_health_outcome_adapter import LegacyHealthOutcomeAdapter
 from safe_health_checker import SafeHealthChecker
 from scored_review_violation_selector import ScoredReviewViolationSelector

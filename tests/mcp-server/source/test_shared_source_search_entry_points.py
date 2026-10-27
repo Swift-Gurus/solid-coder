@@ -11,9 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness" / "flow_e
 
 from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
+from harness.support.operation_workflow_integration_driver import (
+    OperationWorkflowIntegrationDriver,
+)
 from health.dry_search_completion_status import DrySearchCompletionStatus
 from health.dry_search_service_factory import DrySearchServiceFactory
-from operation_workflow_integration_driver import OperationWorkflowIntegrationDriver
 from search.codebase_search_executor_factory import CodebaseSearchExecutorFactory
 from search.codebase_search_output_renderer import CodebaseSearchOutputRenderer
 from search.codebase_search_query_kind import CodebaseSearchQueryKind

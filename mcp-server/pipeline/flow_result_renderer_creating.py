@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from harness.flow_result_rendering import FlowResultRendering
+from harness.flow.flow_result_rendering import FlowResultRendering
 
 """
 solid-name: FlowResultRendererCreating

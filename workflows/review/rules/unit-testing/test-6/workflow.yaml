@@ -1,0 +1,81 @@
+id: unit-testing-test-6
+name: Unit Testing TEST-6 — Testing Framework
+max_turns: 32
+
+steps:
+  - id: classify_test_framework
+    type: agent
+    prompt: |
+      Classify testing-framework usage in `{{params.review_unit.target.name}}`.
+      Its source is already visible in this session.
+
+      Return one file-level record:
+      - framework: SWIFT_TESTING, XCTEST, MIXED, or NONE.
+      - uses_xcui_application: the source imports or uses XCUIApplication
+        and establishes the UI-test context allowed by this rule.
+
+      XCTest evidence includes import XCTest, XCTestCase inheritance,
+      and XCTest assertions or helpers such as XCTAssert*, XCTUnwrap,
+      XCTFail, XCTSkipIf, and XCTSkipUnless. These establish XCTest usage
+      even when not all forms occur together.
+      Swift Testing evidence includes import Testing, @Test, #expect,
+      and #require. MIXED means both frameworks are used.
+
+      XCTest is allowed for UI tests using XCUIApplication.
+      Unit and integration tests must use Swift Testing.
+      Do not infer UI context from filenames or comments alone.
+      An XCUIApplication mention inside a string is not API usage.
+
+      Supply location, reasoning, and direct source evidence. Combine
+      import, inheritance, and assertion evidence into this one record
+      rather than counting each manifestation separately.
+      Return additional_info with the overall model reasoning and direct
+      source evidence supporting these classifications. Explain allowed
+      candidates and the absence of findings, including when an array is
+      empty. Cite the reviewed tests, lifecycle, assertions, or declarations;
+      do not supply counting or reducer details.
+    outputs:
+      - name: frameworks
+        type: data
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, framework, uses_xcui_application, reasoning, evidence]
+            properties:
+              location: {type: string, minLength: 1}
+              framework:
+                type: string
+                enum: [SWIFT_TESTING, XCTEST, MIXED, NONE]
+              uses_xcui_application: {type: boolean}
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+
+  - id: test_framework_usage
+    type: metric
+    depends_on: [classify_test_framework]
+    metric_id: TEST-6
+    observation_id: framework
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_test_framework.outputs.frameworks}}"
+      when:
+        all:
+          - ref: "{{item.framework}}"
+            in: [XCTEST, MIXED]
+          - ref: "{{item.uses_xcui_application}}"
+            equals: false
+      severe: {operator: greater_than_or_equal, value: 1}

@@ -16,7 +16,7 @@ from typing import ClassVar
 from pydantic import TypeAdapter
 
 _HARNESS = Path(__file__).resolve().parent
-_FLOW_ENGINE = _HARNESS / "flow_engine"
+_FLOW_ENGINE = _HARNESS.parent / "mcp-server" / "harness"
 _PROJECT_ROOT = _HARNESS.parents[1]
 _MCP_SERVER = _PROJECT_ROOT / "mcp-server"
 _MCP_HEALTH = _MCP_SERVER / "health"
@@ -38,10 +38,7 @@ from findings.mcp_batch_submission_builder import (
 )
 from findings.review_violation import ReviewViolation
 from harness_factory import DirectHealthChecker, HookUtilsTomlLoader
-from hook_utils import solid_coder_project_dir
-from live_rule_validation_expectation import (
-    LiveRuleValidationExpectation,
-)
+from hooks.support.hook_utils import solid_coder_project_dir
 from live_session_artifact_directory_creator import (
     LiveSessionArtifactDirectoryCreator,
 )
@@ -57,6 +54,9 @@ from review_comparison_source_project import (
 )
 from review_comparison_stage_evidence import (
     ReviewComparisonStageEvidence,
+)
+from workflows.support.live_rule_validation_expectation import (
+    LiveRuleValidationExpectation,
 )
 
 """

@@ -15,7 +15,7 @@ _MCP_DIR = Path(__file__).resolve().parents[1]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
-from harness.flow_status_reading import FlowStatusReading
+from harness.flow.flow_status_reading import FlowStatusReading
 from pending_step_failure_recording import PendingStepFailureRecording
 
 

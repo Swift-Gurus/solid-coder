@@ -170,7 +170,7 @@ class _E2EBase(unittest.TestCase):
 
         results = []
         with (
-            patch("hook_utils.subprocess.run", side_effect=side_effect),
+            patch("hooks.support.hook_utils.subprocess.run", side_effect=side_effect),
             patch(
                 "hc_checker_factory.solid_coder_project_dir",
                 return_value=self.solid_dir,

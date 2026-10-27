@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Protocol
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 try:
     import jsonschema as _jsonschema

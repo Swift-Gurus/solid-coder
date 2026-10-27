@@ -1,6 +1,6 @@
 from typing import Generic, TypeVar
 
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from harness.operations.operation_result import OperationResult
 from pydantic import BaseModel
 

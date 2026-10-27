@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from harness.review_result import ReviewResult
+from harness.review.review_result import ReviewResult
 
 """
 solid-name: ReviewResultReading

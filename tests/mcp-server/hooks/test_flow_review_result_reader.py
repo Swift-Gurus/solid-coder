@@ -15,11 +15,11 @@ ensure_on_path(
 from findings.metric_additional_info import MetricAdditionalInfo
 from findings.review_severity import ReviewSeverity
 from flow_review_result_reader import FlowReviewResultReader
-from harness.review_result import ReviewResult
-from harness.rule_exception_decision import RuleExceptionDecision
-from harness.rule_metric_decision import RuleMetricDecision
-from harness.rule_review_provenance import RuleReviewProvenance
-from harness.rule_review_result import RuleReviewResult
+from harness.metric.rule_metric_decision import RuleMetricDecision
+from harness.review.review_result import ReviewResult
+from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_review_provenance import RuleReviewProvenance
+from harness.rule.rule_review_result import RuleReviewResult
 
 """
 solid-name: TestFlowReviewResultReader

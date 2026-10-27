@@ -1,5 +1,5 @@
-from harness.flow_validation_error_creating import FlowValidationErrorCreating
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from pydantic import JsonValue
 from referencing import Registry
 

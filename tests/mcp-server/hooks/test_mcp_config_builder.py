@@ -12,11 +12,14 @@ from pathlib import Path
 
 from _path_bootstrap import ensure_on_path
 
-ensure_on_path(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks", Path(__file__).resolve().parent)
+ensure_on_path(
+    Path(__file__).resolve().parents[3] / "mcp-server" / "hooks",
+    Path(__file__).resolve().parent,
+)
 
-from json_serializer import JsonSerializer
 from mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializer
 
 
 class TestBuildMcpConfig(unittest.TestCase):
@@ -49,14 +52,20 @@ class TestBuildMcpConfig(unittest.TestCase):
 
     def test_both_servers_reuse_parent_interpreter(self):
         self.assertEqual(self._parsed["mcpServers"]["docs"]["command"], sys.executable)
-        self.assertEqual(self._parsed["mcpServers"]["pipeline"]["command"], sys.executable)
+        self.assertEqual(
+            self._parsed["mcpServers"]["pipeline"]["command"], sys.executable
+        )
 
     def test_supplied_interpreter_is_preserved_without_path_lookup(self):
         executable = "/runtime with spaces/bin/python3.12"
-        config = json.loads(McpConfigBuilder(
-            self._root, McpConfigProfile.LEGACY_HEALTH, JsonSerializer(),
-            executable=executable,
-        ).build())
+        config = json.loads(
+            McpConfigBuilder(
+                self._root,
+                McpConfigProfile.LEGACY_HEALTH,
+                JsonSerializer(),
+                executable=executable,
+            ).build()
+        )
 
         self.assertEqual(config["mcpServers"]["docs"]["command"], executable)
         self.assertEqual(config["mcpServers"]["pipeline"]["command"], executable)

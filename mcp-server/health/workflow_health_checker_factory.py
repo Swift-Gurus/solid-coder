@@ -9,20 +9,20 @@ from codex_flow_continuation_instruction_builder import (
     CodexFlowContinuationInstructionBuilder,
 )
 from flow_review_result_reader import FlowReviewResultReader
+from gate.gate_logger import GateLogger
 from gate_flow_prompt_builder import GateFlowPromptBuilder
-from gate_logger import GateLogger
 from gate_review_input_builder import GateReviewInputBuilder
-from harness.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
-from harness.flow_submission_format import FlowSubmissionFormat
-from harness.path_builder import PathBuilder
+from harness.flow.flow_submission_format import FlowSubmissionFormat
+from harness.path.path_builder import PathBuilder
 from harness.project_context import ProjectDirectory
-from harness.runs_base_dir_resolver import RunsBaseDirResolver
-from harness.sha256_content_hasher import Sha256ContentHasher
-from harness.static_session_id_reader import StaticSessionIdReader
+from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
+from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
+from harness.session.static_session_id_reader import StaticSessionIdReader
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from hc_checker import HealthChecking
 from health_checker_creating import HealthCheckerCreating
 from health_review_assessor import HealthReviewAssessor
-from hook_utils import solid_coder_project_dir
+from hooks.support.hook_utils import solid_coder_project_dir
 from native_flow_continuation_instruction_builder import (
     NativeFlowContinuationInstructionBuilder,
 )

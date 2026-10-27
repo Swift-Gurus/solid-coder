@@ -21,7 +21,7 @@ from health.gateway.gateway_candidate_tags_loader import GatewayCandidateTagsLoa
 from health.gateway.gateway_command_runner import GatewayCommandRunner
 from health.gateway.gateway_detection_rules_loader import GatewayDetectionRulesLoader
 from health.gateway.gateway_rule_loader import GatewayRuleLoader
-from hook_utils import GATEWAY
+from hooks.support.hook_utils import GATEWAY
 
 _ALWAYS_ON_NAMES = frozenset({"srp", "ocp", "isp", "lsp", "dry", "code-smells"})
 _CONDITIONAL_NAMES = frozenset(

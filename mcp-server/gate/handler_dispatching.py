@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from hook_decision import HookDecision
-from hook_handling import HookHandling
+from hooks.decision.hook_decision import HookDecision
+from hooks.handling.hook_handling import HookHandling
 
 """
 solid-name: HandlerDispatching

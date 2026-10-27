@@ -1,4 +1,4 @@
-from harness.collection_ratio_observation import CollectionRatioObservation
+from harness.collection.collection_ratio_observation import CollectionRatioObservation
 from pydantic import BaseModel, ConfigDict
 from source.analysis.matching.source_requirement_match import SourceRequirementMatch
 

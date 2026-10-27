@@ -7,7 +7,7 @@ solid-tags: [hook, llm]
 import re
 from typing import Protocol
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 from path_file_system_reader import FileSystemReading, PathFileSystemReader
 
 

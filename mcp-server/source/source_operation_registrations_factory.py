@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from harness.flow_validation_error_factory import FlowValidationErrorFactory
-from harness.operation_registration import OperationRegistration
+from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.operation.operation_registration import OperationRegistration
 from harness.operations.operation_result import OperationResult
 from harness.operations.result_operation_adapter import ResultOperationAdapter
 from harness.project_context import ProjectDirectoryReading

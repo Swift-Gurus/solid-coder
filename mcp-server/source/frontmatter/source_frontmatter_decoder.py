@@ -1,8 +1,8 @@
 """Decodes one discovered metadata document through typed boundaries."""
 
-from harness.flow_validation_error import FlowValidationError
-from harness.structured_model_decoding import StructuredModelDecoding
-from harness.yaml_support import YamlParsing
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.yaml_support import YamlParsing
 from source.analysis.tree_sitter_syntax_parser import SourceSyntaxParsing
 from source.source_frontmatter import SourceFrontmatter
 

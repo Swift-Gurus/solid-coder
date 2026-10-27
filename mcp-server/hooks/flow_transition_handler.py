@@ -14,8 +14,8 @@ if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
 from flow_transition_evaluating import FlowTransitionGate
-from hook_decision import HookDecision
-from hook_handling import HookHandling
+from hooks.decision.hook_decision import HookDecision
+from hooks.handling.hook_handling import HookHandling
 
 
 class FlowStopApplicabilityChecking(Protocol):

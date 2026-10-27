@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from source.source_frontmatter import SourceFrontmatter
 from source.source_frontmatter_reader_factory import SourceFrontmatterReaderFactory
 

@@ -1,6 +1,6 @@
 """Resolves deterministic terms for one prepared source-search target."""
 
-from harness.ordered_string_collecting import OrderedStringCollecting
+from harness.validation.ordered_string_collecting import OrderedStringCollecting
 from source.source_tokens_resolving import SourceTokensResolving
 
 """

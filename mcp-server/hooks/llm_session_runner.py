@@ -7,7 +7,7 @@ solid-tags: [hook]
 from collections.abc import Callable
 
 from config_provider import ConfigProvider
-from hook_utils import StrValidator, parse_json_field
+from hooks.support.hook_utils import StrValidator, parse_json_field
 
 
 class LlmSessionRunner:

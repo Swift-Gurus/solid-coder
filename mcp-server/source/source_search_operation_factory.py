@@ -1,8 +1,8 @@
 """Composes typed repository source search."""
 
-from harness.path_builder import PathBuilder
+from harness.path.path_builder import PathBuilder
 from harness.project_context import ProjectDirectoryReading
-from harness.sha256_content_hasher import Sha256ContentHasher
+from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from health.config.hc_config_core import find_repository_root
 from search.file_searcher import FileSearcher
 from source.default_repository_source_exclusions import (

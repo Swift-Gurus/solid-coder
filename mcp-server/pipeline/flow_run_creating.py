@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from harness.flow_run_orchestrating import FlowRunOrchestrating
-from message_transport_running import MessageTransportRunning
+from harness.run.flow_run_orchestrating import FlowRunOrchestrating
+from stdio.message_transport_running import MessageTransportRunning
 
 """
 solid-name: FlowRunCreating

@@ -3,7 +3,7 @@
 from contextlib import AbstractContextManager, ExitStack
 from subprocess import SubprocessError
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from source.analysis.provenance.native.native_sourcekit_cursor_info import (
     NativeSourceKitCursorInfo,
 )

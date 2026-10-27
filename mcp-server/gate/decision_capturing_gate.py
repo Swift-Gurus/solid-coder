@@ -1,7 +1,7 @@
 """Captures a gate response without terminating the hook process."""
 
-from hook_decision import HookDecision
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
+from hooks.decision.hook_decision import HookDecision
 from review_decision_storing import ReviewDecisionStoring
 
 """

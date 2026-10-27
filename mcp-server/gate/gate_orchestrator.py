@@ -1,6 +1,6 @@
 """Coordinates the pre-write gate workflow."""
 
-from gate_handling import GateHandling
+from gate.gate_handling import GateHandling
 from gate_request_routing import GateRequestRouting
 from guard_checking import GuardChecking
 from hook_event_parsing import HookEventParsing

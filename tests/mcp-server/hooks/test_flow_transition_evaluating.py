@@ -13,8 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks"))
 
 from flow_transition_evaluating import FlowTransitionGate
-from harness.flow_next_result import FlowNextResult
-from harness.flow_status_result import FlowStatusResult
+from harness.flow.flow_next_result import FlowNextResult
+from harness.flow.flow_status_result import FlowStatusResult
 
 
 class StubStatusReader:

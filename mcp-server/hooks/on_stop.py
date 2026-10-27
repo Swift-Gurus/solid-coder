@@ -13,11 +13,11 @@ for _d in (_MCP_DIR, _MCP_HEALTH, _MCP_HEALTH / "config"):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_decision import HookDecision
-from hook_responding import HookResponding
-from hook_utils import ensure_on_path, parse_json_safely
-from logging_protocol import Logging
-from stderr_logger import StderrLogger
+from diagnostics.logging_protocol import Logging
+from diagnostics.stderr_logger import StderrLogger
+from hooks.decision.hook_decision import HookDecision
+from hooks.response.hook_responding import HookResponding
+from hooks.support.hook_utils import ensure_on_path, parse_json_safely
 
 
 class StopEventReading(Protocol):
@@ -77,15 +77,15 @@ def main(
 
 if __name__ == "__main__":
     ensure_on_path(Path(__file__).resolve().parent)
-    from concurrent_handler_executor import ConcurrentHandlerExecutor
     from flow_transition_gate_factory import FlowTransitionGateFactory
     from flow_transition_handler import FlowStopEvaluator, FlowTransitionHandler
-    from parallel_hook_dispatcher import ParallelHookDispatcher
+    from hooks.handling.concurrent_handler_executor import ConcurrentHandlerExecutor
+    from hooks.handling.parallel_hook_dispatcher import ParallelHookDispatcher
+    from hooks.notifications.slack_notify import SlackStopNotifier
+    from hooks.response.stop_hook_responder import StopHookResponder
     from pre_read_event_reader import PreReadEventReader
     from session_validation_handler import SessionValidationHandler
-    from slack_notify import SlackStopNotifier
     from slack_stop_handler import SlackStopHandler
-    from stop_hook_responder import StopHookResponder
 
     stop_event = HookEventReader().read()
     stop_session_id = stop_event.get("session_id", "")

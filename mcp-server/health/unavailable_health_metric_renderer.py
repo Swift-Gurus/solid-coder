@@ -1,4 +1,4 @@
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from health.unavailable_health_metric import UnavailableHealthMetric
 
 """

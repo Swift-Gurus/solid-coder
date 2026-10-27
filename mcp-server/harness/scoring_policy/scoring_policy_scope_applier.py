@@ -1,11 +1,13 @@
 from dataclasses import replace
 
-from harness.effective_metric_plan_resolving import EffectiveMetricPlanResolving
-from harness.effective_metric_scoring_applier import EffectiveMetricScoringApplying
-from harness.flow_def import FlowDef
-from harness.review_policy_resolution import ReviewPolicyResolution
+from harness.flow.flow_def import FlowDef
+from harness.metric.effective_metric_plan_resolving import EffectiveMetricPlanResolving
+from harness.metric.effective_metric_scoring_applier import (
+    EffectiveMetricScoringApplying,
+)
+from harness.review.review_policy_resolution import ReviewPolicyResolution
 from harness.scoring_policy.metric_plan_applying import MetricPlanApplying
-from harness.step_def import StepDef
+from harness.step.step_def import StepDef
 
 """
 solid-name: ScoringPolicyScopeApplier

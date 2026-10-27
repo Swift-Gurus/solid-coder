@@ -16,8 +16,8 @@ for _d in (_MCP_DIR, _MODULE_DIR):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from json_serializer import JsonSerializing
 from mcp_config_profile import McpConfigProfile
+from serialization.json_serializer import JsonSerializing
 
 """
 solid-name: McpConfigBuilder

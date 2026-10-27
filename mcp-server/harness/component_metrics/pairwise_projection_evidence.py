@@ -1,6 +1,6 @@
 """Stores both projected sets for one retained collection item."""
 
-from harness.metric_scoring_band import MetricComparisonValue
+from harness.metric.metric_scoring_band import MetricComparisonValue
 from pydantic import BaseModel, ConfigDict
 
 """

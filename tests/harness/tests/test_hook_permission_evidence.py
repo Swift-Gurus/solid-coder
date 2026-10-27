@@ -9,10 +9,12 @@ import json
 
 import _path_bootstrap  # noqa: F401
 import pytest
-from hook_decision import HookDecision
 from hook_permission_evidence import HookPermissionEvidence
-from hook_permission_response import HookPermissionResponse
-from hook_permission_response_encoder import HookPermissionResponseEncoder
+from hooks.decision.hook_decision import HookDecision
+from hooks.response.hook_permission_response import HookPermissionResponse
+from hooks.response.hook_permission_response_encoder import (
+    HookPermissionResponseEncoder,
+)
 from pydantic import ValidationError
 
 

@@ -21,9 +21,9 @@ sys.path.insert(0, str(SKILLS_ROOT / "synthesize-fixes" / "scripts"))
 sys.path.insert(0, str(SKILLS_ROOT / "prepare-review-input" / "scripts"))
 
 from common.mcp_meta import COMPLETE_FLOW_OUTPUT, LARGE_OUTPUT
-from message_transport_running import MessageTransportRunning
 from pipeline.tool_callables_building import ToolCallablesBuilding
 from pipeline.tool_registry import ToolRegistering
+from stdio.message_transport_running import MessageTransportRunning
 
 # ── Application facade ────────────────────────────────────────────────────────
 
@@ -447,12 +447,11 @@ class ApplicationBootstrapper:
 
 
 if __name__ == "__main__":
-    from harness.mcp_request_context_session_reader import (
+    from harness.project_context import McpRequestContextProjectDirectoryReader
+    from harness.session.mcp_request_context_session_reader import (
         McpRequestContextSessionReader,
     )
-    from harness.project_context import McpRequestContextProjectDirectoryReader
     from health.config.solid_coder_config_loader import SolidCoderConfigLoader
-    from mcp_server_factory import MCPServerFactory
     from pipeline.application_bootstrapper_factory import (
         _ENABLED_MCP_TOOLS,
         ApplicationBootstrapperFactory,
@@ -465,6 +464,7 @@ if __name__ == "__main__":
         SessionProjectContextPathResolver,
         SessionProjectDirectoryReader,
     )
+    from transport.mcp_server_factory import MCPServerFactory
 
     server = MCPServerFactory().build(
         "solid-coder-pipeline", "1.0.0", enabled_tools=_ENABLED_MCP_TOOLS

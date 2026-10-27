@@ -13,8 +13,8 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-import hook_utils
 from capture_runner import CaptureRunner
+from hooks.support import hook_utils
 
 
 class TestRunClaudeBareCwd(unittest.TestCase):

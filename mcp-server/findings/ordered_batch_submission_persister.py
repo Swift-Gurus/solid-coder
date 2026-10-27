@@ -1,6 +1,6 @@
 """Persists immutable principle submissions in batch order."""
 
-from harness.path_building import PathBuilding
+from harness.path.path_building import PathBuilding
 
 from findings.batch_persistence_result import BatchPersistenceResult
 from findings.batch_submission import BatchSubmission

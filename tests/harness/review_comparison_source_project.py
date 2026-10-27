@@ -8,8 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 _TEMPLATE = (
-    Path(__file__).resolve().parent
-    / "flow_engine"
+    Path(__file__).resolve().parents[1]
+    / "mcp-server"
+    / "harness"
     / "fixtures"
     / "review_comparison"
     / "source_project"

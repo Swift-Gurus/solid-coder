@@ -1,6 +1,6 @@
-from harness.rule_exception_decision import RuleExceptionDecision
-from harness.rule_review_provenance import RuleReviewProvenance
-from harness.unavailable_rule_metric import UnavailableRuleMetric
+from harness.metric.unavailable_rule_metric import UnavailableRuleMetric
+from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_review_provenance import RuleReviewProvenance
 from pydantic import BaseModel, ConfigDict
 
 """

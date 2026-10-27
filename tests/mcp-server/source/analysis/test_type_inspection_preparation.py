@@ -3,7 +3,7 @@
 from unittest import TestCase
 
 from gate.dict_extension_lookup import DictExtensionLookup
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 from review.prepare_review_input import PrepareReviewInput
 from review.prepare_review_operation_factory import PrepareReviewOperationFactory
 from source.analysis.provenance.resolve_type_inspections_input import (

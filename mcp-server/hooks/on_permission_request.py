@@ -12,13 +12,13 @@ from pathlib import Path
 
 _MCP_DIR = Path(__file__).resolve().parents[1]
 _MCP_HEALTH_CONFIG = _MCP_DIR / "health" / "config"
-for _d in (_MCP_DIR, _MCP_HEALTH_CONFIG):
+for _d in (_MCP_DIR, _MCP_DIR / "health", _MCP_HEALTH_CONFIG):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_utils import ensure_on_path
+from hooks.notifications.slack_notify import SlackPermissionNotifier
+from hooks.support.hook_utils import ensure_on_path
 from on_stop import HookEventReader
-from slack_notify import SlackPermissionNotifier
 from slack_stop_handler import SlackStopHandler
 
 if __name__ == "__main__":

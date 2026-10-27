@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 from on_stop import main
 from stop_handler_doubles import RecordingResponder, StubDispatcher, StubReader
 
@@ -24,14 +24,20 @@ class TestOnStopMain(unittest.TestCase):
         dispatcher = StubDispatcher(HookDecision(allow=True))
         responder = RecordingResponder()
 
-        main(reader=StubReader({"session_id": "abc"}), dispatcher=dispatcher, responder=responder)
+        main(
+            reader=StubReader({"session_id": "abc"}),
+            dispatcher=dispatcher,
+            responder=responder,
+        )
 
         self.assertEqual(responder.allow_calls, [""])
         self.assertEqual(responder.block_calls, [])
         self.assertEqual(dispatcher.dispatched_events, [{"session_id": "abc"}])
 
     def test_allow_decision_with_additional_context_forwards_it(self):
-        dispatcher = StubDispatcher(HookDecision(allow=True, additional_context="reminder"))
+        dispatcher = StubDispatcher(
+            HookDecision(allow=True, additional_context="reminder")
+        )
         responder = RecordingResponder()
 
         main(reader=StubReader({}), dispatcher=dispatcher, responder=responder)
@@ -39,7 +45,9 @@ class TestOnStopMain(unittest.TestCase):
         self.assertEqual(responder.allow_calls, ["reminder"])
 
     def test_deny_decision_calls_responder_block_with_reason_and_context(self):
-        dispatcher = StubDispatcher(HookDecision(allow=False, reason="blocked", additional_context="ctx"))
+        dispatcher = StubDispatcher(
+            HookDecision(allow=False, reason="blocked", additional_context="ctx")
+        )
         responder = RecordingResponder()
 
         main(reader=StubReader({}), dispatcher=dispatcher, responder=responder)

@@ -31,7 +31,7 @@ class TestFix(unittest.TestCase):
         self.assertEqual(result, CLEAN_CONTENT)
 
     def test_raises_when_runner_raises(self):
-        from hook_utils import SubprocessError
+        from hooks.support.hook_utils import SubprocessError
 
         runner = MagicMock()
         runner.run.side_effect = SubprocessError("subprocess died")

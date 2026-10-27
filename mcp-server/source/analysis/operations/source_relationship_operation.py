@@ -1,4 +1,4 @@
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.operations.resolve_source_relationships_input import (
     ResolveSourceRelationshipsInput,
 )

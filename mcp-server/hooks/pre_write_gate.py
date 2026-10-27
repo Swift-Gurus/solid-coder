@@ -29,7 +29,7 @@ from apply_patch_reviewer_factory import ApplyPatchReviewerFactory
 from default_exclusion_checker_factory import DefaultExclusionCheckerFactory
 from default_guard_factory import DefaultGuardFactory
 from gate_orchestrator_factory import GateOrchestratorFactory
-from hook_utils import HookGateFactory
+from hooks.support.hook_utils import HookGateFactory
 from solid_coder_config_error import SolidCoderConfigError
 from write_gate_coordinator_factory import WriteGateCoordinatorFactory
 

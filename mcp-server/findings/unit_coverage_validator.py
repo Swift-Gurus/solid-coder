@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 _SOLID_PRINCIPLES = frozenset({"srp", "ocp", "lsp", "isp", "dry"})
 

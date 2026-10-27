@@ -7,7 +7,7 @@ solid-tags: [hook]
 import re
 from pathlib import Path
 
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 
 class BashReadGate:

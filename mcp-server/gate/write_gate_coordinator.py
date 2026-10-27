@@ -11,7 +11,7 @@ from gate_protocols import (
     FrontmatterGateApplying,
     HealthGateChecking,
 )
-from hook_utils import GateHandling
+from hooks.support.hook_utils import GateHandling
 from tool_input_updating import ToolInputUpdating
 
 """

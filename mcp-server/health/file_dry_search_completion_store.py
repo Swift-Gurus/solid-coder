@@ -1,8 +1,8 @@
 """Persists and checks health-check DRY-search completion."""
 
-from harness.atomic_file_writing import AtomicFileWriting
-from harness.path_building import PathBuilding
-from harness.path_checking import PathChecking
+from harness.path.path_building import PathBuilding
+from harness.path.path_checking import PathChecking
+from harness.storage.atomic_file_writing import AtomicFileWriting
 from health.dry_search_completion_status import DrySearchCompletionStatus
 
 """

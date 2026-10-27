@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from hook_handling import HookHandling
+from hooks.handling.hook_handling import HookHandling
 
 """
 solid-name: PatchHandlerPlanning

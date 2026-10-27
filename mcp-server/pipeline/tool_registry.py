@@ -7,8 +7,8 @@ from collections.abc import Callable
 from typing import Any
 
 from common.mcp_meta import LARGE_OUTPUT
-from mcp_server_registering import MCPServerRegistering
-from tool_registering import ToolRegistering  # noqa: F401 — re-exported for consumers
+from tool.registration.tool_registering import ToolRegistering  # noqa: F401 — re-exported for consumers
+from transport.mcp_server_registering import MCPServerRegistering
 
 
 class ToolRegistry:

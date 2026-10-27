@@ -1,7 +1,7 @@
 """Resolves in-memory text-backed source content."""
 
 from gate.file_extension_extracting import FileExtensionExtracting
-from harness.path_canonicalizing import PathCanonicalizing
+from harness.path.path_canonicalizing import PathCanonicalizing
 from source.resolved_analysis_source import ResolvedAnalysisSource
 from source.text_analysis_source import TextAnalysisSource
 from source.text_analysis_source_resolving import TextAnalysisSourceResolving

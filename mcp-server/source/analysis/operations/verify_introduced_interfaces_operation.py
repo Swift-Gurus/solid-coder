@@ -1,7 +1,7 @@
 from findings.review_unit_kind import ReviewUnitKind
-from harness.content_hashing import ContentHashing
-from harness.operation_handling import OperationHandling
-from harness.path_building import PathBuilding
+from harness.operation.operation_handling import OperationHandling
+from harness.path.path_building import PathBuilding
+from harness.storage.content_hashing import ContentHashing
 from source.analysis.operations.source_introduction_evidence import (
     SourceIntroductionEvidence,
 )

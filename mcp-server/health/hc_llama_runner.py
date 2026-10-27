@@ -19,7 +19,9 @@ for _d in (
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_utils import PLUGIN_ROOT as _PR  # resolve PLUGIN_ROOT early for path setup
+from hooks.support.hook_utils import (
+    PLUGIN_ROOT as _PR,  # resolve PLUGIN_ROOT early for path setup
+)
 
 _MCP_SERVER_DIR = str(_PR / "mcp-server")
 if _MCP_SERVER_DIR not in sys.path:
@@ -30,7 +32,7 @@ from hc_violation_parser import ViolationParser, ViolationParsing
 from health.dry_search_service_factory import DrySearchServiceFactory
 from health.gateway.gateway_command_runner import GatewayCommandRunner
 from health.gateway.gateway_fix_invoker import GatewayFixInvoker
-from hook_utils import GATEWAY, PLUGIN_ROOT, solid_coder_project_dir
+from hooks.support.hook_utils import GATEWAY, PLUGIN_ROOT, solid_coder_project_dir
 from llama.agent_loop import AgentLoopExecuting, AgentLoopExecutor
 from llama.builtin_range import BuiltinRange, RangeIterating  # noqa: F401
 from llama.codebase_searcher import CodebaseSearcher

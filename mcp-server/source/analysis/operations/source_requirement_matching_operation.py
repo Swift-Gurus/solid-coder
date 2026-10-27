@@ -1,4 +1,4 @@
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.matching.source_requirement_matcher import (
     SourceRequirementsMatching,
 )

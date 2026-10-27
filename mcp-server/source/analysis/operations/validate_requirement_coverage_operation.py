@@ -1,5 +1,5 @@
-from harness.collection_ratio_input import CollectionRatioInput
-from harness.operation_handling import OperationHandling
+from harness.collection.collection_ratio_input import CollectionRatioInput
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.operations.validate_requirement_coverage_input import (
     ValidateRequirementCoverageInput,
 )

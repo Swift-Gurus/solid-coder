@@ -14,7 +14,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from hook_utils import PLUGIN_ROOT
+from hooks.support.hook_utils import PLUGIN_ROOT
 
 
 def _iter_hook_entries(hooks_json: dict):

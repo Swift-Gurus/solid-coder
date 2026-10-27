@@ -1,4 +1,4 @@
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.matching.source_declaration_members import SourceDeclarationMembers
 from source.analysis.matching.source_member_contribution import SourceMemberContribution
 from source.analysis.matching.source_member_role import SourceMemberRole

@@ -6,9 +6,9 @@ from dry_search_service_factory import DrySearchServiceFactory
 from findings.json_file_writer import JsonFileWriter
 from health_check_context_writer import HealthCheckContextWriter
 from health_check_input_writer import HealthCheckInputWriter
-from hook_utils import solid_coder_project_dir
-from json_serializer import JsonSerializer
+from hooks.support.hook_utils import solid_coder_project_dir
 from llama.directory_creator import PathDirectoryCreator
+from serialization.json_serializer import JsonSerializer
 
 """
 solid-name: HealthCheckContextWriterFactory

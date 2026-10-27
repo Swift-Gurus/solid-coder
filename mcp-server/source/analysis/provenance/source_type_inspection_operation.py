@@ -1,9 +1,9 @@
 """Coordinates language-selected provenance for a prepared inspection inventory."""
 
-from harness.flow_validation_error import FlowValidationError
-from harness.operation_handling import OperationHandling
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.operation.operation_handling import OperationHandling
 from harness.project_context import ProjectDirectoryReading
-from harness.template_value_rendering import TemplateValueRendering
+from harness.template.template_value_rendering import TemplateValueRendering
 from source.analysis.provenance.prepared_type_inspections import PreparedTypeInspections
 from source.analysis.provenance.resolve_type_inspections_input import (
     ResolveTypeInspectionsInput,

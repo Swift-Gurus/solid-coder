@@ -13,8 +13,8 @@ output_schema: output.schema.json
 #### Phase 1: Determine Fix Strategy
 
 - [ ] **1.1 Read `scoring.final_severity` from findings**
-    - MINOR → naming fixes only (rename test methods for clarity)
-    - SEVERE → full restructuring based on which metrics triggered
+    - SEVERE → fix each triggered metric, including a single naming violation
+    - Naming-only findings require descriptive, consistent names; restructure tests only when other triggered metrics require it
 
 - [ ] **1.2 Identify which metrics triggered the severity**
     - TEST-1 (isolation) → Reset State + Break Dependencies pattern
@@ -82,8 +82,6 @@ output_schema: output.schema.json
         - Replace unnecessary mocks with real instances (value types, pure logic types)
         - Replace partial mocks (SUT subclass) with proper dependency injection
         - Replace brittle internal-call verification with state-based assertions
-        - Replace circular mock assertions (set mock value, assert mock returns it)
-          with assertions on SUT output/state
         - For facades/coordinators: use real service implementations with their
           boundaries mocked — don't mock the direct dependencies
         - For stub-in-integration: replace stubs with real implementations.
@@ -140,7 +138,7 @@ output_schema: output.schema.json
 - Include full code snippets in suggested_fix (test doubles, restructured tests, factories, before/after)
 - Todo items must be concrete and implementable (not vague)
 - Preserve test coverage — restructuring must not reduce what is verified
-- Match fix depth to severity (MINOR → rename only, SEVERE → full restructure)
+- Match fix depth to the triggered metrics; naming-only findings require renaming, even when severe
 - When adding test doubles, prefer stubs over mocks — verify state over interactions
 - When splitting tests, each new test must be independently runnable
 - When creating factories, use `@discardableResult` on builder methods for chainability

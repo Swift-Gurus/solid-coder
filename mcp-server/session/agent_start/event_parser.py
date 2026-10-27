@@ -2,9 +2,9 @@
 
 from typing import Protocol
 
-from harness.flow_validation_error import FlowValidationError
-from harness.json_loading import JsonLoading
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.json_loading import JsonLoading
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from session.agent_start.event import AgentStartEvent
 
 """

@@ -1,12 +1,12 @@
 """Composes production codebase source-search execution."""
 
-from gate_logger import GateLogger
-from harness.json_loading import JsonLoader
-from harness.ordered_string_collector import OrderedStringCollector
+from gate.gate_logger import GateLogger
 from harness.project_context import ProjectDirectoryReading
-from harness.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.json_loading import JsonLoader
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.validation.ordered_string_collector import OrderedStringCollector
 from health.config.hc_config_core import find_repository_root
-from hook_utils import _resolve_project_root
+from hooks.support.hook_utils import _resolve_project_root
 from scoring.yaml_config_file_loader import YamlConfigFileLoader
 from source.exact_source_tokens_resolver_factory import (
     ExactSourceTokensResolverFactory,

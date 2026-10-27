@@ -2,16 +2,17 @@
 
 from pathlib import Path
 
-from harness.flow_run_orchestrating import FlowRunOrchestrating
-from harness.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
-from harness.mcp_request_context_session_reader import McpRequestContextSessionReader
 from harness.project_context import (
     McpRequestContextProjectDirectoryReader,
 )
-from harness.runs_base_dir_resolver import RunsBaseDirResolver
+from harness.run.flow_run_orchestrating import FlowRunOrchestrating
+from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
+from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
+from harness.session.mcp_request_context_session_reader import (
+    McpRequestContextSessionReader,
+)
 from health.config.solid_coder_config_loader import SolidCoderConfigLoading
-from hook_utils import solid_coder_project_dir
-from message_transport_running import MessageTransportRunning
+from hooks.support.hook_utils import solid_coder_project_dir
 from pipeline.flow_run_creating import FlowRunCreating
 from review.review_operation_registrations_factory import (
     ReviewOperationRegistrationsFactory,
@@ -24,6 +25,7 @@ from session.project_context import (
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
+from stdio.message_transport_running import MessageTransportRunning
 
 """
 solid-name: FlowRunCreator

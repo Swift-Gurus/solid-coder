@@ -1,8 +1,8 @@
 """Constructs non-terminating decision-capturing gates."""
 
 from decision_capturing_gate import DecisionCapturingGate
+from diagnostics.logging_protocol import Logging
 from hook_context_buffer import HookContextBuffer
-from logging_protocol import Logging
 from review_decision_store import ReviewDecisionStore
 
 """

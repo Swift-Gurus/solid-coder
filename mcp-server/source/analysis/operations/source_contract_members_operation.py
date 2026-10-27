@@ -1,5 +1,5 @@
 from findings.review_unit_kind import ReviewUnitKind
-from harness.operation_handling import OperationHandling
+from harness.operation.operation_handling import OperationHandling
 from source.analysis.matching.source_contract_members import SourceContractMembers
 from source.analysis.matching.source_requirement_matcher import (
     SourceRequirementsMatching,

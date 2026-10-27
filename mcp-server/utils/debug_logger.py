@@ -43,7 +43,9 @@ class DebugLogger:
 
 
 def _default_project_dir() -> Path:
-    from hook_utils import solid_coder_project_dir  # lazy — avoids circular import
+    from hooks.support.hook_utils import (
+        solid_coder_project_dir,  # lazy — avoids circular import
+    )
 
     return solid_coder_project_dir()
 

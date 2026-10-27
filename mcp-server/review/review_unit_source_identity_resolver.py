@@ -1,8 +1,8 @@
 from typing import Protocol
 
-from harness.flow_validation_error import FlowValidationError
-from harness.structured_model_decoding import StructuredModelDecoding
-from harness.workflow_context_values import WorkflowContextValues
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from harness.workflow.workflow_context_values import WorkflowContextValues
 from review.normalized_review_unit import NormalizedReviewUnit
 from source.source_unit_identity import SourceUnitIdentity
 

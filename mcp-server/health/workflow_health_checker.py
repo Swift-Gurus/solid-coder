@@ -1,14 +1,14 @@
 """Coordinates source-health validation through the executable flow engine."""
 
+from diagnostics.logging_protocol import Logging
 from gate_flow_prompt_building import GateFlowPromptBuilding
 from gate_review_input_building import GateReviewInputBuilding
-from harness.flow_result_rendering import FlowResultRendering
-from harness.flow_run_orchestrating import FlowRunOrchestrating
-from harness.operation_handling import OperationHandling
+from harness.flow.flow_result_rendering import FlowResultRendering
+from harness.operation.operation_handling import OperationHandling
+from harness.run.flow_run_orchestrating import FlowRunOrchestrating
 from health_check_outcome import HealthCheckOutcome
 from health_review_assessor import HealthReviewAssessing
 from llm.claude_runner import ClaudeRunning
-from logging_protocol import Logging
 from patch_review_context import PatchReviewContext
 from review_result_reading import ReviewResultReading
 from source.analysis.operations.source_introduction_evidence import (

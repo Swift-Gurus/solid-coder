@@ -3,7 +3,7 @@
 from typing import Protocol
 
 from decision_revealing_gate import DecisionRevealingGate
-from logging_protocol import Logging
+from diagnostics.logging_protocol import Logging
 
 """
 solid-name: DecisionGateCreating

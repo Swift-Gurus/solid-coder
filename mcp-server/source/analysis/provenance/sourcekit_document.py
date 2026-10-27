@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Protocol
 
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from source.analysis.provenance.native.source_call_reference import SourceCallReference
 from source.analysis.provenance.semantic_position import SemanticPosition
 from source.analysis.provenance.source_symbol_provenance import SourceSymbolResolution

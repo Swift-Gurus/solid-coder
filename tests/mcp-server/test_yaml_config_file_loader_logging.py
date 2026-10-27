@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from harness.json_loading import JsonLoader
+from harness.serialization.json_loading import JsonLoader
 from scoring.yaml_config_file_loader import YamlConfigFileLoader
 from scoring.yaml_loader import PyYamlLoader, YamlLoading
 

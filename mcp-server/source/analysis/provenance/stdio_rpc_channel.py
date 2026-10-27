@@ -3,9 +3,9 @@
 from typing import BinaryIO, Protocol
 
 from health.llama.timer import TimeMeasuring
-from message_writing import MessageWriting
 from pydantic import JsonValue
 from source.analysis.provenance.bounded_rpc_message_reader import TimedRpcMessageReading
+from stdio.outgoing.message_writing import MessageWriting
 
 """
 solid-name: RpcExchanging

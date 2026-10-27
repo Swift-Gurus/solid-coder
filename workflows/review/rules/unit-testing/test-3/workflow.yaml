@@ -1,0 +1,123 @@
+id: unit-testing-test-3
+name: Unit Testing TEST-3 — Naming
+max_turns: 32
+
+steps:
+  - id: classify_test_names
+    type: agent
+    prompt: Classify test names against the reviewed test bodies.
+    outputs:
+      - name: names
+        type: data
+        schema:
+          type: array
+          description: >
+            One record per test. Include compliant tests with an
+            empty issues array.
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, issues, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: Qualified test function or method name.
+              issues:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  enum: [MISSING_SCENARIO, MISSING_OUTCOME, IMPLEMENTATION_DETAIL]
+                description: >
+                  MISSING_SCENARIO: the name does not identify the relevant
+                  condition or case. An unambiguous implicit condition is sufficient.
+                  MISSING_OUTCOME: the name does not identify the expected result.
+                  IMPLEMENTATION_DETAIL: the name describes private helpers or
+                  internal storage as the behavior being tested. An explicitly
+                  named internal result is present, but may have this issue.
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+  - id: test_names
+    type: metric
+    depends_on: [classify_test_names]
+    metric_id: TEST-3
+    observation_id: test_names
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_test_names.outputs.names}}"
+      when:
+        not:
+          ref: "{{item.issues}}"
+          equals: []
+      reducer:
+        type: distinct_count
+        value: "{{item.location}}"
+      severe: {operator: greater_than_or_equal, value: 1}
+
+  - id: classify_suite_naming
+    type: agent
+    prompt: Classify naming consistency within each reviewed test suite.
+    outputs:
+      - name: suites
+        type: data
+        schema:
+          type: array
+          description: >
+            One record per declared test suite, including compliant suites.
+            Return an empty array when there are no suites.
+          items:
+            type: object
+            additionalProperties: false
+            required: [location, has_inconsistent_pattern, reasoning, evidence]
+            properties:
+              location:
+                type: string
+                minLength: 1
+                description: Qualified test suite name.
+              has_inconsistent_pattern:
+                type: boolean
+                description: >
+                  Tests within the suite use incompatible descriptive structures
+                  or naming styles. Compare descriptive structure as well as casing.
+                  Different scenarios and outcomes do not establish inconsistency.
+                  Assess naming structure independently of descriptiveness.
+              reasoning: {type: string, minLength: 1}
+              evidence: {type: string, minLength: 1}
+
+      - name: additional_info
+        type: data
+        schema:
+          type: object
+          additionalProperties: false
+          required: [reasoning, evidence]
+          properties:
+            reasoning: {type: string, minLength: 1}
+            evidence: {type: string, minLength: 1}
+
+  - id: suite_naming
+    type: metric
+    depends_on: [classify_suite_naming]
+    metric_id: TEST-3
+    observation_id: suite_naming
+    value: {type: integer, minimum: 0}
+    scoring:
+      source: "{{steps.classify_suite_naming.outputs.suites}}"
+      when:
+        ref: "{{item.has_inconsistent_pattern}}"
+        equals: true
+      reducer:
+        type: distinct_count
+        value: "{{item.location}}"
+      severe: {operator: greater_than_or_equal, value: 1}

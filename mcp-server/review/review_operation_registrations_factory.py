@@ -1,6 +1,6 @@
 """Composes internal review-domain workflow operations."""
 
-from harness.operation_registration import OperationRegistration
+from harness.operation.operation_registration import OperationRegistration
 from harness.project_context import ProjectDirectoryReading
 from review.normalized_review_input import NormalizedReviewInput
 from review.prepare_review_input import PrepareReviewInput

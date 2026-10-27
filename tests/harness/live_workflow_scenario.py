@@ -1,6 +1,7 @@
 """Defines one workflow invocation used by the shared live E2E contract."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 from live_session_artifact_scope import LiveSessionArtifactScope
 from pydantic import BaseModel
@@ -18,3 +19,7 @@ class LiveWorkflowScenario:
     parameters: BaseModel
     artifact_scope: LiveSessionArtifactScope
     model_context: str = ""
+    execution_mode: Literal["granular", "aggregate"] | None = None
+    presentation_mode: Literal["individual", "combined"] = "individual"
+    workflow_alias: str = "subject"
+    rule: dict | None = None

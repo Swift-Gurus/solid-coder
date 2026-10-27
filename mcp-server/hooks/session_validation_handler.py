@@ -16,8 +16,8 @@ for _d in (_MCP_DIR, _MCP_DIR / "session"):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
-from hook_decision import HookDecision
-from hook_handling import HookHandling
+from hooks.decision.hook_decision import HookDecision
+from hooks.handling.hook_handling import HookHandling
 from session_registry import validate_session_stop
 
 

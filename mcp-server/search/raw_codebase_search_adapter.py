@@ -1,6 +1,6 @@
 """Adapts codebase-search calls to CLI-compatible typed source-search data."""
 
-from harness.flow_validation_error import FlowValidationError
+from harness.flow.flow_validation_error import FlowValidationError
 
 from search.codebase_search_executing import CodebaseSearchExecuting
 from search.codebase_search_output_serializing import CodebaseSearchOutputSerializing

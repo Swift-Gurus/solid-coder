@@ -1,7 +1,7 @@
 """Stores the current authorization decision for one file review."""
 
 from hook_context_buffer import HookContextBuffering
-from hook_decision import HookDecision
+from hooks.decision.hook_decision import HookDecision
 
 """
 solid-name: ReviewDecisionStore

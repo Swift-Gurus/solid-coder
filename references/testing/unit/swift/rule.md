@@ -18,10 +18,8 @@ bands:
         greater_than_or_equal: 1
   TEST-3:
     naming_violations:
-      minor:
-        greater_than_or_equal: 1
       severe:
-        greater_than_or_equal: 3
+        greater_than_or_equal: 1
   TEST-4:
     test_double_violations:
       severe:
@@ -57,6 +55,9 @@ An isolated test can run in any order, concurrently, and repeatedly with the sam
      not show a test mutating or reading it
    - `static let` whose referenced object is mutated across tests
    - Class-level `var` properties not reset in `setUp`/`init`
+     - Account for the framework's instance lifecycle: instance properties
+       recreated for each test are reset even without an explicit setup reset.
+       Recreating the suite does not reset static storage or external shared state
    - Singleton access (`.shared`, `.default`) without injection
 2. **Test interdependencies** — look for:
    - Tests that reference results or state from other test methods
@@ -105,6 +106,8 @@ A well-structured test follows Arrange-Act-Assert (or Given-When-Then): set up p
      assertion checks a type that's always valid, assertion compares
      the same value to itself, assertion checks a condition that cannot
      fail given the setup
+   - Configuring a test double and asserting that same double returns the
+     configured value without exercising the SUT
    - **Assertion-intent mismatch** — test name or description claims to
      verify a specific behavior but assertions check something unrelated
      or weaker. Read the assertion, not the name — if the assertion
@@ -136,6 +139,20 @@ A well-structured test follows Arrange-Act-Assert (or Given-When-Then): set up p
    - More than one `XCTestCase` subclass defined in a single file
    - More than one `@Suite`-annotated type or test-bearing `struct` in a single file
    - Each file must contain exactly one test suite testing one unit
+   - A single suite must not mix tests for different units
+   - Helpers, fixtures, mocks, stubs, fakes, spies, and other test doubles
+     must live in dedicated support folders, not alongside suites in a test file
+   - Use established project folder conventions; do not require a particular
+     folder name. Unavailable source paths do not establish compliant placement
+   - A file declares test-support logic when it defines helpers, fixtures,
+     mocks, stubs, fakes, spies, or other test doubles; importing or using them
+     is not a placement violation. The SUT and suite test/lifecycle methods
+     are not supporting declarations
+   - Count colocated support declarations once as a file-organization issue;
+     assess dedicated-folder placement separately only for support declared
+     outside test-suite files
+   - Mock-only self-checks are TEST-4 issues; a mock or fixture alone does not
+     establish that the suite tests different SUTs
 
 **Count:** Number of structure violations found.
 </detection>
@@ -159,6 +176,10 @@ A test name should describe the scenario and expected outcome without reading th
 3. **Inconsistent convention** — detect:
    - Mixed naming styles within the same test class (some snake_case, some camelCase, some with "should")
    - No consistent pattern across the test suite
+   - Compare descriptive structure as well as casing: ordinal, operation-only,
+     and generic names can lack a common scenario/outcome pattern even when
+     they all use the `test` prefix. Different scenarios and outcomes within
+     the same descriptive pattern are consistent
 
 **Count:** Number of naming violations found.
 </detection>
@@ -183,9 +204,7 @@ Test doubles should isolate the unit under test from its dependencies. Good test
      implementation, it's a better test than verifying against a mock
 2. **Brittle verification** — detect:
    - Verifying internal method calls instead of observable outcomes
-3. **Testing mock logic instead of SUT logic** — detect:
-   - Setting a value on a mock then asserting that same mock returns it
-     (tests the mock, not the SUT)
+3. **Mocked coordinator services** — detect:
    - Facades/coordinators where direct dependencies are mocked — prefer
      using real service implementations with their boundaries mocked
      (e.g., real `OrderService` with mocked network layer, not a
@@ -198,7 +217,7 @@ Test doubles should isolate the unit under test from its dependencies. Good test
      file system, real network) but substitutes the dependency with a
      test double
 
-**Count:** Number of test double quality violations found.
+**Count:** Number of distinct test-double use sites with one or more misuses.
 </detection>
 
 ---
@@ -265,10 +284,9 @@ Unit and integration tests must use Swift Testing (`import Testing`, `@Test`, `#
 | TEST-4 | Test doubles      | 0 violations                                 | COMPLIANT |
 | TEST-5 | Setup complexity  | 0 violations                                 | COMPLIANT |
 | TEST-6 | Testing framework | 0 violations                                 | COMPLIANT |
-| TEST-3 | Naming            | 1-2 naming violations, all else clean        | MINOR     |
 | TEST-1 | Isolation         | 1+ shared state or test dependencies         | SEVERE    |
 | TEST-2 | Structure         | 1+ logic, missing phases, or multi-behavior  | SEVERE    |
-| TEST-3 | Naming            | 3+ naming violations                         | SEVERE    |
+| TEST-3 | Naming            | 1+ naming violations                         | SEVERE    |
 | TEST-4 | Test doubles      | 1+ over-mock, brittle verify, or mock logic  | SEVERE    |
 | TEST-5 | Setup complexity  | 1+ repeated inline SUT construction          | SEVERE    |
 | TEST-6 | Testing framework | 1+ XCTest usage in non-UI test files         | SEVERE    |

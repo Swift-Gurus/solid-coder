@@ -1,17 +1,19 @@
 """Resolves typed left and right collection projections."""
 
-from harness.collection_metric_projection_resolving import (
+from harness.collection.collection_metric_projection_resolving import (
     CollectionMetricProjectionResolving,
 )
-from harness.collection_metric_reducer import CollectionMetricReducer
+from harness.collection.collection_metric_reducer import CollectionMetricReducer
+from harness.collection.selected_collection_metric_entry import (
+    SelectedCollectionMetricEntry,
+)
 from harness.component_metrics.pairwise_projection_evidence import (
     PairwiseProjectionEvidence,
 )
-from harness.flow_validation_error_creating import FlowValidationErrorCreating
-from harness.metric_scoring_band import MetricComparisonValue
-from harness.nested_value_resolving import NestedValueResolving
-from harness.selected_collection_metric_entry import SelectedCollectionMetricEntry
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.expression.nested_value_resolving import NestedValueResolving
+from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
+from harness.metric.metric_scoring_band import MetricComparisonValue
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 
 """
 solid-name: PairwiseMetricProjectionResolver

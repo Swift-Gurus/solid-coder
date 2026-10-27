@@ -1,6 +1,6 @@
 """Validates requested health-check context directory ownership."""
 
-from harness.path_building import PathBuilding
+from harness.path.path_building import PathBuilding
 
 from findings.hook_context import HookContext
 from findings.hook_context_ownership_validating import HookContextOwnershipValidating

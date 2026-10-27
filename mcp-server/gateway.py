@@ -93,20 +93,22 @@ search_codebase = _raw_codebase_searcher.search_raw
 prepare_review_input = _pt["prepare_review_input"]
 
 # Spec tools — mcp-server/specs/server.py
-from gateway_application import GatewayApplication
-from gateway_argument_parser import GatewayArgumentParser
-from gateway_argument_validator import GatewayArgumentValidator
-from gateway_arguments import GatewayArguments
-from gateway_tool_runner import GatewayToolRunner
-from search_gateway_arguments_normalizer import SearchGatewayArgumentsNormalizer
-from spec_ancestry_retriever import SpecAncestryRetriever
-from spec_context_loader import SpecContextLoader
-from spec_context_renderer import SpecContextRenderer
+from cli.arguments.gateway_argument_parser import GatewayArgumentParser
+from cli.arguments.gateway_argument_validator import GatewayArgumentValidator
+from cli.arguments.gateway_arguments import GatewayArguments
+from cli.arguments.search_gateway_arguments_normalizer import (
+    SearchGatewayArgumentsNormalizer,
+)
+from cli.gateway_application import GatewayApplication
+from cli.gateway_tool_runner import GatewayToolRunner
+from diagnostics.stderr_logger import StderrLogger
+from process.subprocess.subprocess_adapter import SubprocessAdapter
+from process.system_process_exit import SystemProcessExit
+from spec.context.spec_ancestry_retriever import SpecAncestryRetriever
+from spec.context.spec_context_loader import SpecContextLoader
+from spec.context.spec_context_renderer import SpecContextRenderer
 from specs.server import query_specs
-from stderr_logger import StderrLogger
-from stdout_writer import StdoutWriter
-from subprocess_adapter import SubprocessAdapter
-from system_process_exit import SystemProcessExit
+from stdio.outgoing.stdout_writer import StdoutWriter
 
 _spec_context = SpecContextLoader(
     retriever=SpecAncestryRetriever(

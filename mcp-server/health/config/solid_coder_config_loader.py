@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Protocol
 
-from harness.flow_validation_error import FlowValidationError
-from harness.pydantic_model_decoder import PydanticModelDecoder
-from harness.structured_model_decoding import StructuredModelDecoding
+from harness.flow.flow_validation_error import FlowValidationError
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
+from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from health.config.config_section_reading import ConfigSectionReading
 from health.config.config_values_reading import ConfigValuesReading
 from health.config.hc_config_core import (

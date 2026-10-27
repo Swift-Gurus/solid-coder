@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from harness.content_hashing import ContentHashing
+from harness.storage.content_hashing import ContentHashing
 from source.candidate_source_read_kind import CandidateSourceReadKind
 from source.candidate_source_resolving import CandidateSourceResolving
 from source.loaded_candidate_source import LoadedCandidateSource
