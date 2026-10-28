@@ -21,15 +21,25 @@ from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
 
+from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.working_tree_files import WorkingTreeFiles
+
+"""
+solid-name: TestCollectChangesWorkflow
+solid-category: unit-test
+solid-description: Verifies source-change collection before dependent workflow processing.
+"""
+
 
 class TestCollectChangesWorkflow(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.project_root = Path(temporary.name)
-        self.git = GitWorkingTreeFixture(self.project_root)
-        self.git.initialize()
-        self.git.write("Feature.swift", "struct Feature {}\n")
+        GitWorkingTreeFixture(self.project_root).initialize()
+        self.git = GitCommandRunner(self.project_root)
+        self.files = WorkingTreeFiles(self.project_root)
+        self.files.write("Feature.swift", "struct Feature {}\n")
         self.git.run("add", ".")
         self.git.run("commit", "-m", "initial")
         self.driver = OperationWorkflowIntegrationDriver(
@@ -40,7 +50,7 @@ class TestCollectChangesWorkflow(unittest.TestCase):
         )
 
     def test_collects_changes_before_returning_the_dependent_agent_step(self) -> None:
-        self.git.write(
+        self.files.write(
             "Feature.swift",
             "struct Feature {\n    let title: String\n}\n",
         )

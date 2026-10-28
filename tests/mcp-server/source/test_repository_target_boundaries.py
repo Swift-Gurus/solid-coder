@@ -14,6 +14,8 @@ from source.repository_target_resolver import RepositoryTargetResolver
 from source.source_analysis_operation_factory import SourceAnalysisOperationFactory
 from utils.prompt_builder import PlainTextFileReader
 
+from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+
 
 @pytest.fixture
 def repository(tmp_path):
@@ -88,7 +90,7 @@ def test_nested_git_root_is_used_instead_of_outer_repository(repository):
 
 
 def test_real_worktree_marker_is_supported(repository):
-    git = GitWorkingTreeFixture(repository)
+    git = GitCommandRunner(repository)
     git.run("commit", "--allow-empty", "-m", "initial")
     worktree = repository.parent / "worktree"
     git.run("worktree", "add", "--detach", str(worktree))

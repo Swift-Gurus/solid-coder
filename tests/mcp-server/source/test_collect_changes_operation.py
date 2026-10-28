@@ -15,6 +15,9 @@ from source.collect_changes_operation_factory import CollectChangesOperationFact
 from source.source_change_kind import SourceChangeKind
 from source.source_operation_error import SourceOperationError
 
+from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.working_tree_files import WorkingTreeFiles
+
 """
 solid-name: TestCollectChangesOperation
 solid-category: unit-test
@@ -28,30 +31,30 @@ class TestCollectChangesOperation(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.project_root = Path(temporary.name)
-        self.git = GitWorkingTreeFixture(self.project_root)
-        self.git.initialize()
-        self.git.write("Modified.swift", "one\ntwo\n")
-        self.git.write("Deleted.swift", "delete me\n")
-        self.git.write("Old.swift", "one\ntwo\nthree\nfour\n")
+        GitWorkingTreeFixture(self.project_root).initialize()
+        self.sut = CollectChangesOperationFactory().make()
+        self.git = GitCommandRunner(self.project_root)
+        self.files = WorkingTreeFiles(self.project_root)
+        self.files.write("Modified.swift", "one\ntwo\n")
+        self.files.write("Deleted.swift", "delete me\n")
+        self.files.write("Old.swift", "one\ntwo\nthree\nfour\n")
         self.git.run("add", ".")
         self.git.run("commit", "-m", "initial")
 
     def test_collects_all_working_tree_change_kinds_in_stable_path_order(self) -> None:
-        self.git.write("Modified.swift", "one\ntwo\nstaged\n")
+        self.files.write("Modified.swift", "one\ntwo\nstaged\n")
         self.git.run("add", "Modified.swift")
-        self.git.write("Modified.swift", "one\ntwo\nstaged\nunstaged\n")
-        self.git.remove("Deleted.swift")
+        self.files.write("Modified.swift", "one\ntwo\nstaged\nunstaged\n")
+        self.files.remove("Deleted.swift")
         self.git.run("mv", "Old.swift", "Renamed.swift")
-        self.git.write(
+        self.files.write(
             "Renamed.swift",
             "one\ntwo\nthree\nfour\nrenamed addition\n",
         )
-        self.git.write("Untracked.swift", "first\nsecond\n")
+        self.files.write("Untracked.swift", "first\nsecond\n")
 
-        result = (
-            CollectChangesOperationFactory()
-            .make()
-            .execute(CollectChangesInput(project_root=str(self.project_root)))
+        result = self.sut.execute(
+            CollectChangesInput(project_root=str(self.project_root))
         )
 
         self.assertEqual(
@@ -88,24 +91,20 @@ class TestCollectChangesOperation(unittest.TestCase):
         self.assertEqual(untracked.added_ranges[0].end, 2)
 
     def test_clean_repository_returns_an_empty_typed_collection(self) -> None:
-        result = (
-            CollectChangesOperationFactory()
-            .make()
-            .execute(CollectChangesInput(project_root=str(self.project_root)))
+        result = self.sut.execute(
+            CollectChangesInput(project_root=str(self.project_root))
         )
 
         self.assertEqual(result.files, [])
 
     def test_collection_does_not_mutate_the_working_tree(self) -> None:
-        self.git.write("Modified.swift", "one\ntwo\nchanged\n")
-        self.git.write("Untracked.swift", "new\n")
-        before = self.git.output("status", "--porcelain=v1", "-z")
+        self.files.write("Modified.swift", "one\ntwo\nchanged\n")
+        self.files.write("Untracked.swift", "new\n")
+        before = self.git.run("status", "--porcelain=v1", "-z").stdout
 
-        CollectChangesOperationFactory().make().execute(
-            CollectChangesInput(project_root=str(self.project_root))
-        )
+        self.sut.execute(CollectChangesInput(project_root=str(self.project_root)))
 
-        after = self.git.output("status", "--porcelain=v1", "-z")
+        after = self.git.run("status", "--porcelain=v1", "-z").stdout
         self.assertEqual(after, before)
 
     def test_git_failure_identifies_the_project_and_query_purpose(self) -> None:
@@ -114,9 +113,7 @@ class TestCollectChangesOperation(unittest.TestCase):
         non_repository = Path(non_repository_directory.name)
 
         with self.assertRaises(SourceOperationError) as raised:
-            CollectChangesOperationFactory().make().execute(
-                CollectChangesInput(project_root=str(non_repository))
-            )
+            self.sut.execute(CollectChangesInput(project_root=str(non_repository)))
 
         self.assertIn(str(non_repository), str(raised.exception))
         self.assertIn("collecting tracked additions", str(raised.exception))
