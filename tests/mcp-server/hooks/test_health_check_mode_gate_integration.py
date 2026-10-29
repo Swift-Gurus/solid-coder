@@ -21,7 +21,7 @@ pytestmark = pytest.mark.usefixtures("isolated_configuration_home")
 solid-name: TestHealthCheckModeGateIntegration
 solid-category: integration-test
 solid-spec: [SPEC-050]
-solid-description: Verifies the write gate routes prospective content through the checker selected by project TOML.
+solid-description: Verifies configured health-review selection at the write gate.
 """
 
 
@@ -44,7 +44,11 @@ class TestHealthCheckModeGateIntegration:
         working_directory = tmp_path / relative_directory
         working_directory.mkdir(parents=True, exist_ok=True)
         destination = working_directory / "ProspectiveView.swift"
-        content = "struct ProspectiveView {\n" + "    let value = 1\n" * 40 + "}\n"
+        content = (
+            "/**\n solid-name: ProspectiveView\n solid-category: model\n"
+            " solid-description: Represents prospective view data.\n */\n"
+            "struct ProspectiveView {\n" + "    let value = 1\n" * 40 + "}\n"
+        )
         gate = MagicMock()
 
         with (
@@ -55,6 +59,7 @@ class TestHealthCheckModeGateIntegration:
                 "configured_health_checker_factory.WorkflowHealthCheckerFactory"
             ) as workflow,
             patch("configured_health_checker_factory.GateLogger"),
+            patch("validate_swift_frontmatter.fix") as correction,
         ):
             selected = legacy if mode == "legacy" else workflow
             other = workflow if mode == "legacy" else legacy
@@ -72,6 +77,7 @@ class TestHealthCheckModeGateIntegration:
             )
 
         other.assert_not_called()
+        correction.assert_not_called()
         request = selected.return_value.make.call_args.args[0]
         assert request.content == content
         assert request.path == str(destination)
