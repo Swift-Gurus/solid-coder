@@ -2,7 +2,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from source.analysis.operations.discover_source_declaration_input import (
     DiscoverSourceDeclarationInput,
@@ -20,6 +19,10 @@ from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
 from source.source_search_context import SourceSearchContext
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceDeclarationContextOperation

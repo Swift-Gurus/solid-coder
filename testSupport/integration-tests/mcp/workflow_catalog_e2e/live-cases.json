@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "id": "workflow_catalog_e2e:combined_workflow_resolves_nested_packages_by_id",
+      "category": "live_protocol_debug",
+      "workflow": null,
+      "contract": "workflow_catalog_e2e.workflow_catalog_e2e_live_base:WorkflowCatalogE2ELiveBase",
+      "method": "test_combined_workflow_resolves_nested_packages_by_id",
+      "configuration": {}
+    }
+  ]
+}

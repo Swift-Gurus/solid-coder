@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "id": "legacy_health_comparison:legacy_health_satisfies_its_live_contract",
+      "category": "live_benchmark",
+      "workflow": null,
+      "contract": "legacy_health_comparison.legacy_health_comparison_e2e_live_base:LegacyHealthComparisonE2ELiveBase",
+      "method": "test_legacy_health_satisfies_its_live_contract",
+      "configuration": {},
+      "backends": [
+        "codex"
+      ]
+    },
+    {
+      "id": "legacy_health_comparison:fixture-1:legacy_health_satisfies_its_live_contract",
+      "category": "live_benchmark",
+      "workflow": null,
+      "contract": "legacy_health_comparison.legacy_health_comparison_e2e_live_base:LegacyHealthComparisonE2ELiveBase",
+      "method": "test_legacy_health_satisfies_its_live_contract",
+      "configuration": {
+        "ARTIFACT_SCENARIO": "legacy-srp-smoke",
+        "EXPECTED_RULE_IDS": [
+          "srp"
+        ],
+        "EXPECTED_PROMPT_MARKERS": [
+          "## SRP"
+        ],
+        "EXPECTED_UNIT_NAME": "ProductCatalog",
+        "EXPECTED_RULE": {
+          "workflow_id": "srp",
+          "metrics": [
+            {
+              "step_id": "verb_count",
+              "metric_id": "SRP-1",
+              "observation_id": "value",
+              "value": 6,
+              "severity": "SEVERE"
+            },
+            {
+              "step_id": "cohesion_groups",
+              "metric_id": "SRP-2",
+              "observation_id": "value",
+              "value": 2,
+              "severity": "SEVERE"
+            },
+            {
+              "step_id": "stakeholder_count",
+              "metric_id": "SRP-3",
+              "observation_id": "value",
+              "value": 2,
+              "severity": "SEVERE"
+            }
+          ],
+          "analysis_step_ids": [],
+          "final_severity": "SEVERE",
+          "is_exception": false,
+          "allow_auxiliary_steps": false,
+          "source_index": 0,
+          "rule_result_count": 1
+        }
+      },
+      "fixture": "testSupport/flow-engine/rules/srp/fixtures/fixture-1.swift",
+      "backends": [
+        "codex"
+      ]
+    }
+  ]
+}

@@ -95,6 +95,7 @@ class SourceTypeInspectionOperation(
                                 contract=resolved.contract,
                                 destination=resolved.destination,
                                 verified=False,
+                                attempt_diagnostics=resolved.attempt_diagnostics,
                                 limitations=[
                                     *resolved.limitations,
                                     "A referenced prospective sibling source was not opened in this semantic session; its on-disk declaration cannot verify the pending buffer.",

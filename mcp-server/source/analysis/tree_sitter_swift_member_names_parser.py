@@ -16,6 +16,15 @@ class TreeSitterSwiftMemberNamesParser(SourceSyntaxParsing[Node, list[Node]]):
         self._bindings = bindings
 
     def parse(self, source: Node) -> list[Node]:
+        if source.type == "parameter":
+            names = [
+                node
+                for node in source.children_by_field_name("name")
+                if node.type == "simple_identifier"
+                and not node.is_missing
+                and node.text
+            ]
+            return names[-1:]
         if source.type in {
             "init_declaration",
             "deinit_declaration",

@@ -7,7 +7,7 @@ import json
 import unittest
 from pathlib import Path
 
-from helpers import (
+from submission_fixtures import (
     SubmitFindingsTestBase,
     make_ocp_partial,
     make_ocp_partial_bad_files,

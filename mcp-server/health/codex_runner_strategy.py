@@ -4,13 +4,16 @@ solid-category: service
 solid-tags: [hook]
 """
 
+from collections.abc import Callable
+
+from defaults.constants import DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT
 from hc_checker import ClaudeRunning
 from runner_strategy_base import RunnerStrategyBase
 
 """
 solid-name: CodexRunnerStrategy
 solid-category: service
-solid-description: Creates health-check runners for local Codex execution.
+solid-description: Creates configured health-check execution sessions.
 solid-tags: [hook, llm]
 """
 
@@ -18,9 +21,17 @@ solid-tags: [hook, llm]
 class CodexRunnerStrategy(RunnerStrategyBase):
     """Runs health checks via a local Codex agent session."""
 
-    def __init__(self, model: str, timeout: int) -> None:
+    def __init__(
+        self,
+        model: str,
+        timeout: int,
+        runner_factory: Callable[..., ClaudeRunning],
+        tool_output_token_limit: int = DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT,
+    ) -> None:
         self._model = model
         self._timeout = timeout
+        self._runner_factory = runner_factory
+        self._tool_output_token_limit = tool_output_token_limit
 
     def make_runner(
         self,
@@ -30,11 +41,11 @@ class CodexRunnerStrategy(RunnerStrategyBase):
         file_path: str = "",
         cwd: str = "",
     ) -> ClaudeRunning:
-        from hc_codex_runner import make_codex_runner
-
-        return make_codex_runner(
+        return self._runner_factory(
             model=self._model,
             timeout=self._timeout,
             cwd=cwd,
             mcp_config=mcp_config,
+            allowed_tools=allowed_tools,
+            tool_output_token_limit=self._tool_output_token_limit,
         )

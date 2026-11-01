@@ -1,0 +1,80 @@
+{
+  "metrics": {
+    "UITEST-1": {
+      "value": 2,
+      "severity": "SEVERE"
+    },
+    "UITEST-2": {
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    "UITEST-3": {
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    "UITEST-4": {
+      "value": 9,
+      "severity": "SEVERE"
+    },
+    "UITEST-5": {
+      "value": 8,
+      "severity": "SEVERE"
+    }
+  },
+  "is_exception": false,
+  "severity": "SEVERE",
+  "live": {
+    "ui-testing": {
+      "rule": {
+        "workflow_id": "ui-testing",
+        "metrics": [
+          {
+            "step_id": "flow_violations",
+            "metric_id": "UITEST-1",
+            "observation_id": "value",
+            "value": 2,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "base_class_violations",
+            "metric_id": "UITEST-2",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "grouping_violations",
+            "metric_id": "UITEST-3",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "sync_violations",
+            "metric_id": "UITEST-4",
+            "observation_id": "value",
+            "value": 9,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "identifier_violations",
+            "metric_id": "UITEST-5",
+            "observation_id": "value",
+            "value": 8,
+            "severity": "SEVERE"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": []
+    }
+  }
+}

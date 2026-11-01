@@ -13,7 +13,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _config_section_stub import ConfigSectionStub
+from hooks._config_section_stub import ConfigSectionStub
 from solid_coder_config_loader import SolidCoderConfigLoader
 
 

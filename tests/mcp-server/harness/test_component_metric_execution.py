@@ -30,8 +30,8 @@ class TestComponentMetricExecution(unittest.TestCase):
         self.path = self.root / "workflow.yaml"
         self.path.write_text(
             (
-                (Path(__file__).resolve().parents[3] / "tests/mcp-server/harness")
-                / "fixtures/component_count/workflow.yaml"
+                Path(__file__).resolve().parents[3]
+                / "testSupport/mcp-server/harness/metric/fixtures/component-count/workflow.yaml"
             ).read_text(encoding="utf-8"),
             encoding="utf-8",
         )

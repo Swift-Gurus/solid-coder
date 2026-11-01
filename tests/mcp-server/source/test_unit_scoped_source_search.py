@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from hooks.pathlib_extractor import PathlibExtractor
 from source.analysis.tree_sitter_syntax_parser import TreeSitterSyntaxParser
@@ -34,6 +33,10 @@ from source.source_search_context import SourceSearchContext
 from source.source_search_input import SourceSearchInput
 from source.source_search_operation_factory import SourceSearchOperationFactory
 from source.text_analysis_source import TextAnalysisSource
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestUnitScopedSourceSearch

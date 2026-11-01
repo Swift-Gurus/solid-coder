@@ -13,10 +13,18 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
 
 
 class TestStructuredConcurrencyValidationFlow(RuleValidationFlowContract):
@@ -26,8 +34,8 @@ class TestStructuredConcurrencyValidationFlow(RuleValidationFlowContract):
         workflow_id="structured-concurrency",
         rule_path=_PROJECT_ROOT
         / "references/coding/apple/StructuredConcurrency/rule.md",
-        fixture_path=_PROJECT_ROOT
-        / "tests/coding/apple/structured-concurrency/fixtures/fixture-1.swift",
+        fixture_path=Path(__file__).resolve().parents[5]
+        / "testSupport/flow-engine/rules/structured-concurrency/fixtures/fixture-1.swift",
         analysis=[
             RuleAnalysisExpectation(
                 step_id="classify_concurrency_models",

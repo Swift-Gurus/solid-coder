@@ -5,6 +5,9 @@ from typing import Protocol, TypeVar
 
 from gate.gate_exclusion_checker import ExclusionPatternResolving
 from source.analysis.provenance.source_declaration_symbol import SourceDeclarationSymbol
+from source.analysis.provenance.source_repository_declaration_symbol import (
+    SourceRepositoryDeclarationSymbol,
+)
 from source.analysis.provenance.source_symbol_ownership import SourceSymbolOwnership
 from source.analysis.provenance.source_symbol_provenance import SourceSymbolProvenance
 
@@ -34,13 +37,17 @@ solid-description: Classifies declaration paths against canonical repository bou
 
 
 class SourceDeclarationOwnershipResolver(
-    SourceSymbolOwnershipResolving[SourceDeclarationSymbol]
+    SourceSymbolOwnershipResolving[
+        SourceDeclarationSymbol | SourceRepositoryDeclarationSymbol
+    ]
 ):
     def __init__(self, exclusions: ExclusionPatternResolving) -> None:
         self._exclusions = exclusions
 
     def resolve(
-        self, resolution: SourceDeclarationSymbol, project_root: Path
+        self,
+        resolution: SourceDeclarationSymbol | SourceRepositoryDeclarationSymbol,
+        project_root: Path,
     ) -> SourceSymbolProvenance:
         if not project_root.is_absolute():
             raise ValueError("Symbol ownership requires an absolute project root.")

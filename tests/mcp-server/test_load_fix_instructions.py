@@ -4,7 +4,7 @@ solid-category: unit-test
 
 import unittest
 
-from helpers import make_handler
+from submission_fixtures import make_handler
 
 
 class TestLoadFixInstructions(unittest.TestCase):

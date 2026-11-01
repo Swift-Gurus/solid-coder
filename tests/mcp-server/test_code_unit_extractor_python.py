@@ -6,7 +6,7 @@ solid-description: Validates code unit extraction for Python source.
 
 import unittest
 
-from _code_unit_extractor_base import CodeUnitExtractorTestBase
+from source.extractors.code_unit_extractor_test_base import CodeUnitExtractorTestBase
 
 
 class TestCodeUnitExtractorPython(CodeUnitExtractorTestBase, unittest.TestCase):

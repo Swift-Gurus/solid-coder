@@ -12,11 +12,23 @@ from scoring.yaml_loader import PyYamlLoader
 from source.analysis.provenance.bounded_rpc_process_factory import (
     BoundedRpcProcessFactory,
 )
+from source.analysis.provenance.native.module_context.sourcekit_compiler_options_parser import (
+    SourceKitCompilerOptionsParser,
+)
+from source.analysis.provenance.native.native_sourcekit_cursor_decoder import (
+    NativeSourceKitCursorDecoder,
+)
 from source.analysis.provenance.native.native_sourcekit_cursor_info import (
     NativeSourceKitCursorInfo,
 )
 from source.analysis.provenance.native.native_sourcekit_document import (
     NativeSourceKitDocument,
+)
+from source.analysis.provenance.native.native_sourcekit_symbol_kind_parser import (
+    NativeSourceKitSymbolKindParser,
+)
+from source.analysis.provenance.native.native_sourcekit_wire_kind import (
+    NativeSourceKitWireKind,
 )
 from source.analysis.provenance.native.sourcekit_compiler_options import (
     SourceKitCompilerOptions,
@@ -40,9 +52,16 @@ class NativeSourceKitDocumentFactory:
         options: RpcExchanging,
         processes: BoundedRpcProcessFactory,
         artifacts: Path,
+        compiler_options: SourceSyntaxParsing[
+            RepositorySourceSnapshot, SourceKitCompilerOptions
+        ]
+        | None = None,
     ) -> None:
         self._command = command
-        self._options = options
+        self._options = SourceKitCompilerOptionsParser(
+            options, PydanticModelDecoder(SourceKitCompilerOptions)
+        )
+        self._compiler_options = compiler_options
         self._processes = processes
         self._artifacts = artifacts
 
@@ -50,16 +69,10 @@ class NativeSourceKitDocumentFactory:
     def open(
         self, snapshot: RepositorySourceSnapshot, project_root: Path
     ) -> Iterator[SourceSyntaxParsing[int | str, NativeSourceKitCursorInfo]]:
-        settings = PydanticModelDecoder(SourceKitCompilerOptions).decode(
-            self._options.request(
-                "workspace/_sourceKitOptions",
-                {
-                    "textDocument": {"uri": snapshot.path.as_uri()},
-                    "prepareTarget": False,
-                    "allowFallbackSettings": True,
-                },
-            ),
-            "semantic compiler settings",
+        settings = (
+            self._compiler_options.parse(snapshot)
+            if self._compiler_options is not None
+            else self._options.parse(snapshot.path)
         )
         executable = (
             Path(self._command[0])
@@ -108,5 +121,9 @@ class NativeSourceKitDocumentFactory:
                 compiler_arguments=settings.compiler_arguments,
                 rpc=rpc,
                 yaml=PyYamlLoader(),
-                decoder=PydanticModelDecoder(NativeSourceKitCursorInfo),
+                decoder=NativeSourceKitCursorDecoder(
+                    symbols=PydanticModelDecoder(NativeSourceKitCursorInfo),
+                    categories=PydanticModelDecoder(NativeSourceKitWireKind),
+                    kinds=NativeSourceKitSymbolKindParser(),
+                ),
             )

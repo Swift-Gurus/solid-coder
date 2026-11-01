@@ -11,3 +11,4 @@ solid-description: Identifies authored inheritance references and extension targ
 class SourceRelationshipKind(str, Enum):
     INHERITED_TYPE = "inherited_type"
     EXTENSION_TARGET = "extension_target"
+    TYPE_REFERENCE = "type_reference"

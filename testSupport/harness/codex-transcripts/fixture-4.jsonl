@@ -1,0 +1,5 @@
+{"timestamp":"2026-08-23T01:00:00Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"You are a SOLID code quality gate"}]}}
+{"timestamp":"2026-08-23T01:00:03Z","type":"response_item","payload":{"type":"custom_tool_call","call_id":"pending","name":"exec","input":"await tools.mcp__pipeline__submit_batch_findings({submissions:{testing:{files:[{file_path:\"/workspace/ReviewTarget.swift\"}]}}});"}}
+{"timestamp":"2026-08-23T01:00:04Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"different-call","output":"{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"violations\\\":[]}\"}]}"}}
+{"timestamp":"2026-08-23T01:00:03Z","type":"response_item","payload":{"type":"custom_tool_call","call_id":"discovery","name":"exec","input":"text(\"tools.mcp__pipeline__submit_batch_findings({})\");"}}
+{"timestamp":"2026-08-23T01:00:04Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"discovery","output":"{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"violations\\\":[]}\"}]}"}}

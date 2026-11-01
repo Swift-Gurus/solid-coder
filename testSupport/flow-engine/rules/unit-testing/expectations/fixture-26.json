@@ -1,0 +1,63 @@
+{
+  "live": {
+    "unit-testing-test-6": {
+      "rule": null,
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/rule/metrics",
+          "op": "records",
+          "expected": [
+            {
+              "metric_id": "TEST-6",
+              "observation_id": "framework",
+              "value": 0,
+              "severity": "COMPLIANT"
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/frameworks",
+          "op": "records",
+          "expected": [
+            {
+              "framework": "SWIFT_TESTING",
+              "uses_xcui_application": false
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/frameworks/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/frameworks/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/frameworks/*/evidence",
+          "op": "grounded",
+          "expected": [
+            "Testing",
+            "expect"
+          ],
+          "other": "/steps/classify_test_framework/0/outputs/additional_info/evidence"
+        },
+        {
+          "path": "/steps/classify_test_framework/0/outputs/frameworks",
+          "op": "metric_info",
+          "expected": "framework",
+          "other": "/steps/classify_test_framework/0/outputs/additional_info"
+        }
+      ]
+    }
+  }
+}

@@ -8,7 +8,7 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_REPOSITORY_ROOT / "mcp-server" / "health" / "config"))
 sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "mcp-server" / "hooks"))
 
-from _config_section_stub import ConfigSectionStub
+from hooks._config_section_stub import ConfigSectionStub
 from solid_coder_config_loader import SolidCoderConfigLoader
 
 """

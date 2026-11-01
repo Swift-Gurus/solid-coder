@@ -12,9 +12,10 @@ from unittest.mock import patch
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_REPOSITORY_ROOT / "mcp-server"))
-sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "harness" / "flow_engine"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "testSupport/harness/flow_engine")
+)
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.operations.operation_result import OperationResult
 from harness.project_context import ProjectDirectory
 from harness.support.operation_workflow_integration_driver import (
@@ -24,6 +25,10 @@ from source.analysis.tree_sitter_syntax_parser import TreeSitterSyntaxParser
 from source.source_analysis import SourceAnalysis
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
+)
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
 )
 
 """

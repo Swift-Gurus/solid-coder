@@ -4,7 +4,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from health.config.hc_config_core import find_repository_root
 from search.codebase_searcher_factory import CodebaseSearcherFactory
@@ -15,6 +14,9 @@ from source.source_analysis_operation_factory import SourceAnalysisOperationFact
 from utils.prompt_builder import PlainTextFileReader
 
 from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 
 @pytest.fixture

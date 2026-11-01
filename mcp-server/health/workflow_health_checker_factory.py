@@ -3,16 +3,10 @@
 from pathlib import Path
 
 from code_health_check_request import CodeHealthCheckRequest
-from codex_flow_continuation_instruction_builder import (
-    FLAT_SUBMISSION_SCAFFOLD,
-    NESTED_SUBMISSION_SCAFFOLD,
-    CodexFlowContinuationInstructionBuilder,
-)
 from flow_review_result_reader import FlowReviewResultReader
 from gate.gate_logger import GateLogger
 from gate_flow_prompt_builder import GateFlowPromptBuilder
 from gate_review_input_builder import GateReviewInputBuilder
-from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.path.path_builder import PathBuilder
 from harness.project_context import ProjectDirectory
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
@@ -91,18 +85,7 @@ class WorkflowHealthCheckerFactory(HealthCheckerCreating):
                 *ReviewOperationRegistrationsFactory().make(project_directory),
             ],
         ).build()
-        continuation_instruction_builder = (
-            CodexFlowContinuationInstructionBuilder(
-                scaffold=(
-                    FLAT_SUBMISSION_SCAFFOLD
-                    if config.feature_flags.flow_submission_format
-                    is FlowSubmissionFormat.FLAT_ARRAY
-                    else NESTED_SUBMISSION_SCAFFOLD
-                ),
-            )
-            if config.llm.backend.lower() == "codex"
-            else NativeFlowContinuationInstructionBuilder()
-        )
+        continuation_instruction_builder = NativeFlowContinuationInstructionBuilder()
         return WorkflowHealthChecker(
             flow=flow,
             renderer=FlowResultRendererCreator().create(),

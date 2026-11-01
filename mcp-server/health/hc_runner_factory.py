@@ -40,6 +40,8 @@ def _make_local_strategy(llm) -> RunnerStrategyBase:
 
 
 def _make_codex_strategy(llm) -> RunnerStrategyBase:
+    from codex_runner_factory import CodexRunnerFactory
+
     raw_model = llm.model
     if raw_model.startswith("claude-"):
         raise ValueError(
@@ -50,11 +52,16 @@ def _make_codex_strategy(llm) -> RunnerStrategyBase:
     return CodexRunnerStrategy(
         model=_resolved_model(raw_model),
         timeout=llm.timeout,
+        runner_factory=CodexRunnerFactory().make,
+        tool_output_token_limit=llm.tool_output_token_limit,
     )
 
 
 def _make_claude_strategy(llm) -> RunnerStrategyBase:
-    return ClaudeRunnerStrategy(model=_resolved_model(llm.model))
+    return ClaudeRunnerStrategy(
+        model=_resolved_model(llm.model),
+        tool_output_token_limit=llm.tool_output_token_limit,
+    )
 
 
 _STRATEGY_FACTORIES = {

@@ -1,0 +1,88 @@
+{
+  "decision": "deny",
+  "unit_names": [
+    "CatalogOperations",
+    "CatalogService",
+    "CatalogReader"
+  ],
+  "checks": [
+    {
+      "path": "metrics/lsp:1:LSP-3:fatal_calls/value",
+      "op": "equals",
+      "expected": 1
+    },
+    {
+      "path": "metrics/lsp:1:LSP-3:fatal_calls/severity",
+      "op": "equals",
+      "expected": "SEVERE"
+    },
+    {
+      "path": "denial",
+      "op": "contains",
+      "expected": [
+        "LSP-3"
+      ]
+    },
+    {
+      "path": "rules/lsp/1/unavailable_metrics/*/metric_id",
+      "op": "excludes",
+      "expected": [
+        "LSP-1"
+      ]
+    },
+    {
+      "path": "metrics/lsp:1:LSP-1:value/observation_id",
+      "op": "equals",
+      "expected": "value"
+    },
+    {
+      "path": "rules/dry/1/metrics",
+      "op": "equals",
+      "expected": {
+        "repository_reuse_miss_count": {
+          "metric_id": "DRY-1"
+        },
+        "repository_duplicate_location_count": {
+          "metric_id": "DRY-2"
+        },
+        "within_unit_duplicate_location_count": {
+          "metric_id": "DRY-2"
+        }
+      },
+      "fields": [
+        "observation_id",
+        "metric_id"
+      ],
+      "key": "observation_id"
+    },
+    {
+      "path": "inspections/store",
+      "op": "count",
+      "expected": 1
+    },
+    {
+      "path": "inspections/store/0/verified",
+      "op": "equals",
+      "expected": true
+    },
+    {
+      "path": "inspection_bindings/store/0",
+      "op": "unique"
+    },
+    {
+      "path": "metrics/code-smells:0:CS-2:value/value",
+      "op": "equals",
+      "expected": 2
+    },
+    {
+      "path": "metrics/code-smells:0:CS-2:value/severity",
+      "op": "equals",
+      "expected": "SEVERE"
+    },
+    {
+      "path": "inspections/store/0/contract/ownership",
+      "op": "equals",
+      "expected": "developer"
+    }
+  ]
+}

@@ -26,14 +26,17 @@ for _directory in (
 
 import code_health_check
 from code_health_check_request import CodeHealthCheckRequest
-from code_health_check_service import CodeHealthCheckService
-from git_working_tree_fixture import GitWorkingTreeFixture
+from code_health_check_service_factory import CodeHealthCheckServiceFactory
 from hc_checker import LLMHealthChecker
 from health.config.hc_config_core import find_repository_root
 from health_check_outcome import HealthCheckOutcome
 from health_prompt_builder import HealthPromptBuilder
 from principles_loader import PrinciplesLoader
 from source.repository_target_resolver import RepositoryTargetResolver
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestPrincipleScopedHealthCheck
@@ -135,7 +138,7 @@ class TestPrincipleScopedHealthCheck(unittest.TestCase):
         checker.check.return_value = HealthCheckOutcome()
         checker_factory = MagicMock()
         checker_factory.make.return_value = checker
-        service = CodeHealthCheckService(
+        service = CodeHealthCheckServiceFactory().make(
             checker_factory=checker_factory,
             targets=RepositoryTargetResolver(find_repository_root),
             current_directory=lambda: root,

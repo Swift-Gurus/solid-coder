@@ -157,7 +157,7 @@ def test_health_session_allowed_tools_remain_registered() -> None:
     for relative in [
         "mcp-server/health/hc_checker_factory.py",
         "mcp-server/health/workflow_health_checker_factory.py",
-        "tests/harness/apply_flow_invoker.py",
+        "testSupport/harness/principle/apply_flow_invoker.py",
     ]:
         module = ast.parse((ROOT / relative).read_text())
         assignment = next(

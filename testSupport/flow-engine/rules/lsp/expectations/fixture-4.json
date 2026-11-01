@@ -1,0 +1,114 @@
+{
+  "live": {
+    "lsp": {
+      "rule": {
+        "workflow_id": "lsp",
+        "source_index": 2,
+        "rule_result_count": 3,
+        "final_severity": "SEVERE",
+        "allow_auxiliary_steps": true,
+        "metrics": [
+          {
+            "step_id": "type_checks",
+            "metric_id": "LSP-1",
+            "observation_id": "confirmed_partial",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "contract_violations",
+            "metric_id": "LSP-2",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "fatal_error_methods",
+            "metric_id": "LSP-3",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "empty_methods",
+            "metric_id": "LSP-4",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          }
+        ]
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": [
+        {
+          "path": "/rule/unavailable_metrics/*/metric_id",
+          "op": "equals",
+          "expected": [
+            "LSP-1"
+          ]
+        },
+        {
+          "path": "/steps/prepare_type_inspections/0/outputs/inspections/*/verified",
+          "op": "equals",
+          "expected": [
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "path": "/steps/classify_type_inspections/*/outputs/classification",
+          "op": "equals",
+          "expected": [
+            "ABSTRACTION_BYPASS",
+            "REQUIRED_EXTERNAL_NARROWING",
+            "NON_BEHAVIORAL_INSPECTION"
+          ]
+        },
+        {
+          "path": "/steps/prepare_type_inspections/0",
+          "op": "before",
+          "other": "/steps/classify_type_inspections/*"
+        },
+        {
+          "path": "/steps/classify_type_inspections/*/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_type_inspections/*/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/prepare_type_inspections",
+          "op": "count",
+          "expected": 1
+        },
+        {
+          "path": "/steps/classify_type_inspections/*/iteration_index",
+          "op": "excludes",
+          "expected": [
+            null
+          ]
+        },
+        {
+          "path": "/steps/classify_type_inspections/0/item/inspection/identity",
+          "op": "same_as",
+          "other": "/steps/prepare_type_inspections/0/outputs/inspections/0/inspection/identity"
+        },
+        {
+          "path": "/steps/classify_type_inspections/1/item/inspection/identity",
+          "op": "same_as",
+          "other": "/steps/prepare_type_inspections/0/outputs/inspections/1/inspection/identity"
+        },
+        {
+          "path": "/steps/classify_type_inspections/2/item/inspection/identity",
+          "op": "same_as",
+          "other": "/steps/prepare_type_inspections/0/outputs/inspections/2/inspection/identity"
+        }
+      ]
+    }
+  }
+}

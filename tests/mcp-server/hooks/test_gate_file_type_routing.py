@@ -11,7 +11,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _gate_fixtures import HC, PYTHON_CONTENT, call_main, event
+from hooks._gate_fixtures import HC, PYTHON_CONTENT, call_main, event
 
 
 class TestGateFileTypeRouting(unittest.TestCase):

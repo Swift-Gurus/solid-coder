@@ -5,13 +5,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from source.exact_source_tokens_resolver_factory import ExactSourceTokensResolverFactory
 from source.source_search_input import SourceSearchInput
 from source.source_search_operation_factory import SourceSearchOperationFactory
 from source.source_search_query import SourceSearchQuery
 from source.source_tokens_resolving import SourceTokensResolving
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceSearchPreparation

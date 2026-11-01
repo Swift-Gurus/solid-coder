@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from typing import ClassVar
 
-from helpers import (
+from submission_fixtures import (
     SubmitFindingsTestBase,
     make_file,
     make_partial_output,

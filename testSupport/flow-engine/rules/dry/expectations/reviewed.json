@@ -1,0 +1,73 @@
+{
+  "live": {
+    "dry": {
+      "rule": {
+        "workflow_id": "dry",
+        "metrics": [
+          {
+            "step_id": "reuse_misses",
+            "metric_id": "DRY-1",
+            "observation_id": "repository_reuse_miss_count",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "repository_duplicate_sites",
+            "metric_id": "DRY-2",
+            "observation_id": "repository_duplicate_location_count",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "within_unit_duplicate_sites",
+            "metric_id": "DRY-2",
+            "observation_id": "within_unit_duplicate_location_count",
+            "value": 0,
+            "severity": "COMPLIANT"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": [
+        {
+          "path": "/steps/classify_candidate",
+          "op": "count",
+          "expected": 1
+        },
+        {
+          "path": "/steps/classify_candidate/0/item/source/unit",
+          "op": "equals",
+          "expected": "RemoteContentLoading"
+        },
+        {
+          "path": "/steps/classify_candidate/0/outputs/assessment/candidate_id",
+          "op": "same_as",
+          "other": "/steps/classify_candidate/0/item/candidate_id"
+        },
+        {
+          "path": "/steps/classify_candidate/0/outputs/assessment/location",
+          "op": "same_as",
+          "other": "/steps/classify_candidate/0/item/source/path"
+        },
+        {
+          "path": "/steps/classify_candidate/0/outputs/assessment/reuse/classification",
+          "op": "equals",
+          "expected": "EXACT"
+        },
+        {
+          "path": "/steps/classify_candidate/0/outputs/assessment/duplication/classification",
+          "op": "equals",
+          "expected": "NOT_DUPLICATE"
+        }
+      ]
+    }
+  }
+}

@@ -37,12 +37,8 @@ class TestISPApplicabilityFlow(unittest.TestCase):
         self.plugin_root = self.temporary_root / "plugin"
         self.workflow_path = self._prepare_isolated_catalog()
         self.fixture_path = (
-            _PROJECT_ROOT
-            / "tests"
-            / "principles"
-            / "ISP"
-            / "fixtures"
-            / "fixture-3.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/isp/fixtures/fixture-3.swift"
         )
         self.sut = FlowRunOrchestratorFactory(
             base_dir_resolver=RunsBaseDirResolver(project_dir_fn=lambda: self.run_root),

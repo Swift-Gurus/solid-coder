@@ -1,0 +1,105 @@
+{
+  "findings": [],
+  "live": {
+    "dry": {
+      "rule": {
+        "workflow_id": "dry",
+        "metrics": [
+          {
+            "step_id": "reuse_misses",
+            "metric_id": "DRY-1",
+            "observation_id": "repository_reuse_miss_count",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "repository_duplicate_sites",
+            "metric_id": "DRY-2",
+            "observation_id": "repository_duplicate_location_count",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "within_unit_duplicate_sites",
+            "metric_id": "DRY-2",
+            "observation_id": "within_unit_duplicate_location_count",
+            "value": 2,
+            "severity": "SEVERE"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": [
+        {
+          "path": "/steps/generate_terms/0/outputs/generated_terms",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/search_repository/0/outputs/candidates",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/select_candidates/0/outputs/dispositions",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/validate_selection/0/outputs/selected_candidates",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/validate_selection/0/outputs/dispositions",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/classify_candidate",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/analyze_target_patterns/0/outputs/within_unit_duplicates",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/analyze_target_patterns/0/outputs/missing_abstractions",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/search_repository/0/session_id",
+          "op": "equals",
+          "expected": "engine"
+        },
+        {
+          "path": "/steps/validate_selection/0/session_id",
+          "op": "equals",
+          "expected": "engine"
+        },
+        {
+          "path": "/steps/reuse_misses/0/session_id",
+          "op": "equals",
+          "expected": "engine"
+        },
+        {
+          "path": "/steps/repository_duplicate_sites/0/session_id",
+          "op": "equals",
+          "expected": "engine"
+        },
+        {
+          "path": "/steps/within_unit_duplicate_sites/0/session_id",
+          "op": "equals",
+          "expected": "engine"
+        }
+      ]
+    }
+  }
+}

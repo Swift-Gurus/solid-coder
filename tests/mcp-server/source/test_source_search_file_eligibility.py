@@ -5,7 +5,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import call, patch
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.storage.sha256_content_hasher import Sha256ContentHasher
 from source.repository_source_snapshot import RepositorySourceSnapshot
@@ -14,6 +13,10 @@ from source.source_search_context import SourceSearchContext
 from source.source_search_input import SourceSearchInput
 from source.source_search_operation_factory import SourceSearchOperationFactory
 from source.source_search_query import SourceSearchQuery
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceSearchFileEligibility

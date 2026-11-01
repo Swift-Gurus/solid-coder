@@ -1,10 +1,17 @@
 """Validates live DRY scenario wiring without launching models."""
 
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-import test_dry_validation_live as live_cases
 from review.prepare_review_input import PrepareReviewInput
+
+from testSupport.harness.live_review.assertions.expectation_loader import (
+    LiveReviewExpectationLoader,
+)
+from testSupport.harness.live_selection.catalog import LiveCaseCatalog
+from testSupport.harness.principle.harness_factory import HookUtilsTomlLoader
+from testSupport.harness.profiles.model_profile_loader import ModelProfileLoader
 
 """
 solid-name: TestDRYLiveScenarios
@@ -16,8 +23,24 @@ solid-description: Verifies that live DRY cases use the shared review workflow, 
 
 class TestDRYLiveScenarios(unittest.TestCase):
     def setUp(self) -> None:
-        self.case = live_cases.TestCodexDRYValidationLive(
-            "test_workflow_satisfies_its_live_contract"
+        root = Path(__file__).resolve().parents[5]
+        catalog = LiveCaseCatalog(root, ModelProfileLoader(root, HookUtilsTomlLoader()))
+        cases = catalog.cases("live_rule_debug", "codex", "dry")
+        if "protocol_scenario" in self._testMethodName:
+            definition = next(
+                case for case in cases if case.fixture.name == "reviewed.swift"
+            )
+        elif "identical_wrappers" in self._testMethodName:
+            definition = next(
+                case for case in cases if case.fixture.stem == "fixture-2"
+            )
+        else:
+            definition = next(
+                case for case in cases if case.fixture.stem == "fixture-1"
+            )
+        self.definition = definition
+        self.case = definition.create_case(
+            ModelProfileLoader(root, HookUtilsTomlLoader()).load("codex")
         )
         self.case.setUp()
         self.addCleanup(self.case.doCleanups)
@@ -25,14 +48,13 @@ class TestDRYLiveScenarios(unittest.TestCase):
     def test_default_scenario_uses_shared_review_preparation(self) -> None:
         scenario = self.case.scenario
 
-        self.assertEqual(scenario.workflow_id, "solid-review")
+        self.assertEqual(scenario.workflow_id, "solid-file-review")
         self.assertIsInstance(scenario.parameters, PrepareReviewInput)
         self.assertEqual(
-            scenario.parameters.target.path, self.case._source_project.review_target
+            scenario.parameters.target.path,
+            self.case.execution_project_root / "Sources/ReviewTarget.swift",
         )
-        self.assertEqual(
-            self.case.execution_project_root, self.case._source_project.root
-        )
+        self.assertEqual(self.case.execution_project_root.is_dir(), True)
         self.assertEqual(
             list(self.case.execution_project_root.rglob("*.swift")),
             [scenario.parameters.target.path],
@@ -45,46 +67,52 @@ class TestDRYLiveScenarios(unittest.TestCase):
             patch.object(self.case, "_run_scenario") as run,
             patch.object(self.case, "assert_workflow") as validate,
         ):
-            self.case.test_identical_wrappers_are_duplicate_sites()
+            self.case.runTest()
 
         scenario = run.call_args.args[0]
-        self.assertEqual(scenario.workflow_id, "solid-review")
+        self.assertEqual(scenario.workflow_id, "solid-file-review")
         self.assertIsInstance(scenario.parameters, PrepareReviewInput)
         self.assertEqual(
-            scenario.parameters.target.path, self.case._source_project.review_target
+            scenario.parameters.target.path,
+            self.case.execution_project_root / "Sources/ReviewTarget.swift",
         )
-        self.assertEqual(scenario.artifact_scope.scenario, "dry-extracted-helper")
-        source = self.case.FIXTURE.read_text(encoding="utf-8")
-        self.assertEqual(self.case.FIXTURE.name, "fixture-2.swift")
+        self.assertEqual(scenario.artifact_scope.scenario, "dry-fixture-2")
+        source = self.definition.fixture.read_text(encoding="utf-8")
+        self.assertEqual(self.definition.fixture.name, "fixture-2.swift")
         self.assertEqual(
-            self.case._source_project.review_target.read_text(encoding="utf-8"), source
+            self.case.scenario.parameters.target.path.read_text(encoding="utf-8"),
+            source,
         )
         self.assertIn(source, scenario.model_context)
-        self.assertEqual(self.case.EXPECTED_VALUES, [0, 0, 2])
-        self.assertEqual(
-            self.case.EXPECTED_METRIC_SEVERITIES, ["COMPLIANT", "COMPLIANT", "SEVERE"]
+        expectation = (
+            LiveReviewExpectationLoader()
+            .load(self.definition.configuration["EXPECTATION_PATHS"][0], "dry")
+            .rule
         )
-        self.assertEqual(self.case.EXPECTED_FINAL_SEVERITY, "SEVERE")
+        self.assertEqual([metric.value for metric in expectation.metrics], [0, 0, 2])
+        self.assertEqual(
+            [metric.severity for metric in expectation.metrics],
+            ["COMPLIANT", "COMPLIANT", "SEVERE"],
+        )
+        self.assertEqual(expectation.final_severity, "SEVERE")
         validate.assert_called_once_with(run.return_value)
 
     def test_protocol_scenario_uses_the_same_root_and_review_contract(self) -> None:
         with (
             patch.object(self.case, "_run_scenario") as run,
-            patch.object(self.case, "assert_rule_workflow"),
-            patch.object(self.case, "_assert_candidate_classification"),
+            patch.object(self.case, "assert_workflow"),
         ):
-            self.case.test_existing_protocol_with_different_names_is_an_exact_reuse_miss()
+            self.case.runTest()
 
         scenario = run.call_args.args[0]
-        self.assertEqual(scenario.workflow_id, "solid-review")
+        self.assertEqual(scenario.workflow_id, "solid-file-review")
         self.assertIsInstance(scenario.parameters, PrepareReviewInput)
         self.assertEqual(
-            scenario.parameters.target.path, self.case._source_project.review_target
+            scenario.parameters.target.path,
+            self.case.execution_project_root / "Sources/ReviewTarget.swift",
         )
-        self.assertEqual(
-            self.case.execution_project_root, self.case._source_project.root
-        )
+        self.assertEqual(self.case.execution_project_root.is_dir(), True)
         self.assertEqual(
             {path.name for path in self.case.execution_project_root.rglob("*.swift")},
-            {"ReviewTarget.swift", "RemoteContentLoading.swift"},
+            {"ReviewTarget.swift", "existing.swift"},
         )

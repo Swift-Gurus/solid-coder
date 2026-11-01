@@ -1,6 +1,6 @@
 """Verifies server scoring policy for submitted metric exceptions."""
 
-from helpers import (
+from submission_fixtures import (
     SubmitFindingsTestBase,
     make_schema_srp_partial,
     make_schema_srp_severe_metrics,

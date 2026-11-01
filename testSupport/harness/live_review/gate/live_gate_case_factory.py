@@ -1,0 +1,101 @@
+"""Assembles the shared live gate collaborators."""
+
+from pathlib import Path
+from unittest import TestCase
+
+from testSupport.harness.codex_protocol.reader import CodexProtocolReader
+from testSupport.harness.live_review.assertions.assertions import LiveReviewAssertions
+from testSupport.harness.live_review.gate.live_gate_context import LiveGateContext
+from testSupport.harness.live_review.gate.live_gate_coordinator import (
+    LiveGateCoordinator,
+)
+from testSupport.harness.live_review.gate.live_gate_event_verification import (
+    LiveGateEventVerification,
+)
+from testSupport.harness.live_review.gate.live_gate_execution import LiveGateExecution
+from testSupport.harness.live_review.gate.live_gate_outcome_verification import (
+    LiveGateOutcomeVerification,
+)
+from testSupport.harness.live_review.gate.live_gate_preparation import (
+    LiveGatePreparation,
+)
+from testSupport.harness.live_review.gate.live_gate_protocol_verification import (
+    LiveGateProtocolVerification,
+)
+from testSupport.harness.live_review.gate.live_gate_result_verification import (
+    LiveGateResultVerification,
+)
+from testSupport.harness.live_review.gate.live_gate_scenario_provider import (
+    LiveGateScenarioProvider,
+)
+from testSupport.harness.live_review.gate.live_workflow_execution import (
+    LiveWorkflowExecution,
+)
+from testSupport.harness.live_review.gate.live_workflow_preparation import (
+    LiveWorkflowPreparation,
+)
+from testSupport.harness.live_review.gate.live_workflow_protocol_verification import (
+    LiveWorkflowProtocolVerification,
+)
+from testSupport.harness.live_review.gate.live_workflow_result_verification import (
+    LiveWorkflowResultVerification,
+)
+from testSupport.harness.live_review.gate.solid_gate_on_write_e2e_live_base import (
+    SolidGateOnWriteE2ELiveBase,
+)
+
+"""
+solid-name: LiveGateCaseFactory
+solid-category: unit-test
+solid-spec: [SPEC-039]
+solid-description: Assembles live gate cases from selected invocation arguments.
+"""
+
+
+class LiveGateCaseFactory:
+    def __init__(self, plugin_root: Path) -> None:
+        self._plugin_root = plugin_root
+
+    def create(self, definition, profile):
+        context = LiveGateContext(
+            PROJECT_ROOT=self._plugin_root,
+            MODEL_PROFILE=profile.llm["backend"],
+            FIXTURE=definition.fixture,
+            **definition.configuration,
+        )
+        routing = LiveGateProtocolVerification(context)
+        outcome = LiveGateOutcomeVerification(
+            context,
+            LiveGateEventVerification(context),
+            LiveGateResultVerification(context),
+            routing,
+        )
+        preparation = (
+            LiveWorkflowPreparation(context)
+            if context.WORKFLOWS
+            else LiveGatePreparation(context)
+        )
+        execution = (
+            LiveWorkflowExecution(context)
+            if context.WORKFLOWS
+            else LiveGateExecution(context, outcome)
+        )
+        lifecycle = LiveGateCoordinator(
+            preparation,
+            execution,
+            LiveWorkflowResultVerification(
+                context,
+                routing,
+                LiveReviewAssertions(TestCase()),
+                LiveWorkflowProtocolVerification(
+                    context, CodexProtocolReader().read
+                ).verify,
+            ),
+            LiveGateScenarioProvider(context),
+        )
+        case = SolidGateOnWriteE2ELiveBase(lifecycle)
+        context.assertions = case
+        case.PROJECT_ROOT = self._plugin_root
+        case.MODEL_PROFILE = profile.llm["backend"]
+        case.configure_backend(profile.llm["backend"])
+        return case

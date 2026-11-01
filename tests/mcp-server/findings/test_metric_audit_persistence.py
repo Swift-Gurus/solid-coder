@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from helpers import SubmitFindingsTestBase, make_schema_srp_partial
+from submission_fixtures import SubmitFindingsTestBase, make_schema_srp_partial
 
 """
 solid-name: MetricAuditPersistenceTests

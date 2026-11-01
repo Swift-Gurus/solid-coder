@@ -14,10 +14,19 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
 from harness.rule.rule_scope import RuleScope
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
+
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
 
 
 class TestUITestingValidationFlow(RuleValidationFlowContract):
@@ -34,13 +43,8 @@ class TestUITestingValidationFlow(RuleValidationFlowContract):
             / "rule.md"
         ),
         fixture_path=(
-            _PROJECT_ROOT
-            / "tests"
-            / "validators"
-            / "apple"
-            / "ui-testing"
-            / "fixtures"
-            / "fixture-1.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/ui-testing/fixtures/fixture-1.swift"
         ),
         analysis=[
             RuleAnalysisExpectation(

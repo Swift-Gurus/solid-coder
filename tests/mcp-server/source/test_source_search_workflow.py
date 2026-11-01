@@ -11,9 +11,10 @@ from unittest.mock import Mock
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_REPOSITORY_ROOT / "mcp-server"))
-sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "harness" / "flow_engine"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "testSupport/harness/flow_engine")
+)
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.operation.operation_registration import OperationRegistration
 from harness.project_context import ProjectDirectory
 from harness.support.operation_workflow_integration_driver import (
@@ -27,6 +28,10 @@ from source.read_source_candidates_output import ReadSourceCandidatesOutput
 from source.source_search_input import SourceSearchInput
 from source.source_search_operation_factory import SourceSearchOperationFactory
 from source.source_search_output import SourceSearchOutput
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceSearchWorkflow

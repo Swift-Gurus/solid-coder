@@ -4,7 +4,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from health.config.hc_config_core import find_repository_root
 from search.codebase_searcher_factory import CodebaseSearcherFactory
@@ -18,6 +17,10 @@ from source.filtered_repository_source_files_discoverer import (
 from source.os_directory_tree_walker import OsDirectoryTreeWalker
 from source.repository_target_resolver import RepositoryTargetResolver
 from utils.path_file_system_reader import PathFileSystemReader
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestFileSearcher

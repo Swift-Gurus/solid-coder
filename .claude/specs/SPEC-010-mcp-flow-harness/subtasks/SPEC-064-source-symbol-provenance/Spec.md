@@ -10,6 +10,8 @@ blocking: []
 
 # Language-Selected Source Symbol Provenance
 
+> Follow-up on 2026-10-30: the semantic-first baseline below remains historical. [SPEC-075](bugs/SPEC-075-semantic-workspace-context/Spec.md) implements repository fallback, with 85 focused runtime checks and 20.61 ms median paired overhead on the original fixture. Its [execution plan](bugs/SPEC-075-semantic-workspace-context/resources/ExecutionPlan.md) records the authorized live cast classification and later harness identity fix (18 offline checks plus saved-run replay). Other live verification failures remain open. Fixture parity and complete gate coverage are separate [SPEC-076](../SPEC-076-live-fixture-parity-and-full-review-coverage/Spec.md) work.
+
 ## Status — 2026-10-19
 
 Complete for the agreed scope, including method-result provenance. Commit

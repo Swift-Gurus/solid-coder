@@ -3,7 +3,14 @@ solid-description: Configuration for LLM backend selection and request timeout c
 solid-category: model
 """
 
-from pydantic import BaseModel, ConfigDict
+from defaults.constants import DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT
+from pydantic import BaseModel, ConfigDict, Field
+
+"""
+solid-name: LlmConfig
+solid-category: model
+solid-description: Configures review backend requests and tool-response budgets.
+"""
 
 
 class LlmConfig(BaseModel):
@@ -20,6 +27,9 @@ class LlmConfig(BaseModel):
     host: str = "http://localhost:8080"
     model: str = "local"
     timeout: int = 300
+    tool_output_token_limit: int = Field(
+        default=DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT, strict=True, gt=0
+    )
     debug: bool = False
     codex_home: str = ""
     bare_session_model: str = ""

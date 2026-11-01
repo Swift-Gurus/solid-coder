@@ -7,7 +7,6 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.flow.flow_next_result import FlowNextResult
 from harness.project_context import ProjectDirectory
 from harness.rule.rule_applicability_context import RuleApplicabilityContext
@@ -28,6 +27,10 @@ from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
 from source.source_search_context import SourceSearchContext
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestISPExtensionReviewFlow

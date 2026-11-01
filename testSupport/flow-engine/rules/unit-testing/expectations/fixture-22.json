@@ -1,0 +1,67 @@
+{
+  "live": {
+    "unit-testing-test-5": {
+      "rule": null,
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/rule/metrics",
+          "op": "records",
+          "expected": [
+            {
+              "metric_id": "TEST-5",
+              "observation_id": "setup",
+              "value": 1,
+              "severity": "SEVERE"
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/patterns",
+          "op": "records",
+          "nonempty_field": "issues",
+          "expected": [
+            {
+              "location_contains": "CheckoutServiceTests",
+              "issues": [
+                "REPEATED_INLINE_SETUP"
+              ]
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/patterns/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/patterns/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/patterns/*/evidence",
+          "op": "grounded",
+          "expected": [
+            "CheckoutService",
+            "prices"
+          ],
+          "other": "/steps/classify_test_setup/0/outputs/additional_info/evidence"
+        },
+        {
+          "path": "/steps/classify_test_setup/0/outputs/patterns",
+          "op": "metric_info",
+          "expected": "setup",
+          "other": "/steps/classify_test_setup/0/outputs/additional_info",
+          "nonempty_field": "issues"
+        }
+      ]
+    }
+  }
+}

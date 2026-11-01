@@ -10,7 +10,6 @@ from pathlib import Path
 
 sys.path.insert(0, str((Path(__file__).resolve().parents[5]) / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.rule.rule_applicability_context import RuleApplicabilityContext
 from harness.rule.rule_review_result import RuleReviewResult
@@ -30,14 +29,28 @@ from source.source_operation_registrations_factory import (
 )
 from source.source_search_target import SourceSearchTarget
 from source.text_analysis_source import TextAnalysisSource
-from workflows.support.dry_candidate_assessment import DRYCandidateAssessment
-from workflows.support.dry_duplication_assessment import DRYDuplicationAssessment
-from workflows.support.dry_duplication_classification import (
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
+from testSupport.workflows.review.rules.dry.dry_candidate_assessment import (
+    DRYCandidateAssessment,
+)
+from testSupport.workflows.review.rules.dry.dry_duplication_assessment import (
+    DRYDuplicationAssessment,
+)
+from testSupport.workflows.review.rules.dry.dry_duplication_classification import (
     DRYDuplicationClassification,
 )
-from workflows.support.dry_reuse_assessment import DRYReuseAssessment
-from workflows.support.dry_reuse_classification import DRYReuseClassification
-from workflows.support.rule_instruction_block_reader import RuleInstructionBlockReader
+from testSupport.workflows.review.rules.dry.dry_reuse_assessment import (
+    DRYReuseAssessment,
+)
+from testSupport.workflows.review.rules.dry.dry_reuse_classification import (
+    DRYReuseClassification,
+)
+from testSupport.workflows.review.validation.rule_instruction_block_reader import (
+    RuleInstructionBlockReader,
+)
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 
@@ -60,7 +73,8 @@ class TestDryValidationFlow(unittest.TestCase):
         self.run_root = self.project_root / ".solid-coder" / "runs"
         self.current_path = self.project_root / "Current.swift"
         self.current_content = (
-            _PROJECT_ROOT / "tests/principles/DRY/fixtures/fixture-1.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/dry/fixtures/fixture-1.swift"
         ).read_text(encoding="utf-8")
         self.current_path.write_text(self.current_content, encoding="utf-8")
         (self.project_root / "SharedTaxFormatter.swift").write_text(
@@ -440,7 +454,8 @@ class TestDryValidationFlow(unittest.TestCase):
     def test_compliant_fixture_publishes_zero_metrics(self) -> None:
         self.run_root = self.run_root / ISOLATED_RUNS_DIRNAME
         self.current_content = (
-            _PROJECT_ROOT / "tests/principles/DRY/fixtures/fixture-2.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/dry/fixtures/fixture-2.swift"
         ).read_text(encoding="utf-8")
         self.current_path.write_text(self.current_content, encoding="utf-8")
         (self.project_root / "SharedTaxFormatter.swift").unlink()
@@ -634,12 +649,8 @@ class TestDryValidationFlow(unittest.TestCase):
 
     def test_differently_named_existing_protocol_produces_reuse_miss(self) -> None:
         scenario = (
-            _PROJECT_ROOT
-            / "tests"
-            / "principles"
-            / "DRY"
-            / "repository-scenarios"
-            / "exact-protocol-reuse"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/dry/repository-scenarios/exact-protocol-reuse"
         )
         self.current_content = (scenario / "reviewed.swift").read_text(encoding="utf-8")
         self.current_path.write_text(self.current_content, encoding="utf-8")

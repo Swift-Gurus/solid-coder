@@ -2,7 +2,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from source.analysis.operations.candidate_source_analysis_visitor import (
     CandidateSourceAnalysisVisitor,
@@ -25,6 +24,10 @@ from source.source_search_context import SourceSearchContext
 from source.source_search_input import SourceSearchInput
 from source.source_search_operation_factory import SourceSearchOperationFactory
 from source.source_search_query import SourceSearchQuery
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceCandidateAnalysisOperation

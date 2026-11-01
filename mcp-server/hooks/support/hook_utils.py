@@ -196,6 +196,7 @@ def run_claude_bare(
     *,
     runner: SubprocessJsonRunning = _default_subprocess_runner,
     event_parser: EventParsing = _default_event_parser,
+    tool_output_token_limit: int | None = None,
 ) -> str | None:
     """Run claude -p in bare JSON mode and return the final result string.
 
@@ -214,6 +215,8 @@ def run_claude_bare(
         cmd += ["--mcp-config", mcp_config]
     if allowed_tools:
         cmd += ["--allowedTools", allowed_tools]
+    if tool_output_token_limit is not None:
+        cmd = ["env", f"MAX_MCP_OUTPUT_TOKENS={tool_output_token_limit}", *cmd]
     run_kwargs: dict = {"timeout": timeout, "stdin": subprocess.DEVNULL}
     if cwd:
         run_kwargs["cwd"] = cwd

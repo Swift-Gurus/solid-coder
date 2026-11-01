@@ -1,0 +1,111 @@
+{
+  "live": {
+    "unit-testing": {
+      "rule": {
+        "workflow_id": "unit-testing",
+        "metrics": [
+          {
+            "step_id": "test_1.isolation_shared_state",
+            "metric_id": "TEST-1",
+            "observation_id": "shared_state",
+            "value": 1,
+            "severity": "SEVERE"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state",
+          "op": "equals",
+          "expected": {
+            "CheckoutTests.receipt": {
+              "source_kind": "STATIC_OR_GLOBAL",
+              "violations": [
+                "SHARED_MUTABLE_STATE",
+                "TEST_PROPERTY_NOT_RESET"
+              ]
+            }
+          },
+          "nonempty_field": "violations",
+          "fields": [
+            "location",
+            "source_kind",
+            "violations"
+          ],
+          "key": "location"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state/*/evidence",
+          "op": "grounded",
+          "expected": [
+            "receipt"
+          ],
+          "other": "/steps/test_1.classify_shared_test_state/0/outputs/additional_info/evidence"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state",
+          "op": "metric_info",
+          "expected": "shared_state",
+          "nonempty_field": "violations",
+          "other": "/steps/test_1.classify_shared_test_state/0/outputs/additional_info"
+        },
+        {
+          "path": "/steps/test_1.classify_test_type/0/outputs/tests",
+          "op": "records",
+          "expected": [
+            {
+              "location_contains": "testCheckout_whenCompleted_storesReceipt",
+              "test_type": "UNIT",
+              "is_performance_test": false
+            },
+            {
+              "location_contains": "testReceipt_whenCheckoutCompleted_returnsSavedReceipt",
+              "test_type": "UNIT",
+              "is_performance_test": false
+            }
+          ]
+        },
+        {
+          "path": "/steps/test_1.classify_test_type/0/outputs/tests/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_test_type/0/outputs/tests/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_1.classify_test_dependencies",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/test_1.classify_shared_test_state/0/outputs/state/*/location",
+          "op": "unique"
+        }
+      ],
+      "partial_metrics": true
+    }
+  }
+}

@@ -1,0 +1,9 @@
+id: workflow-session-stop
+name: Workflow session stop regression
+max_turns: 10
+steps:
+  - id: inspect
+    prompt: Inspect the source.
+  - id: classify
+    prompt: Classify the source.
+    depends_on: [inspect]

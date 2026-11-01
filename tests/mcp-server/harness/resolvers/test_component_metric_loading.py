@@ -25,8 +25,8 @@ class TestComponentMetricLoading(unittest.TestCase):
         self.path = Path(temporary.name) / "workflow.yaml"
         self.assembly = FlowEngineAssemblyFactory().build()
         self.source = (
-            (Path(__file__).resolve().parents[4] / "tests/mcp-server/harness")
-            / "fixtures/component_count/workflow.yaml"
+            Path(__file__).resolve().parents[4]
+            / "testSupport/mcp-server/harness/metric/fixtures/component-count/workflow.yaml"
         ).read_text(encoding="utf-8")
 
     def test_loads_co_located_component_metric(self) -> None:

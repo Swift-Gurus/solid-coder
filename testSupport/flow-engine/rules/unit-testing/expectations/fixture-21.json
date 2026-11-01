@@ -1,0 +1,56 @@
+{
+  "live": {
+    "unit-testing-test-4": {
+      "rule": null,
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/rule/metrics",
+          "op": "records",
+          "expected": [
+            {
+              "metric_id": "TEST-4",
+              "observation_id": "doubles",
+              "value": 0,
+              "severity": "COMPLIANT"
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/usages",
+          "op": "records",
+          "expected": [
+            {
+              "location_contains": "HeadingCoordinatorTests.title_whenDocumentHasHeadings_returnsFirstTopLevelHeading",
+              "test_type": "INTEGRATION",
+              "misuses": []
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/usages/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/usages/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_double_misuse/0/outputs/usages",
+          "op": "metric_info",
+          "expected": "doubles",
+          "other": "/steps/classify_test_double_misuse/0/outputs/additional_info",
+          "nonempty_field": "misuses"
+        }
+      ]
+    }
+  }
+}

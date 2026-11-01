@@ -8,12 +8,10 @@ import unittest
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
-_TEST_HARNESS_ROOT = Path(__file__).resolve().parents[3] / "tests/harness"
+_TEST_HARNESS_ROOT = Path(__file__).resolve().parents[3] / "testSupport/harness"
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 sys.path.insert(0, str(_TEST_HARNESS_ROOT))
 
-from bundled_review_rule_policy_writer import BundledReviewRulePolicyWriter
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
 from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
@@ -22,6 +20,13 @@ from review.review_operation_registrations_factory import (
 )
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
+)
+
+from testSupport.harness.workflow.bundled_review_rule_policy_writer import (
+    BundledReviewRulePolicyWriter,
+)
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
 )
 
 """

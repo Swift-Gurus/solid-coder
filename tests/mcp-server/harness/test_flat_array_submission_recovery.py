@@ -225,8 +225,9 @@ class TestFlatArraySubmissionRecovery(unittest.TestCase):
         self,
     ) -> None:
         fixture = (
-            Path(__file__).resolve().parents[3] / "tests/mcp-server/harness"
-        ) / "fixtures/aggregate_co_located_metrics/workflow.yaml"
+            Path(__file__).resolve().parents[3]
+            / "testSupport/mcp-server/harness/aggregate/fixtures/co-located-metrics/workflow.yaml"
+        )
         started = self.engine.flow_start(str(fixture), isolated=True)
         self.assertEqual(len(started.steps), 3)
         classified = [

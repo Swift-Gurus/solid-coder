@@ -11,11 +11,22 @@ from harness.rule.rule_scope import RuleScope
 from source.analysis.declarations.source_declaration_selection_result import (
     SourceDeclarationSelectionResult,
 )
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
-from workflows.support.rule_workflow_checkpoint import RuleWorkflowCheckpoint
+
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
+from testSupport.workflows.review.validation.rule_workflow_checkpoint import (
+    RuleWorkflowCheckpoint,
+)
 
 """
 solid-name: TestCodeSmellsValidationFlow
@@ -31,8 +42,8 @@ class TestCodeSmellsValidationFlow(RuleValidationFlowContract):
     SCENARIO = RuleValidationScenario(
         workflow_id="code-smells",
         rule_path=_PROJECT_ROOT / "references/principles/code-smells/rule.md",
-        fixture_path=_PROJECT_ROOT
-        / "tests/principles/code-smells/fixtures/fixture-1.swift",
+        fixture_path=Path(__file__).resolve().parents[5]
+        / "testSupport/flow-engine/rules/code-smells/fixtures/fixture-1.swift",
         analysis=[RuleAnalysisExpectation(step_id="classify_declarations", output={})],
         metrics=[
             RuleMetricExpectation(

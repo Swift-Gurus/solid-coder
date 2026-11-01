@@ -371,3 +371,11 @@ Preserved test copies (including hook input/output and model profile):
 The older failing checkpoints above are historical, superseded by these results.
 This fix does not address the separate malformed-JavaScript submission issue or
 claim broader semantic support beyond the explicit return-contract scope.
+
+## Repository fallback follow-up — 2026-10-30
+
+The earlier completed work does not close the source-only live fixture failure. The approved design wraps the existing initializing/semantic parser with a repository-fallback decorator using the existing SourceSyntaxParsing contract. It preserves primary evidence and enriches unresolved roles through existing bounded search, source analysis and ownership services, recording repository identities instead of fabricated compiler USRs.
+
+Repository fallback is implemented and passes 85 focused offline checks. [SPEC-075's execution plan](bugs/SPEC-075-semantic-workspace-context/resources/ExecutionPlan.md) records implementation and original-fixture overhead: 20.61 ms median paired difference, two searches and two candidate-read calls. No live model suite was run. Fixture functionality parity and full review coverage remain separately scoped in [SPEC-076](../SPEC-076-live-fixture-parity-and-full-review-coverage/Spec.md).
+
+The inspected reuse audit and constructor/interface drafts are now in [SPEC-075](bugs/SPEC-075-semantic-workspace-context/Spec.md#reuse-audit-and-remaining-interfaces--2026-10-30). The remaining new runtime scope is three parsers (fallback routing, repository role enrichment and local binding location) plus a repository-declaration evidence variant; existing search/read/analysis, ownership and lifecycle infrastructure are reused or narrowly adapted. [SPEC-076's execution plan](../SPEC-076-live-fixture-parity-and-full-review-coverage/resources/ExecutionPlan.md) reuses the current shared runner and proposes no new executable class. Both plans retain review checkpoints before implementation and explicit authorization before live runs.

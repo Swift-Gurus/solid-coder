@@ -9,13 +9,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from source.collect_changes_input import CollectChangesInput
 from source.collect_changes_operation_factory import CollectChangesOperationFactory
 from source.source_change_kind import SourceChangeKind
 from source.source_operation_error import SourceOperationError
 
 from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 from testSupport.shared.git_fixture.working_tree_files import WorkingTreeFiles
 
 """

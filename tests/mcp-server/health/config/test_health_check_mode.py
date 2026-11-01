@@ -4,7 +4,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from git_working_tree_fixture import GitWorkingTreeFixture
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 _ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_ROOT / "mcp-server" / "health" / "config"))

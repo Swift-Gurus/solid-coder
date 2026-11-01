@@ -8,9 +8,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "mcp-server"))
-sys.path.insert(0, str(ROOT / "tests/harness"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "testSupport/harness"))
 
-from bundled_review_rule_policy_writer import BundledReviewRulePolicyWriter
 from harness.project_context import ProjectDirectory
 from harness.rule.rule_review_result import RuleReviewResult
 from harness.run.event_replayer import EventParser
@@ -35,6 +34,10 @@ from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
 from source.text_analysis_source import TextAnalysisSource
+
+from testSupport.harness.workflow.bundled_review_rule_policy_writer import (
+    BundledReviewRulePolicyWriter,
+)
 
 
 class TestLSPTypeInspectionFlow(TestCase):

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "id": "component_metric_e2e:workflow_satisfies_its_live_contract",
+      "category": "live_protocol_debug",
+      "workflow": null,
+      "contract": "component_metric_e2e.component_metric_e2e_live_base:ComponentMetricE2ELiveBase",
+      "method": "test_workflow_satisfies_its_live_contract",
+      "configuration": {}
+    }
+  ]
+}

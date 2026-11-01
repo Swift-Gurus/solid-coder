@@ -4,7 +4,7 @@ solid-category: unit-test
 
 import unittest
 
-from helpers import (
+from submission_fixtures import (
     SubmitFindingsTestBase,
     make_partial_output,
     make_schema_srp_metrics,

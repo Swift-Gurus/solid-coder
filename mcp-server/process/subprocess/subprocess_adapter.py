@@ -6,7 +6,7 @@ solid-tags: [hook]
 
 import subprocess
 
-from hooks.support.hook_utils import SubprocessError
+from process.subprocess.subprocess_error import SubprocessError
 
 
 class SubprocessAdapter:

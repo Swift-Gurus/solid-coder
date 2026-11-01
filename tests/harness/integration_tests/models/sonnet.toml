@@ -1,4 +1,0 @@
-[llm]
-backend = "claude"
-model = "claude-sonnet-4-6"
-timeout = 300

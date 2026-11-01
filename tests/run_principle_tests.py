@@ -12,11 +12,12 @@ import sys
 from pathlib import Path
 
 _TESTS_DIR = Path(__file__).resolve().parent
-_HARNESS_DIR = _TESTS_DIR / "harness"
+_HARNESS_DIR = Path(__file__).resolve().parents[1] / "testSupport/harness"
 _PROJECT_ROOT = _TESTS_DIR.parent
 _MCP_SERVER = _PROJECT_ROOT / "mcp-server"
 _MCP_HEALTH = _MCP_SERVER / "health"
 for _d in (
+    str(_PROJECT_ROOT),
     str(_HARNESS_DIR),
     str(_TESTS_DIR),
     str(_MCP_SERVER),
@@ -33,7 +34,7 @@ for _d in (
     if _d not in sys.path:
         sys.path.insert(0, _d)
 
-from harness_factory import HarnessFactory
+from testSupport.harness.principle.harness_factory import HarnessFactory
 
 
 def main() -> None:
@@ -45,7 +46,9 @@ def main() -> None:
         "--flow", choices=["apply", "health"], help="flow to run (default: both)"
     )
     parser.add_argument("--fixture", help="single fixture stem to run")
-    parser.add_argument("--model", help="model profile name (tests/models/<name>.toml)")
+    parser.add_argument(
+        "--model", help="model profile name (testSupport/harness/models/<name>.toml)"
+    )
     parser.add_argument("--mode", choices=["direct", "e2e"], default="direct")
     parser.add_argument(
         "--timeout",

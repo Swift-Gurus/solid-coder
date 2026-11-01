@@ -14,7 +14,6 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
-from bundled_review_rule_policy_writer import BundledReviewRulePolicyWriter
 from harness.step.sibling_batch_step_selector_factory import (
     SiblingBatchStepSelectorFactory,
 )
@@ -24,10 +23,22 @@ from harness.support.operation_workflow_integration_driver import (
 from review.review_operation_registrations_factory import (
     ReviewOperationRegistrationsFactory,
 )
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
+
+from testSupport.harness.workflow.bundled_review_rule_policy_writer import (
+    BundledReviewRulePolicyWriter,
+)
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
 
 
 class TestSwiftUIValidationFlow(RuleValidationFlowContract):
@@ -39,13 +50,8 @@ class TestSwiftUIValidationFlow(RuleValidationFlowContract):
             _PROJECT_ROOT / "references" / "coding" / "apple" / "SwiftUI" / "rule.md"
         ),
         fixture_path=(
-            _PROJECT_ROOT
-            / "tests"
-            / "coding"
-            / "apple"
-            / "swiftui"
-            / "fixtures"
-            / "fixture-1.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/swiftui/fixtures/fixture-1.swift"
         ),
         analysis=[
             RuleAnalysisExpectation(

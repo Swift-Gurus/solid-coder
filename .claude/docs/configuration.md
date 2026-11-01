@@ -79,6 +79,7 @@ debug = true
 | `backend` | String | `"claude"` | Choose `"claude"`, `"codex"`, or `"local"` for the review runner. |
 | `model` | String | `"local"` | Model identifier for the selected backend. For Claude/Codex, `""`, `"claude"`, `"codex"`, and `"local"` use the CLI's default model. For the local backend, the value is sent to the local server. |
 | `timeout` | Integer, seconds | `300` | Timeout used for review subprocesses and associated gateway calls. The host hook's separately configured timeout can still limit a run. |
+| `tool_output_token_limit` | Positive integer, tokens | `500000` | Tool-response budget for Claude and Codex review sessions. Claude receives `MAX_MCP_OUTPUT_TOKENS` in its child environment. Codex gate sessions receive the global setting, matching per-tool limits, explicit MCP allowlists and direct namespace routing to avoid the code-mode wrapper's separate output limit. Claude's per-tool character annotations and client ceilings still apply. This does not control model-generated response length. |
 | `host` | String, URL | `"http://localhost:8080"` | Local inference server address when `backend = "local"`. |
 | `debug` | Boolean | `false` | Enables extra legacy-review diagnostic output. |
 | `codex_home` | String | `""` | Accepted compatibility setting with no current production consumer. Omit it; it does not redirect the current Codex runner. |

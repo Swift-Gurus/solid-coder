@@ -8,7 +8,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str((Path(__file__).resolve().parents[3]) / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.operations.operation_result import OperationResult
 from harness.project_context import ProjectDirectory
 from harness.run.event_replayer import EventParser
@@ -21,6 +20,10 @@ from source.file_analysis_source import FileAnalysisSource
 from source.source_analysis import SourceAnalysis
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
+)
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
 )
 
 """

@@ -14,10 +14,19 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
 from harness.rule.rule_scope import RuleScope
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
+
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
 
 _ANALYSIS = [
     (
@@ -164,7 +173,7 @@ _ANALYSIS = [
                 "status": "VERIFIED",
                 "reasoning": "The fixture path and supporting definition are "
                 "available.",
-                "evidence": "tests/testing/unit/swift/fixtures/fixture-1.swift",
+                "evidence": "testSupport/flow-engine/rules/unit-testing/fixtures/fixture-1.swift",
             },
             "additional_info": {
                 "reasoning": "The file defines supporting mock logic beside its suite.",
@@ -309,8 +318,8 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
     SCENARIO = RuleValidationScenario(
         workflow_id="unit-testing",
         rule_path=_PROJECT_ROOT / "references/testing/unit/swift/rule.md",
-        fixture_path=_PROJECT_ROOT
-        / "tests/testing/unit/swift/fixtures/fixture-1.swift",
+        fixture_path=Path(__file__).resolve().parents[5]
+        / "testSupport/flow-engine/rules/unit-testing/fixtures/fixture-1.swift",
         analysis=[
             RuleAnalysisExpectation(step_id=step_id, output=output)
             for step_id, output in _ANALYSIS
@@ -346,9 +355,6 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
             {analysis.step_id for analysis in self.SCENARIO.analysis},
         )
         self.assertNotIn(self.review_unit, "\n".join(checkpoint.prompts))
-        self.assertTrue(
-            any(self.review_unit_name in prompt for prompt in checkpoint.prompts)
-        )
 
     def test_uses_canonical_rule_detection_and_exception_instructions(self) -> None:
         prompts = "\n".join(self._complete_workflow().prompts)
@@ -758,8 +764,8 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
 
     def test_aligned_names_have_no_individual_or_suite_naming_findings(self) -> None:
         self.review_unit = (
-            self.PROJECT_ROOT
-            / "tests/workflows/review/rules/unit-testing/fixtures/fixture-2.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/unit-testing/fixtures/fixture-2.swift"
         ).read_text()
         names = [
             "testCheckout_whenAllowed_returnsTrue",

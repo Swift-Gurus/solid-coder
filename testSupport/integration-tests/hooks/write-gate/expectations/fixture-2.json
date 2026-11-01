@@ -1,0 +1,13 @@
+{
+  "decision": "allow",
+  "unit_names": [
+    "CatalogEntryWriter"
+  ],
+  "checks": [
+    {
+      "path": "inspections",
+      "op": "equals",
+      "expected": {}
+    }
+  ]
+}

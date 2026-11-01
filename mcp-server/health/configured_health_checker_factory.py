@@ -47,8 +47,11 @@ class ConfiguredHealthCheckerFactory(HealthCheckerCreating[HealthCheckOutcome]):
         )
         config = SolidCoderConfigLoader().load(effective_cwd)
         strategy = select_strategy(config_loader=lambda: config)
-        strategy.apply_env()
         mode = config.feature_flags.health_check_mode
+        strategy.session_type = (
+            "health_check" if mode is HealthCheckMode.LEGACY else "workflow"
+        )
+        strategy.apply_env()
         profile = (
             McpConfigProfile.LEGACY_HEALTH
             if mode is HealthCheckMode.LEGACY

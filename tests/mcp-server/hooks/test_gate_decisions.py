@@ -13,7 +13,8 @@ ensure_on_path(
 
 import pre_write_gate
 import test_utils
-from _gate_fixtures import (
+from health_check_outcome import HealthCheckOutcome
+from hooks._gate_fixtures import (
     FM,
     HC,
     LONG_SWIFT,
@@ -23,7 +24,6 @@ from _gate_fixtures import (
     call_main,
     event,
 )
-from health_check_outcome import HealthCheckOutcome
 from solid_coder_config import SolidCoderConfig
 from test_utils import parse_hook_output
 

@@ -7,9 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "harness" / "flow_engine"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "testSupport/harness/flow_engine")
+)
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.support.operation_workflow_integration_driver import (
     OperationWorkflowIntegrationDriver,
@@ -26,6 +27,10 @@ from source.source_operation_registrations_factory import (
 )
 from source.source_search_input import SourceSearchInput
 from source.source_search_query import SourceSearchQuery
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSharedSourceSearchEntryPoints

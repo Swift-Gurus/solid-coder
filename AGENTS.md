@@ -28,6 +28,7 @@ These are standing rules for adding and maintaining repository content. Task pla
 
 ## Organize tests around production code
 
+- Before changing `tests/`, `testSupport/`, or the shared live-test harness, read [tests/AGENTS.md](tests/AGENTS.md) for the testing conventions. This explicit reference also applies when working from the repository root or in `testSupport/`.
 - Tests belong under `tests/`. Mirror the production directory structure so the tests for a component are easy to find: `mcp-server/subprocess/` maps to `tests/mcp-server/subprocess/`, and `mcp-server/stdio/incoming/` maps to `tests/mcp-server/stdio/incoming/`.
 - Keep fixtures, mocks, fakes, and other test support under root-level `testSupport/`, separate from test bodies and public production packages.
 - Dedicated support mirrors the owning production/test responsibility beneath `testSupport/`, including nested groups. For example, flow-engine rule fixtures belong under `testSupport/flow-engine/rules/<rule>/fixtures/`; support for a dedicated integration run belongs under `testSupport/integration-tests/<boundary>/<run>/`. Do not flatten unrelated cases into one folder.

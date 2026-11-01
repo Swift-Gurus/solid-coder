@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "srp_single_prompt_validation:workflow_satisfies_its_live_contract",
+      "category": "live_benchmark",
+      "fixture": "testSupport/flow-engine/rules/srp/fixtures/fixture-1.swift",
+      "workflow": null,
+      "contract": "srp_single_prompt_validation.srp_single_prompt_validation_e2e_live_base:SRPSinglePromptValidationE2ELiveBase",
+      "method": "test_workflow_satisfies_its_live_contract",
+      "configuration": {},
+      "backends": [
+        "codex",
+        "claude"
+      ]
+    }
+  ]
+}

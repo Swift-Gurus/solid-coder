@@ -1,0 +1,74 @@
+{
+  "findings": [
+    {
+      "unit_name": "LiveStreamPlayer",
+      "metric_id": "LSP-3",
+      "severity": "SEVERE"
+    }
+  ],
+  "live": {
+    "lsp": {
+      "rule": {
+        "workflow_id": "lsp",
+        "metrics": [
+          {
+            "step_id": "type_checks",
+            "metric_id": "LSP-1",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "contract_violations",
+            "metric_id": "LSP-2",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "fatal_calls",
+            "metric_id": "LSP-3",
+            "observation_id": "fatal_calls",
+            "value": 1,
+            "severity": "SEVERE"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 1,
+        "rule_result_count": 2
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": [
+        {
+          "path": "/rule/unavailable_metrics/*/metric_id",
+          "op": "equals",
+          "expected": [
+            "LSP-3",
+            "LSP-4"
+          ]
+        },
+        {
+          "path": "/rule/unavailable_metrics/*/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/rule/unavailable_metrics/*/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/rule/unavailable_metrics/*/observation_id",
+          "op": "equals",
+          "expected": [
+            "value",
+            "value"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,7 @@
 """Verifies checker selection through the common prospective-review service."""
 
 import json
+import os
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -24,12 +25,15 @@ for _part in (
     sys.path.insert(0, str(_ROOT / "mcp-server" / _part))
 
 from code_health_check_request import CodeHealthCheckRequest
-from code_health_check_service import CodeHealthCheckService
-from git_working_tree_fixture import GitWorkingTreeFixture
+from code_health_check_service_factory import CodeHealthCheckServiceFactory
 from health.config.hc_config_core import find_repository_root
 from health.configured_health_checker_factory import ConfiguredHealthCheckerFactory
 from health_check_outcome import HealthCheckOutcome
 from source.repository_target_resolver import RepositoryTargetResolver
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestConfiguredHealthChecker
@@ -47,7 +51,8 @@ class TestConfiguredHealthChecker:
         self.targets = RepositoryTargetResolver(find_repository_root)
 
     @pytest.mark.parametrize("mode", ["legacy", "workflow"])
-    def test_selects_matching_checker_and_tools(self, tmp_path, mode):
+    def test_selects_matching_checker_and_tools(self, tmp_path, monkeypatch, mode):
+        monkeypatch.setenv("SOLID_CODER_SESSION_TYPE", "review")
         config_dir = tmp_path / ".solid-coder"
         config_dir.mkdir()
         (config_dir / "config.toml").write_text(
@@ -75,14 +80,19 @@ class TestConfiguredHealthChecker:
             selected.return_value.make.return_value.check.return_value = (
                 [] if mode == "legacy" else HealthCheckOutcome()
             )
-            service = CodeHealthCheckService(
+            service = CodeHealthCheckServiceFactory().make(
                 checker_factory=ConfiguredHealthCheckerFactory(plugin_root=_ROOT),
                 targets=self.targets,
                 current_directory=lambda: self.root,
             )
             assert service.check(request) == HealthCheckOutcome()
+            session_type = os.environ.get("SOLID_CODER_SESSION_TYPE")
+            assert session_type == "review"
             other.assert_not_called()
             construction = selected.call_args.kwargs
+            assert construction["strategy"].session_type == (
+                "health_check" if mode == "legacy" else "workflow"
+            )
             assert construction["config"].llm.model == "gpt-5.6-terra"
             assert construction["config"].llm.timeout == 123
             servers = json.loads(construction["mcp_config"])["mcpServers"]
@@ -113,7 +123,7 @@ class TestConfiguredHealthChecker:
     def test_checker_failure_is_not_a_successful_empty_review(self):
         checker_factory = MagicMock()
         checker_factory.make.return_value.check.return_value = None
-        service = CodeHealthCheckService(
+        service = CodeHealthCheckServiceFactory().make(
             checker_factory=checker_factory,
             targets=self.targets,
             current_directory=lambda: self.root,
@@ -132,7 +142,7 @@ class TestConfiguredHealthChecker:
         checker_factory = MagicMock()
         checker = checker_factory.make.return_value
         checker.check.side_effect = TimeoutError("review timed out")
-        service = CodeHealthCheckService(
+        service = CodeHealthCheckServiceFactory().make(
             checker_factory=checker_factory,
             targets=self.targets,
             current_directory=lambda: self.root,
@@ -154,7 +164,7 @@ class TestConfiguredHealthChecker:
     )
     def test_escape_is_rejected_before_checker_construction(self, target):
         factory = MagicMock()
-        service = CodeHealthCheckService(
+        service = CodeHealthCheckServiceFactory().make(
             checker_factory=factory,
             targets=self.targets,
             current_directory=lambda: self.root,
@@ -176,7 +186,7 @@ class TestConfiguredHealthChecker:
         nested.mkdir()
         factory = MagicMock()
         factory.make.return_value.check.return_value = HealthCheckOutcome()
-        service = CodeHealthCheckService(
+        service = CodeHealthCheckServiceFactory().make(
             checker_factory=factory,
             targets=self.targets,
             current_directory=lambda: self.root.parent,

@@ -1,0 +1,60 @@
+{
+  "findings": [],
+  "live": {
+    "frontmatter": {
+      "rule": {
+        "workflow_id": "frontmatter",
+        "metrics": [
+          {
+            "step_id": "missing_frontmatter_count",
+            "metric_id": "FM-1",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "name_mismatch_count",
+            "metric_id": "FM-2",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "invalid_category_count",
+            "metric_id": "FM-3",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "incorrect_stack_count",
+            "metric_id": "FM-4",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "bad_description_count",
+            "metric_id": "FM-5",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          }
+        ],
+        "analysis_step_ids": [
+          "analyze_source",
+          "prepare_frontmatter",
+          "classify_descriptions",
+          "bind_descriptions"
+        ],
+        "final_severity": "COMPLIANT",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [],
+      "checks": []
+    }
+  }
+}

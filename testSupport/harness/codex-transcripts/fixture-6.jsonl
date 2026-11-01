@@ -1,0 +1,3 @@
+{"timestamp":"2026-08-23T01:00:00Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"You are a SOLID code quality gate"}]}}
+{"timestamp":"2026-08-23T01:00:03Z","type":"response_item","payload":{"type":"custom_tool_call","call_id":"not-literal","name":"exec","input":"await tools.mcp__pipeline__submit_batch_findings(submission);"}}
+{"timestamp":"2026-08-23T01:00:04Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"not-literal","output":"{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"violations\\\":[]}\"}]}"}}

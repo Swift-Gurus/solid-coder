@@ -1,5 +1,0 @@
-[llm]
-backend = "codex"
-model = "gpt-5.6-terra"
-timeout = 1000
-debug = true

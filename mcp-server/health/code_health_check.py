@@ -21,7 +21,7 @@ for _d in (
 
 from code_health_check_request import CodeHealthCheckRequest
 from code_health_check_request_checking import CodeHealthCheckRequestChecking
-from code_health_check_service import CodeHealthCheckService
+from code_health_check_service_factory import CodeHealthCheckServiceFactory
 from configured_health_checker_factory import ConfiguredHealthCheckerFactory
 from health.config.hc_config_core import find_repository_root
 from health_check_outcome import HealthCheckOutcome
@@ -71,7 +71,7 @@ class CodeHealthCheck:
 
 _CHECKER_FACTORY = ConfiguredHealthCheckerFactory(PLUGIN_ROOT)
 CHECK = CodeHealthCheck(
-    CodeHealthCheckService(
+    CodeHealthCheckServiceFactory().make(
         checker_factory=_CHECKER_FACTORY,
         targets=RepositoryTargetResolver(find_repository_root),
         current_directory=_resolve_project_root,

@@ -10,9 +10,10 @@ from pathlib import Path
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_REPOSITORY_ROOT / "mcp-server"))
-sys.path.insert(0, str(_REPOSITORY_ROOT / "tests" / "harness" / "flow_engine"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "testSupport/harness/flow_engine")
+)
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.support.operation_workflow_integration_driver import (
     OperationWorkflowIntegrationDriver,
@@ -22,6 +23,9 @@ from source.source_operation_registrations_factory import (
 )
 
 from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 from testSupport.shared.git_fixture.working_tree_files import WorkingTreeFiles
 
 """

@@ -11,7 +11,7 @@ for _path in (_TEST_MCP_DIR, _MCP_DIR, _MCP_DIR / "utils"):
         sys.path.insert(0, str(_path))
 
 from health.health_prompt_builder import HealthPromptBuilder
-from helpers import make_handler
+from submission_fixtures import make_handler
 
 """
 solid-name: TestOCPDetectionExceptions

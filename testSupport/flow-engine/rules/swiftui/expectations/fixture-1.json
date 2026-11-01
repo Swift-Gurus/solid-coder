@@ -1,0 +1,228 @@
+{
+  "metrics": [
+    {
+      "metric_id": "SUI-1",
+      "observation_id": "body_nesting_depth",
+      "value": 3,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-1",
+      "observation_id": "view_expression_count",
+      "value": 8,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-2",
+      "observation_id": "value",
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-3",
+      "observation_id": "value",
+      "value": 2,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-4",
+      "observation_id": "value",
+      "value": "concrete",
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-5",
+      "observation_id": "value",
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-6",
+      "observation_id": "value",
+      "value": 2,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-7",
+      "observation_id": "value",
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-8",
+      "observation_id": "value",
+      "value": 1,
+      "severity": "SEVERE"
+    },
+    {
+      "metric_id": "SUI-9",
+      "observation_id": "value",
+      "value": 1,
+      "severity": "SEVERE"
+    }
+  ],
+  "is_exception": false,
+  "severity": "SEVERE",
+  "live": {
+    "swiftui": {
+      "rule": {
+        "workflow_id": "swiftui",
+        "metrics": [
+          {
+            "step_id": "body_nesting_depth",
+            "metric_id": "SUI-1",
+            "observation_id": "value",
+            "value": 2,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "view_expression_count",
+            "metric_id": "SUI-2",
+            "observation_id": "value",
+            "value": 8,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "max_modifier_chain",
+            "metric_id": "SUI-3",
+            "observation_id": "value",
+            "value": 2,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "impure_count",
+            "metric_id": "SUI-4",
+            "observation_id": "value",
+            "value": 2,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "vm_injection_style",
+            "metric_id": "SUI-5",
+            "observation_id": "value",
+            "value": "concrete",
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "preview_only_count",
+            "metric_id": "SUI-6",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "views_without_preview_count",
+            "metric_id": "SUI-7",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "bad_accessibility_count",
+            "metric_id": "SUI-8",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "fixed_frame_count",
+            "metric_id": "SUI-9",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          },
+          {
+            "step_id": "over_isolated_count",
+            "metric_id": "SUI-10",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "SEVERE"
+          }
+        ],
+        "analysis_step_ids": [
+          "classify_countable_observations",
+          "classify_extrema_observations",
+          "classify_view_purity"
+        ],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 1,
+        "rule_result_count": 2
+      },
+      "exception_steps": [
+        "classify_exception"
+      ],
+      "checks": [
+        {
+          "path": "/steps/classify_countable_observations/0/outputs/preview_limitations",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/classify_countable_observations/0/outputs/preview_facts",
+          "op": "records",
+          "expected": [
+            {
+              "is_preview": false,
+              "is_file_scope": true,
+              "has_preview": false
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_extrema_observations/0/outputs/view_properties/*/nesting_depth",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/classify_extrema_observations/0/outputs/view_properties/*/expression_count",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/classify_extrema_observations/0/outputs/modifier_chains/*/length",
+          "op": "absent"
+        },
+        {
+          "path": "/steps/classify_extrema_observations/0/outputs/limitations",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/classify_view_purity/0/outputs/limitations",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps/classify_view_purity/0/outputs/behaviors/*/classification",
+          "op": "contains",
+          "expected": [
+            "ACTION_FORWARDING"
+          ]
+        },
+        {
+          "path": "/steps/count_nesting_paths/*/outputs/value",
+          "op": "equals",
+          "expected": [
+            2
+          ]
+        },
+        {
+          "path": "/steps/count_view_expressions/*/outputs/value",
+          "op": "equals",
+          "expected": [
+            8
+          ]
+        },
+        {
+          "path": "/steps/count_modifier_chains/*/outputs/value",
+          "op": "equals",
+          "expected": [
+            2,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  }
+}

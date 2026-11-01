@@ -9,7 +9,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.flow.flow_validation_error import FlowValidationError
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.project_context import ProjectDirectory
@@ -24,6 +23,10 @@ from source.validate_candidate_selection_operation import (
 )
 from validation.collection_identity_coverage_validator import (
     CollectionIdentityCoverageValidator,
+)
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
 )
 
 """

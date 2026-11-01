@@ -1,0 +1,2 @@
+{"timestamp":"2026-08-23T01:00:03Z","type":"response_item","payload":{"type":"custom_tool_call","call_id":"submission","name":"exec","input":"const path = \"/tmp/ReviewTarget.swift\"; const output = {files:[{file_path:path}]}; const submissions = {testing:output}; await tools.mcp__pipeline__submit_batch_findings({submissions});"}}
+{"timestamp":"2026-08-23T01:00:04Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"submission","output":"{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"violations\\\":[]}\"}]}"}}

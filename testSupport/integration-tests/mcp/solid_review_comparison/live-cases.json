@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "solid_review_comparison:workflow_satisfies_its_live_contract",
+      "category": "live_benchmark",
+      "workflow": null,
+      "contract": "solid_review_comparison.solid_review_comparison_e2e_live_base:SolidReviewComparisonE2ELiveBase",
+      "method": "test_workflow_satisfies_its_live_contract",
+      "configuration": {},
+      "backends": [
+        "codex"
+      ]
+    }
+  ]
+}

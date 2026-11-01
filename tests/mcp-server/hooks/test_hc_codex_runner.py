@@ -18,14 +18,17 @@ ensure_on_path(
 
 from codex_command_builder import CodexCommandBuilder
 from codex_command_executor import CodexCommandExecutor
+from codex_config_argument_building import CodexConfigArgumentBuilding
 from codex_execution_validator import CodexExecutionValidator
-from codex_mcp_config_argument_builder import CodexMcpConfigArgumentBuilder
+from codex_mcp_config_argument_builder_factory import (
+    CodexMcpConfigArgumentBuilderFactory,
+)
 from codex_prompt_artifact_user import CodexPromptArtifactUser
 from codex_prompt_executor import CodexPromptExecutor
+from codex_runner_factory import CodexRunnerFactory
 from codex_temp_file_manager import CodexTempFileManager
-from hc_codex_runner import CodexRunner, make_codex_runner
+from hc_codex_runner import CodexRunner
 from hooks.support.hook_utils import SubprocessError
-from llama.json_deserializer import JsonDeserializer
 from llama.json_serializer import JsonSerializer
 from process.subprocess.subprocess_error_factory import SubprocessErrorFactory
 from test_utils import TempDirTestBase
@@ -38,11 +41,8 @@ _MCP_CONFIG = """{
 }"""
 
 
-def _config_argument_builder() -> CodexMcpConfigArgumentBuilder:
-    return CodexMcpConfigArgumentBuilder(
-        deserializer=JsonDeserializer(),
-        serializer=JsonSerializer(),
-    )
+def _config_argument_builder() -> CodexConfigArgumentBuilding:
+    return CodexMcpConfigArgumentBuilderFactory().make()
 
 
 def _command_builder(
@@ -207,7 +207,7 @@ class TestCodexPromptExecution(TempDirTestBase):
         self.assertIsNone(subprocess_runner.run.call_args.kwargs["cwd"])
 
 
-class TestMakeCodexRunner(TempDirTestBase):
+class TestCodexRunnerFactory(TempDirTestBase):
     def test_retains_child_output_in_the_target_project_audit_directory(self):
         process = _subprocess_with_result("Reviewed")
         run = process.run.side_effect
@@ -219,12 +219,16 @@ class TestMakeCodexRunner(TempDirTestBase):
         process.run.side_effect = completed
         audit = self.output_dir / "audit"
         with (
-            patch("hc_codex_runner.SubprocessAdapter", return_value=process),
+            patch("codex_runner_factory.SubprocessAdapter", return_value=process),
             patch(
-                "hc_codex_runner.solid_coder_project_dir", return_value=audit
+                "codex_runner_factory.solid_coder_project_dir", return_value=audit
             ) as project_audit,
         ):
-            result = make_codex_runner(cwd="/target/project").run("prompt", timeout=30)
+            result = (
+                CodexRunnerFactory()
+                .make(cwd="/target/project")
+                .run("prompt", timeout=30)
+            )
 
         self.assertEqual(result, "Reviewed")
         project_audit.assert_called_with(Path("/target/project"))
@@ -233,7 +237,7 @@ class TestMakeCodexRunner(TempDirTestBase):
         self.assertIn("codex.stderr server startup warning", diagnostics)
 
     def test_returns_runner_without_writing_persistent_profile(self):
-        runner = make_codex_runner(mcp_config=_MCP_CONFIG)
+        runner = CodexRunnerFactory().make(mcp_config=_MCP_CONFIG)
 
         self.assertIsInstance(runner, CodexRunner)
         self.assertEqual(list(self.output_dir.iterdir()), [])

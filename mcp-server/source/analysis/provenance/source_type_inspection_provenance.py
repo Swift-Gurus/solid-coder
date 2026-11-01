@@ -21,3 +21,4 @@ class SourceTypeInspectionProvenance(BaseModel):
     destination: SourceSymbolProvenance
     verified: bool
     limitations: list[str] = Field(default_factory=list)
+    attempt_diagnostics: list[str] = Field(default_factory=list)

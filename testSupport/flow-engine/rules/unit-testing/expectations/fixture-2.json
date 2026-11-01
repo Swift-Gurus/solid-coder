@@ -1,0 +1,286 @@
+{
+  "live": {
+    "unit-testing": {
+      "rule": {
+        "workflow_id": "unit-testing",
+        "metrics": [
+          {
+            "step_id": "test_3.test_names",
+            "metric_id": "TEST-3",
+            "observation_id": "test_names",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "test_3.suite_naming",
+            "metric_id": "TEST-3",
+            "observation_id": "suite_naming",
+            "value": 0,
+            "severity": "COMPLIANT"
+          }
+        ],
+        "analysis_step_ids": [],
+        "final_severity": "SEVERE",
+        "is_exception": false,
+        "allow_auxiliary_steps": true,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/steps/test_3.classify_test_names/0/outputs/names",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_test_names/0/outputs/names/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_test_names/0/outputs/names/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_test_names/0/outputs/names/*/issues",
+          "op": "equals",
+          "expected": [
+            [],
+            [],
+            []
+          ]
+        },
+        {
+          "path": "/steps/test_3.classify_test_names/0/outputs/names",
+          "op": "metric_info",
+          "expected": "test_names",
+          "other": "/steps/test_3.classify_test_names/0/outputs/additional_info"
+        },
+        {
+          "path": "/steps/test_3.classify_suite_naming/0/outputs/suites",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_suite_naming/0/outputs/suites/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_suite_naming/0/outputs/suites/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/test_3.classify_suite_naming/0/outputs/suites/*/has_inconsistent_pattern",
+          "op": "equals",
+          "expected": [
+            false
+          ]
+        },
+        {
+          "path": "/steps/test_3.classify_suite_naming/0/outputs/suites",
+          "op": "metric_info",
+          "expected": "suite_naming",
+          "other": "/steps/test_3.classify_suite_naming/0/outputs/additional_info"
+        }
+      ],
+      "partial_metrics": true
+    },
+    "unit-testing-test-2": {
+      "rule": null,
+      "exception_steps": [],
+      "checks": [
+        {
+          "path": "/rule/metrics/*",
+          "op": "records",
+          "expected": [
+            {
+              "observation_id": "logic",
+              "value": 1
+            },
+            {
+              "observation_id": "phases",
+              "value": 0
+            },
+            {
+              "observation_id": "assertions",
+              "value": 3
+            },
+            {
+              "observation_id": "waiting",
+              "value": 0
+            },
+            {
+              "observation_id": "suite_organization",
+              "value": 1
+            },
+            {
+              "observation_id": "support_folder_placement",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_phases/0/outputs/phases",
+          "op": "records",
+          "expected": [
+            {
+              "location_contains": "testCheckout_whenAllowed_returnsTrue",
+              "issues": []
+            },
+            {
+              "location_contains": "testTotal_whenInitialized_returnsTen",
+              "issues": []
+            },
+            {
+              "location_contains": "testFormatting_whenConfigured_returnsConfiguredPrice",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_assertions/0/outputs/assertions",
+          "op": "records",
+          "expected": [
+            {
+              "location_contains": "testCheckout_whenAllowed_returnsTrue",
+              "issues_contains": "VACUOUS"
+            },
+            {
+              "location_contains": "testTotal_whenInitialized_returnsTen",
+              "issues_contains": "VACUOUS"
+            },
+            {
+              "location_contains": "testFormatting_whenConfigured_returnsConfiguredPrice",
+              "issues_contains": "VACUOUS"
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/files",
+          "op": "records",
+          "expected": [
+            {
+              "has_multiple_suites": false,
+              "has_suite_mixing_units": false,
+              "has_test_support_logic": true
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_logic/0/outputs/logic",
+          "op": "records",
+          "expected": [
+            {
+              "kind": "CONDITIONAL",
+              "purpose": "TEST_LOGIC"
+            }
+          ]
+        },
+        {
+          "path": "/steps/classify_test_waiting/0/outputs/waits",
+          "op": "equals",
+          "expected": []
+        },
+        {
+          "path": "/steps",
+          "op": "count",
+          "expected": 11
+        },
+        {
+          "path": "/steps/classify_test_logic/0/outputs/logic/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_logic/0/outputs/logic/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_logic/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_logic/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_phases/0/outputs/phases/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_phases/0/outputs/phases/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_phases/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_phases/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_assertions/0/outputs/assertions/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_assertions/0/outputs/assertions/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_assertions/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_assertions/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_waiting/0/outputs/waits/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_waiting/0/outputs/waits/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_waiting/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_waiting/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/files/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/files/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/supporting_declarations/*/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/supporting_declarations/*/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/folder_verification/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/folder_verification/evidence",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/additional_info/reasoning",
+          "op": "nonempty"
+        },
+        {
+          "path": "/steps/classify_test_organization/0/outputs/additional_info/evidence",
+          "op": "nonempty"
+        }
+      ]
+    }
+  }
+}

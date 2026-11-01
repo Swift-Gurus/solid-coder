@@ -4,13 +4,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from source.analyze_source_input import AnalyzeSourceInput
 from source.file_analysis_source import FileAnalysisSource
 from source.source_analysis_decision import SourceAnalysisDecision
 from source.source_analysis_operation_factory import SourceAnalysisOperationFactory
 from source.text_analysis_source import TextAnalysisSource
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestSourceMemberInventory

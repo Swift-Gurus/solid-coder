@@ -10,7 +10,7 @@ if HOOKS_DIR not in sys.path:
     sys.path.insert(0, HOOKS_DIR)
 
 import validate_swift_frontmatter as hook
-from _frontmatter_fixtures import BAD_CONTENT, CLEAN_CONTENT, llm_raw, mock_runner
+from hooks._frontmatter_fixtures import BAD_CONTENT, CLEAN_CONTENT, llm_raw, mock_runner
 
 
 class TestFix(unittest.TestCase):

@@ -11,7 +11,6 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from harness.rule.rule_applicability_context import RuleApplicabilityContext
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
@@ -30,6 +29,10 @@ from source.source_operation_registrations_factory import (
 )
 from source.source_search_context import SourceSearchContext
 
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
+
 """
 solid-name: TestLSPRepositoryRelationshipFlow
 solid-category: integration-test
@@ -46,12 +49,8 @@ class TestLSPRepositoryRelationshipFlow(unittest.TestCase):
         GitWorkingTreeFixture(self.run_root).initialize()
         self.project_directory = ProjectDirectory(path=self.run_root)
         fixture = (
-            _PROJECT_ROOT
-            / "tests"
-            / "principles"
-            / "LSP"
-            / "fixtures"
-            / "fixture-3.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/lsp/fixtures/fixture-3.swift"
         )
         local_fixture = self.run_root / "Fixture.swift"
         local_fixture.write_text(fixture.read_text(encoding="utf-8"), encoding="utf-8")

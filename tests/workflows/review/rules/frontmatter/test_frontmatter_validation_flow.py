@@ -14,10 +14,19 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
 from harness.rule.rule_scope import RuleScope
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
-from workflows.support.rule_workflow_checkpoint import RuleWorkflowCheckpoint
+
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
+from testSupport.workflows.review.validation.rule_workflow_checkpoint import (
+    RuleWorkflowCheckpoint,
+)
 
 
 class TestFrontmatterValidationFlow(RuleValidationFlowContract):
@@ -29,12 +38,8 @@ class TestFrontmatterValidationFlow(RuleValidationFlowContract):
             _PROJECT_ROOT / "references" / "principles" / "frontmatter" / "rule.md"
         ),
         fixture_path=(
-            _PROJECT_ROOT
-            / "tests"
-            / "principles"
-            / "frontmatter"
-            / "fixtures"
-            / "fixture-1.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/frontmatter/fixtures/fixture-1.swift"
         ),
         analysis=[],
         metrics=[
@@ -117,7 +122,8 @@ class TestFrontmatterValidationFlow(RuleValidationFlowContract):
 
     def test_uses_canonical_rule_detection_and_exception_instructions(self):
         self.review_unit = (
-            self.PROJECT_ROOT / "tests/principles/frontmatter/fixtures/fixture-2.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/frontmatter/fixtures/fixture-2.swift"
         ).read_text()
         ready = self._start()
         self.assertIsNone(ready.error, ready.error)

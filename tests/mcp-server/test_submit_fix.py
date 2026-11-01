@@ -6,7 +6,7 @@ import json
 import unittest
 from pathlib import Path
 
-from helpers import SubmitFindingsTestBase
+from submission_fixtures import SubmitFindingsTestBase
 
 
 def _write_review_output(tmp_dir: str, label: str, violations: list) -> None:

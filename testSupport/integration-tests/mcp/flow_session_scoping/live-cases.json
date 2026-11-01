@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "id": "flow_session_scoping:run_state_matches_child_session_id",
+      "category": "live_protocol_debug",
+      "workflow": null,
+      "contract": "flow_session_scoping.flow_session_scoping_e2e_live_base:FlowSessionScopingE2ELiveBase",
+      "method": "test_run_state_matches_child_session_id",
+      "configuration": {}
+    }
+  ]
+}

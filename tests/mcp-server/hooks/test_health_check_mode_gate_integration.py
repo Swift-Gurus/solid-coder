@@ -5,7 +5,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from _path_bootstrap import ensure_on_path
-from git_working_tree_fixture import GitWorkingTreeFixture
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 ensure_on_path(
     Path(__file__).resolve().parents[3] / "mcp-server" / "hooks",

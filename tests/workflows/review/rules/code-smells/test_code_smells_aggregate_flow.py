@@ -72,7 +72,8 @@ steps:
       review_unit: "{{item}}"
 """)
         self.code = (
-            _ROOT / "tests/principles/code-smells/fixtures/fixture-1.swift"
+            Path(__file__).resolve().parents[5]
+            / "testSupport/flow-engine/rules/code-smells/fixtures/fixture-1.swift"
         ).read_text()
         initial = self.driver.start()
         self.started = self.submit(

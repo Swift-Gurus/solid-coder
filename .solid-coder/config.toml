@@ -9,9 +9,7 @@ code_review_on_write_enabled = true
 # Uses ** glob: "tests/fixtures/**" matches any file under that directory.
 [hooks.pre_write_gate]
 exclude = [
-    "tests/**",
-    "testSupport/flow-engine/rules/unit-testing/fixtures/**",
-    "hooks/tests/**",
+    "testSupport/**/fixtures/**",
 ]
 
 # ── Flow engine ─────────────────────────────────────────────────────────────
@@ -67,6 +65,7 @@ model = "gpt-5.6-terra"
 # hook-invocation time — its own per-hook "timeout" entries are set
 # separately there and should stay comfortably above whatever you set here.
 timeout = 1000
+
 
 
 # ── Local server ──────────────────────────────────────────────────────────────

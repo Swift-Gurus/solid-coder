@@ -16,7 +16,7 @@ ensure_on_path(
 )
 
 from code_health_check import CodeHealthCheck
-from code_health_check_service import CodeHealthCheckService
+from code_health_check_service_factory import CodeHealthCheckServiceFactory
 from configured_health_checker_factory import ConfiguredHealthCheckerFactory
 from hc_runner_factory import (
     ClaudeRunnerStrategy,
@@ -70,7 +70,9 @@ class TestStrategyApplyEnv(unittest.TestCase):
         self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
 
     def test_codex_strategy_sets_session_type(self):
-        CodexRunnerStrategy(model="", timeout=300).apply_env()
+        CodexRunnerStrategy(
+            model="", timeout=300, runner_factory=MagicMock()
+        ).apply_env()
         self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
 
     def test_env_not_set_before_apply_env(self):
@@ -129,8 +131,8 @@ class TestSelectStrategy(unittest.TestCase):
         self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
 
 
-class TestCodeHealthCheckSetsEnv(unittest.TestCase):
-    """CodeHealthCheck sets SOLID_CODER_SESSION_TYPE for every backend."""
+class TestCodeHealthCheckScopesEnv(unittest.TestCase):
+    """CodeHealthCheck scopes the selected session identity for every backend."""
 
     def setUp(self):
         _clear_env()
@@ -157,13 +159,16 @@ class TestCodeHealthCheckSetsEnv(unittest.TestCase):
                 "local_runner_strategy.make_llama_server_runner",
                 return_value=MagicMock(),
             ),
-            patch("hc_codex_runner.make_codex_runner", return_value=codex_runner_mock),
+            patch(
+                "codex_runner_factory.CodexRunnerFactory.make",
+                return_value=codex_runner_mock,
+            ),
         ):
             workflow_factory.return_value.make.return_value.check.return_value = (
                 HealthCheckOutcome()
             )
             CodeHealthCheck(
-                CodeHealthCheckService(
+                CodeHealthCheckServiceFactory().make(
                     checker_factory=ConfiguredHealthCheckerFactory(
                         plugin_root=Path(__file__).resolve().parents[3],
                     ),
@@ -171,18 +176,22 @@ class TestCodeHealthCheckSetsEnv(unittest.TestCase):
                     current_directory=lambda: Path(__file__).resolve().parents[3],
                 )
             ).check("content", "f.swift", "Swift", "sid")
+            self.assertEqual(
+                workflow_factory.call_args.kwargs["strategy"].session_type,
+                "workflow",
+            )
 
-    def test_claude_backend_sets_session_type(self):
+    def test_claude_backend_restores_session_type(self):
         self._run_check_with_backend("claude")
-        self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
+        self.assertIsNone(os.environ.get(_ENV_KEY))
 
-    def test_local_backend_sets_session_type(self):
+    def test_local_backend_restores_session_type(self):
         self._run_check_with_backend("local")
-        self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
+        self.assertIsNone(os.environ.get(_ENV_KEY))
 
-    def test_codex_backend_sets_session_type(self):
+    def test_codex_backend_restores_session_type(self):
         self._run_check_with_backend("codex")
-        self.assertEqual(os.environ.get(_ENV_KEY), _EXPECTED)
+        self.assertIsNone(os.environ.get(_ENV_KEY))
 
     def test_env_not_set_before_check(self):
         self.assertIsNone(os.environ.get(_ENV_KEY))

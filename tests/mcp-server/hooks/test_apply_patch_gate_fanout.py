@@ -12,9 +12,9 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _gate_fixtures import HC, call_main
 from health_check_outcome import HealthCheckOutcome
 from health_violation import HealthViolation
+from hooks._gate_fixtures import HC, call_main
 from patch_review_context import PatchReviewContext
 from solid_coder_config import SolidCoderConfig
 from test_utils import parse_hook_output

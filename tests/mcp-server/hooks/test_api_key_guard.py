@@ -12,7 +12,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _gate_fixtures import FM, HC, LONG_SWIFT, call_main, event
+from hooks._gate_fixtures import FM, HC, LONG_SWIFT, call_main, event
 from llm_config import LlmConfig
 from solid_coder_config import SolidCoderConfig
 

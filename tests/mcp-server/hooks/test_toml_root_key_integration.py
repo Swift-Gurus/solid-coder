@@ -17,7 +17,7 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _gate_fixtures import FM, HC, LONG_SWIFT, call_main, event
+from hooks._gate_fixtures import FM, HC, LONG_SWIFT, call_main, event
 from test_utils import write_toml
 
 pytestmark = pytest.mark.usefixtures("isolated_configuration_home")

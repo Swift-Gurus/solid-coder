@@ -4,11 +4,12 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests"))
-
-from git_working_tree_fixture import GitWorkingTreeFixture
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from testSupport.shared.git_fixture.git_command_runner import GitCommandRunner
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 from testSupport.shared.git_fixture.working_tree_files import WorkingTreeFiles
 
 if __name__ == "__main__":

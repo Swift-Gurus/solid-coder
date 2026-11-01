@@ -5,12 +5,15 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from git_working_tree_fixture import GitWorkingTreeFixture
 from harness.project_context import ProjectDirectory
 from review.prepare_review_input import PrepareReviewInput
 from review.prepare_review_operation_factory import PrepareReviewOperationFactory
 from source.file_analysis_source import FileAnalysisSource
 from source.text_analysis_source import TextAnalysisSource
+
+from testSupport.shared.git_fixture.git_working_tree_fixture import (
+    GitWorkingTreeFixture,
+)
 
 """
 solid-name: TestPrepareReviewOperation

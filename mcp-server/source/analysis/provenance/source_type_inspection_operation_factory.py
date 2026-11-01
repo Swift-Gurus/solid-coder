@@ -47,7 +47,7 @@ class SourceTypeInspectionOperationFactory:
                     LanguageSourceAnalyzerRegistration(
                         language="swift",
                         analyzer=SwiftInspectionSessionFactory(
-                            documents=SourceKitDocumentFactory(),
+                            documents=SourceKitDocumentFactory().make(),
                             exclusions=DefaultExclusionCheckerFactory(),
                         ),
                     ),

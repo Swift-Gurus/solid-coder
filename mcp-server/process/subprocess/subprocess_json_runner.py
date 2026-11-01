@@ -1,12 +1,20 @@
-"""
-solid-name: SubprocessJsonRunner
-solid-category: service
-solid-description: Executes commands and returns their results as parsed objects with consistent error handling.
-"""
+"""Runs commands through injected execution and JSON parsing boundaries."""
 
 import json
 
-from hooks.support.hook_utils import SubprocessError, SubprocessRunning
+from harness.serialization.json_loading import JsonLoader, JsonLoading
+from process.subprocess.subprocess_error import SubprocessError
+from process.subprocess.subprocess_running import SubprocessRunning
+
+_DEFAULT_JSON_LOADER: JsonLoading = JsonLoader()
+
+
+"""
+solid-name: SubprocessJsonRunner
+solid-category: service
+solid-spec: [SPEC-075]
+solid-description: Produces parsed results from subprocess commands.
+"""
 
 
 class SubprocessJsonRunner:
@@ -15,8 +23,11 @@ class SubprocessJsonRunner:
     Reuses SubprocessRunning for execution; adds JSON parsing and error raising.
     """
 
-    def __init__(self, runner: SubprocessRunning) -> None:
+    def __init__(
+        self, runner: SubprocessRunning, loader: JsonLoading = _DEFAULT_JSON_LOADER
+    ) -> None:
         self._runner = runner
+        self._loader = loader
 
     def run(
         self, cmd: list, timeout: int | None = None, stdin=None, cwd: str | None = None
@@ -36,6 +47,6 @@ class SubprocessJsonRunner:
                 f"`{label}` exited with error" + (f":\n{stderr}" if stderr else "")
             )
         try:
-            return json.loads(stdout)
+            return self._loader.safe_load(stdout)
         except json.JSONDecodeError as exc:
             raise SubprocessError(f"`{cmd[0]}` produced invalid JSON: {exc}")

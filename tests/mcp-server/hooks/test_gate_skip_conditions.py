@@ -11,8 +11,8 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from _gate_fixtures import FM, HC, LONG_SWIFT, SHORT_SWIFT, call_main, event
 from health_check_outcome import HealthCheckOutcome
+from hooks._gate_fixtures import FM, HC, LONG_SWIFT, SHORT_SWIFT, call_main, event
 from solid_coder_config import SolidCoderConfig
 
 

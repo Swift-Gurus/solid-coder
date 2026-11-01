@@ -1,0 +1,45 @@
+{
+  "live": {
+    "code-smells": {
+      "rule": {
+        "workflow_id": "code-smells",
+        "metrics": [
+          {
+            "step_id": "static_logic_count",
+            "metric_id": "CS-1",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "class_struct_count",
+            "metric_id": "CS-2",
+            "observation_id": "value",
+            "value": 1,
+            "severity": "COMPLIANT"
+          },
+          {
+            "step_id": "inline_type_count",
+            "metric_id": "CS-3",
+            "observation_id": "value",
+            "value": 0,
+            "severity": "COMPLIANT"
+          }
+        ],
+        "analysis_step_ids": [
+          "analyze_source",
+          "select_declarations",
+          "classify_declarations",
+          "bind_classifications"
+        ],
+        "final_severity": "COMPLIANT",
+        "is_exception": false,
+        "allow_auxiliary_steps": false,
+        "source_index": 0,
+        "rule_result_count": 1
+      },
+      "exception_steps": [],
+      "checks": []
+    }
+  }
+}

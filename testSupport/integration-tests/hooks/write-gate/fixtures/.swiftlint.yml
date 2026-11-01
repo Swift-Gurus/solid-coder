@@ -1,0 +1,4 @@
+# Deliberately noncompliant review inputs; preserve their source.
+# No custom rules are configured here.
+only_rules:
+  - custom_rules

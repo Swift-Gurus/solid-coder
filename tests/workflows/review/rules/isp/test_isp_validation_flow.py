@@ -6,10 +6,9 @@ from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "tests/harness"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "testSupport/harness"))
 
 from harness.rule.rule_applicability_context import RuleApplicabilityContext
-from isp_rule_workflow_parameters import ISPRuleWorkflowParameters
 from review.normalized_review_unit import NormalizedReviewUnit
 from source.file_analysis_source import FileAnalysisSource
 from source.prepare_search_targets_input import PrepareSearchTargetsInput
@@ -18,11 +17,25 @@ from source.prepare_search_targets_operation_factory import (
 )
 from source.search_target_granularity import SearchTargetGranularity
 from source.source_search_context import SourceSearchContext
-from workflows.support.rule_analysis_expectation import RuleAnalysisExpectation
-from workflows.support.rule_metric_expectation import RuleMetricExpectation
-from workflows.support.rule_validation_flow_contract import RuleValidationFlowContract
-from workflows.support.rule_validation_scenario import RuleValidationScenario
-from workflows.support.rule_workflow_checkpoint import RuleWorkflowCheckpoint
+
+from testSupport.harness.workflow.parameters.isp_rule_workflow_parameters import (
+    ISPRuleWorkflowParameters,
+)
+from testSupport.workflows.review.expectations.rule_analysis_expectation import (
+    RuleAnalysisExpectation,
+)
+from testSupport.workflows.review.expectations.rule_metric_expectation import (
+    RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_validation_flow_contract import (
+    RuleValidationFlowContract,
+)
+from testSupport.workflows.review.validation.rule_validation_scenario import (
+    RuleValidationScenario,
+)
+from testSupport.workflows.review.validation.rule_workflow_checkpoint import (
+    RuleWorkflowCheckpoint,
+)
 
 """
 solid-name: TestISPValidationFlow
@@ -38,7 +51,8 @@ class TestISPValidationFlow(RuleValidationFlowContract):
     SCENARIO = RuleValidationScenario(
         workflow_id="isp",
         rule_path=_PROJECT_ROOT / "references/principles/ISP/rule.md",
-        fixture_path=_PROJECT_ROOT / "tests/principles/ISP/fixtures/fixture-1.swift",
+        fixture_path=Path(__file__).resolve().parents[5]
+        / "testSupport/flow-engine/rules/isp/fixtures/fixture-1.swift",
         analysis=[
             RuleAnalysisExpectation(step_id="classify_members", output={}),
         ],

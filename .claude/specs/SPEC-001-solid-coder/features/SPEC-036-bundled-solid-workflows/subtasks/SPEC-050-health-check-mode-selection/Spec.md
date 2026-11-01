@@ -25,6 +25,9 @@ health_check_mode = "workflow" # "legacy" or "workflow"
 
 ## Scope and Construction
 
+The Codex session tool-selection/output-budget follow-up and its ordered plan are
+tracked in [SPEC-077](bugs/SPEC-077-codex-session-tool-policy/Spec.md).
+
 - Add a typed selector under the existing feature-flags model; default to
   `workflow`, reject any other value, and preserve local-over-project precedence.
 - Reuse the shared health-check service and factory contract. One object factory

@@ -548,8 +548,9 @@ class TestCoLocatedMetricExecution(unittest.TestCase):
 
     def _write_aggregate_workflow(self) -> None:
         fixture = (
-            Path(__file__).resolve().parents[3] / "tests/mcp-server/harness"
-        ) / "fixtures/aggregate_co_located_metrics/workflow.yaml"
+            Path(__file__).resolve().parents[3]
+            / "testSupport/mcp-server/harness/aggregate/fixtures/co-located-metrics/workflow.yaml"
+        )
         self.workflow_path.write_text(
             fixture.read_text(encoding="utf-8"), encoding="utf-8"
         )

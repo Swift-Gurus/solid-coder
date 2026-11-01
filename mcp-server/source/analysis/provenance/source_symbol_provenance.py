@@ -5,12 +5,18 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 from source.analysis.provenance.source_declaration_symbol import SourceDeclarationSymbol
+from source.analysis.provenance.source_repository_declaration_symbol import (
+    SourceRepositoryDeclarationSymbol,
+)
 from source.analysis.provenance.source_sdk_symbol import SourceSDKSymbol
 from source.analysis.provenance.source_symbol_ownership import SourceSymbolOwnership
 from source.analysis.provenance.source_unresolved_symbol import SourceUnresolvedSymbol
 
 SourceSymbolResolution = Annotated[
-    SourceDeclarationSymbol | SourceSDKSymbol | SourceUnresolvedSymbol,
+    SourceDeclarationSymbol
+    | SourceRepositoryDeclarationSymbol
+    | SourceSDKSymbol
+    | SourceUnresolvedSymbol,
     Field(discriminator="kind"),
 ]
 
