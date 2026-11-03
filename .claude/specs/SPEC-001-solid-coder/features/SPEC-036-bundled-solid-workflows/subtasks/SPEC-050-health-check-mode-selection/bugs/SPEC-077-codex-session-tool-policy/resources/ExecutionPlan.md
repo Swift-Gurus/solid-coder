@@ -1,13 +1,29 @@
 # SPEC-077 execution plan
 
-Status: group 3a completed on 2026-10-31, followed by the four explicitly authorized default Codex live gate cases. Stopped before 3b/3c. Follow the [spec](../Spec.md), especially its runtime/support responsibility tables and interface signatures. Preserve unrelated staged/unstaged work. No prompt wording changes; this record does not authorize another implementation group or live sweep.
+## Final checkpoint — 2026-11-02
 
-## Current implementation checkpoint
+**SPEC-077 is complete for the tool-selection/output-budget transport defect.** The user authorized step 4 after group 3c and its offline validation were complete. Historical paused/red-test notes below are superseded by this checkpoint. The [spec](../Spec.md) and [handover](../../../../../../../../../docs/handover-spec077-3c-lifecycle.md) distinguish transport validation from unrelated live gate and deployment issues.
 
-- Applied: group 3a's five new runtime classes, extended config adapter, injected runner factory, preserved CLI policy, native continuation selection and updated constructor/mock consumers. The earlier caller/adapter mismatch is resolved; make_codex_runner has no remaining Python consumers or compatibility shim.
-- Not applied: typed-reader changes (3b), standalone shared-session command wiring (3c), or the permanent real-client loopback regression (4).
-- Validation: **93 passed, 4 subtests passed**; Ruff and scoped diff checks pass. One pytest warning concerns an already-imported support plugin. Results below under test-first evidence are historical, not the current pass count.
-- Review remains enabled. The user authorized disabling only for the bounded wiring and its consumer updates; it was restored before checks. No reader bypass, strategy merge or test-suite restructuring was performed.
+- Completed the existing production-policy, typed-reader and shared-runner integration from groups 3a–3c.
+- Added three permanent offline real-client regressions under `tests/integration-tests/mcp/transport/test_codex_tool_output.py`; support mirrors the boundary under `testSupport/integration-tests/mcp/codex_tool_output/`.
+- Reused both production command builders and the actual policy adapter; reused CodexSessionProcess/Execution/OutputWriter, artifact creation, production MCPServerFactory, JSON adapters and content hashing.
+- New support stages anonymous unchanged model metadata and synthetic payloads, configures a loopback-only provider, coordinates the probe and reads the captured provider boundary. Fake provider/MCP scripts and metadata stay in the owning fixtures directory.
+- Real client: `codex-cli 0.164.0`, selected metadata `gpt-5.6-terra` / `code_mode_only`. No model-catalog override setting, real credentials, external inference, fixed sleeps or exec pragma.
+- Both gate/shared commands expose only the selected synthetic MCP tool. Direct namespace `mcp__probe_flow` exposes `flow_next`, excludes `unused_probe` and preserves the full payload and all 3000 row IDs/sentinels. Wrapped controls retain 1210 rows and lose the middle sentinel despite global/per-tool 500000 budgets.
+- Nondefault real-boundary checks isolate per-tool precedence: tool/global 65536/2048 retains all 3000 rows; tool/global 2048/65536 retains 305 rows and reports truncation.
+- Each run records exact command, raw provider requests, model metadata, payload, MCP calls and process diagnostics in ignored artifacts. Missing Codex is an explicit unavailable-coverage skip; incomplete captures/client failures fail with retained diagnostics.
+- Final `mise run test`: **3461 passed, 375 subtests passed, 4 existing skips**, 193.05 seconds. Group counts: 1096 / 1523 / 293 / 252 / 297; subtests: 145 / 144 / 20 / 66 / 0. Focused policy/lifecycle/transcript/transport: **260 passed, 36 subtests**, 10.67 seconds. Scoped Ruff, formatting and whitespace checks pass.
+- Public package smoke coverage confirms tests/testSupport are excluded. No step-4 production code, workflow prompts, scoring, existing review expectations, review configuration or tool-name constants changed. No additional real-model live runs. The user subsequently authorized the SPEC-077 checkpoint commit with normal hooks; no push is authorized and the separate review-context guard/SPEC-076 draft remain outside this commit.
+- The cached loaded plugin remains 1.7.24 without the separate context guard. The latest authorized aggregate smoke completed but failed ISP coverage. Neither deployment nor SPEC-076 coverage is closed by these transport checks.
+
+Exact validation commands:
+```sh
+mise exec -- python -m pytest tests/integration-tests/mcp/transport/test_codex_tool_output.py -q -s --tb=short
+mise exec -- python -m pytest tests/mcp-server/health tests/harness/session tests/harness/codex tests/harness/codex_protocol tests/integration-tests/mcp/transport -q --tb=short
+mise run test
+```
+
+Reports: `.solid-coder/.artifacts/test/spec077-loopback/validation.json`, `offline-completion.log`; session evidence: `.solid-coder/.artifacts/test/codex/e2e/offline-transport/`. Temporary exploratory scripts were removed. No further implementation group is pending in SPEC-077.
 
 ## 1. Confirm the bounded design and consumers
 
@@ -69,36 +85,55 @@ Checkpoint: present effective arguments for legacy and aggregate gate, with actu
 
 ### 3b. Separate typed transcript responsibilities
 
-- [ ] Extend CodexToolCallEvent with optional native namespace and namespace-aware identity matching. Keep wrapped-argument parsing in JavaScriptArgumentsParser.
-- [ ] Extract CodexToolResponseNormalizer and CodexToolFailureClassifier from existing behavior. Inject typed decoders / JSON boundary operations; do not duplicate response interpretation in the protocol reader.
-- [ ] Keep correlation and completion-record construction together in CodexToolCompletionParser. Add complete(call, output, tool); inject normalization and failure-classification callables. Preserve parse/failed behavior for existing callers.
-- [ ] Add CodexTranscriptEventCollector and the data-only CodexTranscriptEvents projection. Confine format discrimination to collection; CodexProtocolReader consumes typed grouped events.
-- [ ] Add support-only CodexTranscriptReaderFactory to assemble the above. Update existing health/stage readers, protocol verifiers, gate assembly, comparison support and offline tests to receive their parse/failed/collection dependencies at construction. Inspect nested callsites; do not automatically rewrite source-under-test fixtures.
-- [ ] Count correlated plain-text direct responses as success, exclude unrelated namespaces, preserve non-workflow failure evidence and unanswered-call handling. Do not weaken terminal-tool/post-completion assertions.
-- [ ] Fix frontmatter on the touched support classes in the same group; no model-prompt or workflow edits.
-- [ ] Run native, flattened and wrapped transcript regressions, including legacy health/stage readers and gate protocol verification. Use the same saved fixtures and expectations.
+- [x] Extend CodexToolCallEvent with optional native namespace and namespace-aware identity matching. Keep wrapped-argument parsing in JavaScriptArgumentsParser.
+- [x] Extract CodexToolResponseNormalizer and CodexToolFailureClassifier from existing behavior. Inject typed decoders / JSON boundary operations; do not duplicate response interpretation in the protocol reader.
+- [x] Keep correlation in CodexToolCompletionParser and construction in the user-approved CodexToolCompletionBuilder. Consumers receive parser.parse and classifier.failed separately; the parser has no complete/failed facade methods.
+- [x] Add CodexTranscriptEventCollector and the data-only CodexTranscriptEvents projection. Confine format discrimination to collection; CodexProtocolReader consumes typed grouped events.
+- [x] Add support-only CodexTranscriptReaderFactory to assemble the above. Update existing health/stage readers, protocol verifiers, gate assembly, comparison support and offline tests to receive their parse/failed/collection dependencies at construction. Inspect nested callsites; do not automatically rewrite source-under-test fixtures.
+- [x] Count correlated plain-text direct responses as success, exclude unrelated namespaces, preserve non-workflow failure evidence and unanswered-call handling. Do not weaken terminal-tool/post-completion assertions.
+- [x] Fix frontmatter on the touched support classes in the same group; no model-prompt or workflow edits.
+- [x] Run native, flattened and wrapped transcript regressions, including legacy health/stage readers and gate protocol verification. Use the same saved fixtures and expectations.
 
-Checkpoint: show typed observations for direct and historical formats. New helpers belong under testSupport/harness/codex_protocol/; no production import of test support.
+Checkpoint: direct namespaced calls are recognized without consuming unrelated-server responses; direct plain text succeeds while unconfirmed exec text still requires matching server evidence. Protocol helpers belong under testSupport/harness/codex_protocol/; timing helpers stay with transcript comparison support. No production import of test support.
 
-### 3c. Reuse the adapter in explicit shared-session requests
+### Group 3b completed — 2026-11-01
 
-- [ ] Add CodexLiveSessionCommandBuilder under testSupport/harness/session/, injecting the production CodexConfigArgumentBuilding contract. Reuse CodexMcpConfigArgumentBuilderFactory for assembly.
-- [ ] Add canonical-default budget field to LiveSessionRequest and populate it from selected profiles where available. Both global and per-tool settings use the request's same value.
-- [ ] Supply the command-building callable to CodexLiveSessionRunner through CodexLiveSessionRunnerFactory. Update CodexTestBase, existing command support and the artifact-only LiveGateExecution construction site without launching another session.
-- [ ] Preserve plugin bootstrap/configuration without inline MCP inputs; validate explicit MCP/selection inputs through the same adapter. Inspect the environment probe's placeholder input and actual consumers rather than guessing its configuration semantics.
-- [ ] Verify budget, allowlist and plugin-isolation behavior through existing offline session subprocess mocks. Add only behavioral coverage for demonstrated gaps; no new suites per rule or model.
+- Shared parsing, normalization, failure classification, completion construction, typed collection and factory assembly are wired into both legacy and workflow test consumers. The factory centralizes shared construction in one method returning CodexTranscriptReaderComponents; existing caller-facing factory methods remain.
+- Legacy health submission interpretation is unchanged. The proposed extra legacy submission classes were not added. The user authorized a scoped review bypass for bounded legacy wiring, then explicitly extended it only to constructor/import updates in TestCodexProtocolReader, TestCodexReviewStageEvidenceReader and SolidReviewComparisonE2ELiveBase. Review was restored after each bounded patch and was enabled for tests. No persistent exclusions or config changes were introduced.
+- Comparison timing reuses CodexReviewStageEvidenceReader.startup. CodexReviewStageBoundaryReader owns interval selection; CodexTokenUsageWindowSelector supplies bounded usage for both stage and startup. The existing whole-transcript usage reader remains unchanged.
+- NormalizedCodexToolResponse preserves MCP-envelope confirmation. Direct native responses can be plain text; exec-wrapped plain text remains unconfirmed without an MCP envelope or matching completed server/session evidence. The first focused run exposed two existing wrapper-evidence regressions (82 passed, 2 failed); fixed shared completion metadata without changing either assertion. Final focused result: **84 passed, 16 subtests passed**.
+- Full command: mise run test. All five configured groups passed: engine/workflows **1096 +145 subtests**; MCP server **1517 +144 subtests, 4 skipped**; harness/integration/shared **282 +20 subtests**; scripts **252 +66 subtests**; Apple/skills/version bumper **297**. Total: **3444 passed, 375 subtests passed, 4 existing skips** in 287.72 seconds. One existing pytest plugin import warning remains.
+- Saved-run checks (no model execution): legacy fixture-2 retained one successful submission across seven principle families; incomplete aggregate fixture-2 yielded one flow_next attempt, one failed response, zero successful continuations and no inferred completion.
+- Ruff safe fixes/format/check passed for 31 Python files. git diff --check passed. No production runtime, public workflow, prompt wording, scoring or fixture-expectation changes. No live runs or new commit in this group. The prior combined commit remains 3f9839b4.
+- Offline log: .solid-coder/.artifacts/test/commit-checkpoints/spec077-3b-offline.log. The parked patch and pending-decision records below are historical; the core is now applied and wired. **Stop before group 3c and the permanent loopback regression.** SPEC-077 remains in-progress.
 
-Decision checkpoint before writing CodexLiveSessionRunner: its existing setup/install/execution/evidence responsibilities may still trigger SRP. If required, show an exact additional lifecycle split and obtain a design decision first. Do not silently add lifecycle helpers, disable review or spread construction into consumers to avoid the finding.
+### 3c. Reuse the adapter in explicit shared-session requests — complete offline
+
+Historical test-first checkpoint — 2026-11-01: extended the existing command parity fixture to capture parameterized requests at the mocked process boundary and resolve effective CLI settings using the existing ConfigMerger. The four new cases fail as expected; the three existing controls pass. Failures: inline MCP selection is ignored, nondefault budgets are absent from LiveSessionRequest (two launch modes), and unknown explicit servers are not rejected. No model execution or prompt edits.
+
+Applied independently: CodexLiveSessionCommandBuilder, the request's canonical-default budget field, and CodexLiveSessionRunnerFactory. A direct offline builder control passed with the production adapter: 32768 global/per-tool budget, selected direct namespace, closed unselected server, and preserved plugin config loading. That intermediate integration regression is now green.
+
+Initial review checkpoint (superseded): the runner patch was rejected and NOT written. It only injected artifact creation / command composition and replaced the inline argv in _execute_process. Review demands a broader split of existing setup, plugin provisioning, execution, and static artifact/evidence capture. User decision requested: scoped bypass for bounded wiring/constructor updates, or review the lifecycle split first. Review remains enabled; no bypass is inherited from 3b.
+
+If the lifecycle alternative is selected, the additional scope is four roles: setup (_write_config, _link_auth and child environment), provisioning (_install_plugin and copied-config trust), execution (_execute_process, _execute and result/session-ID reading), capture (_preserve_runtime and _write_execution_evidence). The runner retains sequencing, timing, failure propagation and cleanup. Factories would supply callable capabilities; existing private-method test patches would move to those injected capabilities with the same assertions. Artifact-only gate capture would receive setup/capture capabilities without starting a session. This was the initial alternative; the later lifecycle decision below approved it, and it is now implemented.
+
+- [x] Add CodexLiveSessionCommandBuilder under testSupport/harness/session/, injecting the production CodexConfigArgumentBuilding contract. Reuse CodexMcpConfigArgumentBuilderFactory for assembly.
+- [x] Add canonical-default budget field to LiveSessionRequest and populate it from selected profiles where available. Both global and per-tool settings use the request's same value.
+- [x] Supply the command-building callable to CodexLiveSessionRunner through CodexLiveSessionRunnerFactory. Update CodexTestBase, existing command support and the artifact-only LiveGateExecution construction site without launching another session.
+- [x] Preserve plugin bootstrap/configuration without inline MCP inputs; validate explicit MCP/selection inputs through the same adapter. Inspect the environment probe's placeholder input and actual consumers rather than guessing its configuration semantics.
+- [x] Verify budget, allowlist and plugin-isolation behavior through existing offline session subprocess mocks. Add only behavioral coverage for demonstrated gaps; no new suites per rule or model.
+
+Lifecycle decision — 2026-11-02: user authorized fixing the shared runner structure after the actual review findings were shown. Apply the setup/provisioning/execution/capture split recorded in the spec, keep orchestration and failure cleanup in the runner, and migrate the existing assertions to their owners. Factory assembly supplies typed callables; no lifecycle review bypass. Inspect/reuse existing adapters and models as recorded in the spec. Stop before the permanent real-client transport regression; no live runs or prompt changes.
 
 Checkpoint: show gate versus standalone effective settings and any plugin-supplied-server limitation; claim restrictions only for the configured servers actually governed by this adapter.
 
 ## 4. Validate offline
 
-- [ ] Run focused configuration, runner, continuation and typed-transcript tests.
-- [ ] Turn the confirmed loopback experiment into a bounded offline regression using the installed client and a scripted local provider, with all URLs restricted to loopback and no real credentials or model requests. Keep test bodies under tests/ and synthetic MCP/provider support under the matching root testSupport/ owner; keep generated files ignored.
-- [ ] Compare wrapped control and direct MCP routing with identical model metadata and synthetic payload. Inspect actual registered tool definitions and the next captured provider request: all expected rows/sentinels retained, no truncation marker, unused tool excluded. No pragma is supplied.
-- [ ] Check a nondefault per-tool budget through the real boundary, preserving truthful unavailable capture and error diagnostics.
-- [ ] Run relevant import/lint checks and diff checks. Record pre-existing unrelated failures without refactoring them.
+- [x] Run focused configuration, runner, continuation and typed-transcript tests.
+- [x] Turn the confirmed loopback experiment into a bounded offline regression using the installed client and a scripted local provider, with all URLs restricted to loopback and no real credentials or model requests. Keep test bodies under tests/ and synthetic MCP/provider support under the matching root testSupport/ owner; keep generated files ignored.
+- [x] Compare wrapped control and direct MCP routing with identical model metadata and synthetic payload. Inspect actual registered tool definitions and the next captured provider request: all expected rows/sentinels retained, no truncation marker, unused tool excluded. No pragma is supplied.
+- [x] Check a nondefault per-tool budget through the real boundary, preserving truthful unavailable capture and error diagnostics.
+- [x] Run relevant import/lint checks and diff checks. Record pre-existing unrelated failures without refactoring them.
 
 Checkpoint: report exact commands, tool identity/allowlist, retained-content evidence and remaining limitations. Configuration parsing alone is insufficient evidence of routing.
 
@@ -129,6 +164,26 @@ Metrics IDs under .solid-coder/.artifacts/test/live-cases/: 2f0fff09d03a4b13b4e0
 Preflight reproduced the known 3b namespaced-reader failure (1 failed / 18 passed). The default gate uses the completion parser, which passed its direct-response checks; the failing protocol reader is used by standalone workflow debugging. Do not mark that compatibility requirement complete because the gate ran.
 
 ## Completion
+
+### Combined commit completed and 3b checkpoint — 2026-11-01
+
+#### Follow-up: revised core approved; additional reader design decision pending
+
+The user approved the revised parser/correlation-only and completion-builder split. Write review accepted CodexToolCompletionBuilder and the revised CodexToolCompletionParser; native namespace identity and injected JavaScript argument parsing changes also passed. Recorded-native-response checks passed for namespace matching, call-ID correlation, preserved arguments/text and success classification.
+
+The consumer patch was rejected atomically and was not written. CodexProtocolReader first required separating existing comparison startup analysis. A standalone startup helper was then rejected as duplication of CodexReviewStageEvidenceReader. Reusing the existing comparison reader exposed further existing structure findings: its static boundary helpers and usage scan require collector/token-reader delegation. CodexHealthReviewTranscriptReader was separately blocked on mixed native-event decoding, submission construction, success evaluation and file-name collection. These exceed the reviewed parser/builder split; the user has been asked whether to see that additional design or authorize the reader splits using existing capabilities. No review bypass was used.
+
+The accepted core constructor changes were parked under ignored commit-checkpoints/spec077-approved-parser-builder-core.patch, then the two currently used files were restored to their committed versions to keep historical consumers usable while the design decision is pending. CodexToolCompletionBuilder and the independent extractions remain as untracked support work. No factory, protocol-reader or consumer wiring has landed; 3b remains incomplete. No live runs, prompts, scoring or fixture expectations changed.
+
+The combined repository/test reorganization, configured output budgets and existing SPEC-075 SourceKit fixes were committed as `3f9839b4e314ee0c66a822b1553f3ec51403ccc4`. Every normal Git hook ran: SwiftFormat, SwiftLint, Ruff, branch/message validation and all five offline test groups. Results: **3442 passed, 375 subtests passed, 4 skipped**. No hooks were bypassed. The normal message hook supplied the branch-based subject; the commit body records the combined scope. No push was performed.
+
+Hook validation used an isolated staged-tree clone to preserve separately pending work. Three wiring corrections were required: remove obsolete tests/hooks and tests/mcp directory arguments, initialize existing runtime compatibility paths in isolated pytest subprocesses, and explicitly register the SPEC-075 gate_result fixture. The validated commit was then integrated into the original branch after checking its HEAD, staged tree and lack of unstaged tracked changes. Pending untracked SPEC-076 docs and the 3b regression were preserved.
+
+3b has started but is incomplete. Applied independent support extractions: CodexToolResponseNormalizer, CodexToolFailureClassifier, CodexTranscriptEvents, CodexTranscriptLineDecoder and CodexTranscriptEventCollector. The line decoder is a small write-review-requested separation from grouping; its typed callable dependencies are recorded in the spec. Independent checks against the recorded native responses matched the existing parser. Historical transcript checks: **31 passed, 16 subtests passed**.
+
+Write review rejected the approved completion-parser patch with SRP-2/SRP-3, demanding additional separation of correlation, completion construction and failure delegation. This conflicts with the approved design's explicit choice to retain correlation and completion construction together. The parser patch was not written. The partially wired event-model change was parked and restored to the committed version, keeping historical consumers usable. A user decision is pending: review an expanded split or authorize a scoped bypass for the bounded approved parser patch. Review remains enabled. No live runs, prompt wording changes or workflow scoring changes occurred.
+
+The following older checkpoint sections describe earlier unsuccessful attempts, not the current commit state.
 
 ### Combined commit checkpoint — 2026-10-31
 
@@ -161,7 +216,7 @@ No commit was created. The requested fixes are staged; remaining commit blockers
 
 - [x] Factory selection reaches the actual child session in both gate modes.
 - [x] Required MCP tools are directly exposed with the configured budgets and compatible continuation guidance.
-- [ ] Existing typed readers accept both direct namespaced and historical formats.
-- [ ] Offline regressions pass with no production/test-support packaging dependency.
+- [x] Existing typed readers accept both direct namespaced and historical formats.
+- [x] Offline regressions pass with no production/test-support packaging dependency.
 - [x] Any separately authorized live evidence is reported without claiming that correct transport fixes unrelated classifications or fixture coverage.
 

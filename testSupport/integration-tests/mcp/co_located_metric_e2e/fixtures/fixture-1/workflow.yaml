@@ -1,0 +1,55 @@
+
+id: co-located-metric-live
+name: Co-Located Metric Live Contract
+max_turns: 2
+rule: {}
+steps:
+  - id: classify_actions
+    type: agent
+    prompt: |
+      Submit exactly these three observations as the `actions` output:
+
+      - name: initialize
+        is_lifecycle: true
+      - name: load
+        is_lifecycle: false
+      - name: save
+        is_lifecycle: false
+
+      Do not calculate or submit any metric.
+    outputs:
+      - name: actions
+        type: data
+        schema:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, is_lifecycle]
+            properties:
+              name: {type: string}
+              is_lifecycle: {type: boolean}
+    metrics:
+      - id: action_count
+        metric_id: LIVE-ACTIONS
+        value: {type: integer, minimum: 0}
+        scoring:
+          source: actions
+          when:
+            ref: "{{item.is_lifecycle}}"
+            equals: false
+          severe: {operator: greater_than_or_equal, value: 2}
+      - id: total_count
+        metric_id: LIVE-TOTAL
+        value: {type: integer, minimum: 0}
+        scoring:
+          source: actions
+          severe: {operator: greater_than_or_equal, value: 3}
+  - id: classify_exception
+    type: exception
+    depends_on: [action_count, total_count]
+    prompt: |
+      Submit `is_exception` as false. Explain that this locked live
+      fixture intentionally exercises deterministic metric derivation.

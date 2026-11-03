@@ -7,7 +7,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from testSupport.harness.codex_protocol.reader import CodexProtocolReader
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
+)
 from testSupport.harness.codex_protocol.transcript_records import call, output
 from testSupport.harness.live_review.gate.live_workflow_protocol_verification import (
     LiveWorkflowProtocolVerification,
@@ -46,7 +48,9 @@ class CodexProtocolFixture(unittest.TestCase):
         context = SimpleNamespace(
             llm=SimpleNamespace(backend="codex"), FIXTURE=self.fixture, assertions=self
         )
-        self.sut = LiveWorkflowProtocolVerification(context, CodexProtocolReader().read)
+        self.sut = LiveWorkflowProtocolVerification(
+            context, CodexTranscriptReaderFactory().make_protocol_reader().read
+        )
         self.run = PreservedLiveWorkflowRun(
             session=LiveSessionResult("child", "done", self.root),
             run_directory=self.root / "flow-run",

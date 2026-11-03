@@ -1,0 +1,4 @@
+{"timestamp":"2026-10-31T00:00:00Z","type":"response_item","payload":{"type":"function_call","call_id":"other","namespace":"mcp__other","name":"flow_next","arguments":"{}"}}
+{"timestamp":"2026-10-31T00:00:01Z","type":"response_item","payload":{"type":"function_call_output","call_id":"other","output":[{"type":"input_text","text":"UNRELATED_RESPONSE"}]}}
+{"timestamp":"2026-10-31T00:00:02Z","type":"response_item","payload":{"type":"function_call","call_id":"next","namespace":"mcp__solid_coder_flow_engine","name":"flow_next","arguments":"{\"run_id\":\"isolated-run\",\"outputs\":{}}"}}
+{"timestamp":"2026-10-31T00:00:03Z","type":"response_item","payload":{"type":"function_call_output","call_id":"next","output":[{"type":"input_text","text":"Wall time: 0.002 seconds\nOutput:"},{"type":"input_text","text":"Flow complete."}]}}

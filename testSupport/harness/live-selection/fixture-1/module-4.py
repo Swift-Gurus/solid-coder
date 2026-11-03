@@ -4,6 +4,9 @@ import json
 from types import SimpleNamespace
 from unittest import TestCase
 
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
+)
 from testSupport.harness.live_review.gate.live_gate_protocol_verification import (
     LiveGateProtocolVerification,
 )
@@ -25,7 +28,12 @@ def gate_with_transcript(tmp_path, mode, records):
     transcript = tmp_path / "codex-runtime/sessions/rollout-1.jsonl"
     transcript.parent.mkdir(parents=True)
     transcript.write_text("\n".join(json.dumps(record) for record in records))
-    return LiveGateProtocolVerification(context)
+    readers = CodexTranscriptReaderFactory()
+    return LiveGateProtocolVerification(
+        context,
+        readers.make_completion_parser().parse,
+        readers.make_failure_classifier().failed,
+    )
 
 
 """

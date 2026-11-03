@@ -12,6 +12,9 @@ from harness.rule.rule_review_provenance import RuleReviewProvenance
 from harness.rule.rule_review_result import RuleReviewResult
 from source.analysis.provenance.resolved_type_inspections import ResolvedTypeInspections
 
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
+)
 from testSupport.harness.evidence.live_gate_event import LiveGateEvent
 from testSupport.harness.live_review.assertions.check import LiveReviewCheck
 from testSupport.harness.live_review.assertions.expectation import LiveReviewExpectation
@@ -99,6 +102,8 @@ def gate_result(tmp_path):
                 )
             ],
         )
-        return LiveGateResultVerification(case), directory
+        return LiveGateResultVerification(
+            case, CodexTranscriptReaderFactory().make_health_reader().read
+        ), directory
 
     return persist

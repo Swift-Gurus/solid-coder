@@ -2,6 +2,7 @@
 
 import json
 import tomllib
+from dataclasses import replace
 from subprocess import CompletedProcess
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -12,8 +13,11 @@ from health.codex.codex_command_builder import CodexCommandBuilder
 from health.codex.codex_mcp_config_argument_builder_factory import (
     CodexMcpConfigArgumentBuilderFactory,
 )
+from scoring.config_merger import ConfigMerger
 
-from testSupport.harness.session.codex_live_session_runner import CodexLiveSessionRunner
+from testSupport.harness.session.codex_live_session_runner_factory import (
+    CodexLiveSessionRunnerFactory,
+)
 from testSupport.harness.session.live_session_artifact_scope import (
     LiveSessionArtifactScope,
 )
@@ -30,8 +34,9 @@ solid-description: Captures shared-runner and gate Codex arguments with their is
 def codex_commands(tmp_path):
     home = tmp_path / "home"
     home.mkdir()
-    runner = CodexLiveSessionRunner()
-    runner._write_config(home, tmp_path)
+    CodexLiveSessionRunnerFactory().make_components().configuration.write(
+        home, tmp_path
+    )
     config = tomllib.loads((home / "config.toml").read_text())
     destination = tmp_path / "last-message.txt"
     request = LiveSessionRequest(
@@ -47,12 +52,23 @@ def codex_commands(tmp_path):
     completed = CompletedProcess(
         [], 0, '{"type":"thread.started","thread_id":"fixture"}\n', ""
     )
-    with patch(
-        "testSupport.harness.session.codex_live_session_runner.subprocess.run",
-        return_value=completed,
-    ) as process:
-        runner._execute(request, {"CODEX_HOME": str(home)}, destination, tmp_path)
-    workflow = process.call_args.args[0]
+
+    def capture(**overrides):
+        selected_request = replace(request, **overrides)
+        with patch(
+            "testSupport.harness.session.codex_live_session_runner_factory.subprocess.run",
+            return_value=completed,
+        ) as process:
+            CodexLiveSessionRunnerFactory().make_components().execution.execute(
+                selected_request, {"CODEX_HOME": str(home)}, destination, tmp_path
+            )
+        arguments = process.call_args.args[0]
+        return SimpleNamespace(
+            arguments=arguments,
+            settings=codex_effective_configuration(arguments, config),
+        )
+
+    workflow = capture().arguments
     gate = CodexCommandBuilder(
         model=request.model,
         mcp_config=json.dumps(
@@ -60,7 +76,7 @@ def codex_commands(tmp_path):
         ),
         config_argument_builder=CodexMcpConfigArgumentBuilderFactory().make(),
     ).build(destination)
-    return SimpleNamespace(workflow=workflow, gate=gate, config=config)
+    return SimpleNamespace(workflow=workflow, gate=gate, config=config, capture=capture)
 
 
 """
@@ -71,14 +87,23 @@ solid-description: Reads the effective Codex output budget from session configur
 
 
 def codex_output_budget(command, configuration):
-    budget = (
-        None
-        if "--ignore-user-config" in command
-        else configuration.get("tool_output_token_limit")
+    return codex_effective_configuration(command, configuration).get(
+        "tool_output_token_limit"
     )
+
+
+"""
+solid-name: codex_effective_configuration
+solid-category: unit-test
+solid-spec: [SPEC-077]
+solid-description: Resolves effective child configuration from retained session settings and ordered command overrides.
+"""
+
+
+def codex_effective_configuration(command, configuration):
+    settings = {} if "--ignore-user-config" in command else dict(configuration)
+    merger = ConfigMerger()
     for index, argument in enumerate(command[:-1]):
         if argument == "-c":
-            budget = tomllib.loads(command[index + 1]).get(
-                "tool_output_token_limit", budget
-            )
-    return budget
+            settings = merger.merge(settings, tomllib.loads(command[index + 1]))
+    return settings

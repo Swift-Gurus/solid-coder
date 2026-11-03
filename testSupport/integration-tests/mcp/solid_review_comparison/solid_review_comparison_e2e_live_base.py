@@ -22,11 +22,11 @@ from review.prepare_review_input import PrepareReviewInput
 from source.file_analysis_source import FileAnalysisSource
 from source.selected_source_candidate import SelectedSourceCandidate
 
-from testSupport.harness.codex.transcript.codex_review_stage_evidence_reader import (
-    CodexReviewStageEvidenceReader,
-)
 from testSupport.harness.codex.transcript.codex_transcript_token_usage_reader import (
     CodexTranscriptTokenUsageReader,
+)
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
 )
 from testSupport.harness.evidence.flow_audit_event import FlowAuditEvent
 from testSupport.harness.review_comparison.review_comparison_run_evidence import (
@@ -286,7 +286,9 @@ class SolidReviewComparisonE2ELiveBase(LiveWorkflowE2ELiveBase):
             active_rule_ids=sorted(
                 {expectation.workflow_id for expectation in self.EXPECTED_RULE_RESULTS}
             ),
-            review_stage=CodexReviewStageEvidenceReader().read(
+            review_stage=CodexTranscriptReaderFactory()
+            .make_stage_reader()
+            .read(
                 transcript=transcript,
                 prompt_marker="Call mcp__pipeline__flow_start",
                 completion_tool="flow_next",

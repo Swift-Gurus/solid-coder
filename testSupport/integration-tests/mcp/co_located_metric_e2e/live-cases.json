@@ -5,16 +5,22 @@
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "tests/integration-tests/mcp/metrics/test_co_located_metric_e2e_live.py:CoLocatedMetricE2ELiveBase",
-      "method": "test_combined_classifications_derive_all_metrics_before_exception",
-      "configuration": {}
+      "method": "test_metric_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "combined"
+      }
     },
     {
       "id": "co_located_metric_e2e:derives_two_metrics_from_one_observation_submission",
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "tests/integration-tests/mcp/metrics/test_co_located_metric_e2e_live.py:CoLocatedMetricE2ELiveBase",
-      "method": "test_derives_two_metrics_from_one_observation_submission",
-      "configuration": {}
+      "method": "test_metric_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "simple"
+      }
     }
   ]
 }

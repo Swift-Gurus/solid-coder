@@ -10,12 +10,10 @@ ROOT = Path(__file__).resolve().parents[4]
 for directory in [
     ROOT / "mcp-server/hooks",
     Path(__file__).resolve().parents[4] / "testSupport/harness",
-    ROOT / "testSupport/shared/workflow-session-runner",
     ROOT / "mcp-server",
 ]:
     sys.path.insert(0, str(directory))
 
-from environment_probe import capture_workflow_environment
 from flow_transition_gate_factory import FlowTransitionGateFactory
 from flow_transition_handler import FlowStopEvaluator, FlowTransitionHandler
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
@@ -26,14 +24,18 @@ from hooks.handling.parallel_hook_dispatcher import ParallelHookDispatcher
 from session.session_registry import register_session
 from session_validation_handler import SessionValidationHandler
 
+from testSupport.harness.session.codex.workflow_environment_fixture import (
+    capture_workflow_environment,  # noqa: F401 — registers the shared pytest fixture.
+)
+
 
 @pytest.mark.parametrize("complete", [False, True])
 def test_workflow_launch_routes_stop_to_existing_flow_gate(
-    tmp_path, monkeypatch, complete
+    tmp_path, monkeypatch, complete, workflow_child_environment
 ):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("SOLID_CODER_SESSION_TYPE", "health_check")
-    environment = capture_workflow_environment(tmp_path)
+    environment = workflow_child_environment()
     session_id = "workflow-child"
     register_session(session_id, environment["SOLID_CODER_SESSION_TYPE"], str(tmp_path))
     runs = RunsBaseDirResolver(project_dir_fn=lambda: tmp_path)

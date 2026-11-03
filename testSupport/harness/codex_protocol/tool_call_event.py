@@ -2,18 +2,15 @@
 
 import json
 import re
+from collections.abc import Callable
 from datetime import datetime
 from typing import Literal
 
 from pydantic import AliasChoices, AliasPath, BaseModel, ConfigDict, Field
 
-from testSupport.harness.codex_protocol.javascript_arguments_parser import (
-    JavaScriptArgumentsParser,
-)
-
 _SCRIPT_TOKENS = re.compile(
     r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`'
-    r"|//[^\n]*|/\*.*?\*/|(?P<call>\btools\.mcp__[\w-]+__(?P<tool>\w+)\s*\()",
+    r"|//[^\n]*|/\*.*?\*/|(?P<call>\btools\.(?P<namespace>mcp__[\w-]+)__(?P<tool>\w+)\s*\()",
     re.DOTALL,
 )
 
@@ -34,6 +31,9 @@ class CodexToolCallEvent(BaseModel):
     )
     call_id: str = Field(validation_alias=AliasPath("payload", "call_id"))
     name: str = Field(validation_alias=AliasPath("payload", "name"))
+    namespace: str | None = Field(
+        default=None, validation_alias=AliasPath("payload", "namespace")
+    )
     input: str = Field(
         validation_alias=AliasChoices(
             AliasPath("payload", "input"),
@@ -41,20 +41,35 @@ class CodexToolCallEvent(BaseModel):
         )
     )
 
-    def invokes(self, tool: str) -> bool:
+    def invokes(self, tool: str, namespace: str | None = None) -> bool:
         if self.name != "exec":
+            if namespace is not None:
+                expected = namespace.replace("-", "_")
+                if self.namespace is not None:
+                    return (
+                        self.name == tool
+                        and self.namespace.replace("-", "_") == expected
+                    )
+                return self.name.replace("-", "_") == f"{expected}__{tool}"
             return self.name == tool or (
                 self.name.startswith("mcp__") and self.name.rsplit("__", 1)[-1] == tool
             )
         return any(
-            match["tool"] == tool for match in _SCRIPT_TOKENS.finditer(self.input)
+            match["tool"] == tool
+            and (
+                namespace is None
+                or match["namespace"].replace("-", "_") == namespace.replace("-", "_")
+            )
+            for match in _SCRIPT_TOKENS.finditer(self.input)
         )
 
-    def arguments_for(self, tool: str) -> dict:
+    def arguments_for(
+        self, tool: str, parse_javascript: Callable[[str, str], dict]
+    ) -> dict:
         if self.name != "exec":
             arguments = json.loads(self.input)
         else:
-            arguments = JavaScriptArgumentsParser().parse(self.input, tool)
+            arguments = parse_javascript(self.input, tool)
         if not isinstance(arguments, dict):
             raise TypeError("MCP invocation arguments must be an object")
         return arguments

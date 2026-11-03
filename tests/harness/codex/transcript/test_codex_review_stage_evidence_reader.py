@@ -12,8 +12,8 @@ _HARNESS = Path(__file__).resolve().parents[4] / "testSupport/harness"
 if str(_HARNESS) not in sys.path:
     sys.path.insert(0, str(_HARNESS))
 
-from testSupport.harness.codex.transcript.codex_review_stage_evidence_reader import (
-    CodexReviewStageEvidenceReader,
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
 )
 
 
@@ -40,10 +40,14 @@ class TestCodexReviewStageEvidenceReader(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            evidence = CodexReviewStageEvidenceReader().read(
-                transcript=transcript,
-                prompt_marker="You are a SOLID code quality gate",
-                completion_tool="submit_batch_findings",
+            evidence = (
+                CodexTranscriptReaderFactory()
+                .make_stage_reader()
+                .read(
+                    transcript=transcript,
+                    prompt_marker="You are a SOLID code quality gate",
+                    completion_tool="submit_batch_findings",
+                )
             )
 
         self.assertEqual(evidence.elapsed_seconds, 5)

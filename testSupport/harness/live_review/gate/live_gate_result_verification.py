@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from findings.mcp_batch_submission_builder import McpBatchSubmissionBuilder
@@ -6,8 +7,8 @@ from harness.review.review_result import ReviewResult
 from harness.rule.rule_review_result import RuleReviewResult
 from source.analysis.provenance.resolved_type_inspections import ResolvedTypeInspections
 
-from testSupport.harness.codex.transcript.codex_health_review_transcript_reader import (
-    CodexHealthReviewTranscriptReader,
+from testSupport.harness.codex.transcript.codex_health_review_submission import (
+    CodexHealthReviewSubmission,
 )
 from testSupport.harness.live_review.assertions.assertions import LiveReviewAssertions
 from testSupport.harness.live_review.assertions.evidence_reader import (
@@ -23,8 +24,13 @@ solid-description: Verifies persisted live gate findings.
 
 
 class LiveGateResultVerification:
-    def __init__(self, case) -> None:
+    def __init__(
+        self,
+        case,
+        read_submissions: Callable[[Path], list[CodexHealthReviewSubmission]],
+    ) -> None:
         self._case = case
+        self._read_submissions = read_submissions
 
     def verify(self, run_directory: Path, denial: str) -> None:
         case = self._case
@@ -136,8 +142,6 @@ class LiveGateResultVerification:
             case.EXPECTED_DECISION == "deny",
         )
         if case.llm.backend == "codex":
-            evidence = CodexHealthReviewTranscriptReader().read(
-                case.artifacts / "codex-runtime/sessions"
-            )
+            evidence = self._read_submissions(case.artifacts / "codex-runtime/sessions")
             case.assertions.assertTrue(evidence)
             case.assertions.assertTrue(all(item.successful for item in evidence))

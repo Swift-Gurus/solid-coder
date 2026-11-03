@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "flow_transition_gate_e2e:stop_hook_blocks_early_termination_after_partial_submission",
+      "category": "live_protocol_debug",
+      "workflow": null,
+      "contract": "tests/integration-tests/hooks/stop/test_flow_transition_gate_e2e_live.py:TestFlowTransitionGateE2ELive",
+      "method": "test_workflow_satisfies_its_live_contract",
+      "backends": [
+        "claude"
+      ],
+      "configuration": {
+        "VERIFY_STOP_DENIAL": false
+      }
+    },
+    {
+      "id": "flow_transition_gate_e2e:stop_hook_blocks_early_termination_after_partial_submission",
+      "category": "live_protocol_debug",
+      "workflow": null,
+      "contract": "tests/integration-tests/hooks/stop/test_flow_transition_gate_e2e_live.py:TestFlowTransitionGateE2ELive",
+      "method": "test_workflow_satisfies_its_live_contract",
+      "backends": [
+        "codex"
+      ],
+      "configuration": {
+        "VERIFY_STOP_DENIAL": true
+      }
+    }
+  ]
+}

@@ -9,9 +9,9 @@ from testSupport.harness.codex_protocol.tool_call_event import CodexToolCallEven
 
 """
 solid-name: CodexTranscriptToolCompletionEvent
-solid-category: test-support
+solid-category: unit-test
 solid-spec: [SPEC-036, SPEC-041]
-solid-description: Decodes a completed MCP tool identity, result text, and timestamp for review-stage boundary detection.
+solid-description: Represents completed MCP tool observations from Codex transcripts.
 """
 
 
@@ -42,6 +42,7 @@ class CodexTranscriptToolCompletionEvent(BaseModel):
         ),
     )
     call: CodexToolCallEvent | None = None
+    response_confirmed: bool = True
     is_error: bool = Field(
         default=False,
         validation_alias=AliasPath("payload", "result", "Ok", "isError"),

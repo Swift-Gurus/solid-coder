@@ -10,7 +10,9 @@ from pathlib import Path
 from testSupport.harness.live_review.gate.live_gate_result_verifying import (
     LiveGateResultVerifying,
 )
-from testSupport.harness.session.codex_live_session_runner import CodexLiveSessionRunner
+from testSupport.harness.session.codex_live_session_runner_factory import (
+    CodexLiveSessionRunnerFactory,
+)
 
 """
 solid-name: LiveGateExecution
@@ -53,8 +55,8 @@ class LiveGateExecution:
         if case.llm.backend == "codex":
             runtime = tempfile.TemporaryDirectory(prefix="solid-coder-gate-codex-home-")
             case.assertions.addCleanup(runtime.cleanup)
-            capture = CodexLiveSessionRunner()
-            capture._link_auth(Path(runtime.name))
+            capture = CodexLiveSessionRunnerFactory().make_components()
+            capture.authentication.link(Path(runtime.name))
             environment["CODEX_HOME"] = runtime.name
         with (
             (case.artifacts / "hook-stdout.json").open("w") as stdout,
@@ -84,6 +86,6 @@ class LiveGateExecution:
                 if case.audit.exists():
                     shutil.copytree(case.audit, case.artifacts / "audit")
                 if runtime is not None:
-                    capture._preserve_runtime(Path(runtime.name), case.artifacts)
+                    capture.runtime.preserve(Path(runtime.name), case.artifacts)
 
         self._verification.verify(completed)

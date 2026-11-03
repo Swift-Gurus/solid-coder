@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from testSupport.harness.codex.transcript.codex_health_review_submission import (
     CodexHealthReviewSubmission,
 )
+from testSupport.harness.codex.transcript.codex_transcript_tool_completion_event import (
+    CodexTranscriptToolCompletionEvent,
+)
 from testSupport.harness.codex_protocol.completion_parser import (
-    CodexToolCompletionParser,
+    CompletionParsing,
 )
 from testSupport.harness.codex_protocol.tool_call_event import CodexToolCallEvent
 
@@ -21,6 +25,16 @@ solid-description: Converts submit_batch_findings completion events into typed p
 
 
 class CodexHealthReviewTranscriptReader:
+    def __init__(
+        self,
+        parse: CompletionParsing,
+        failed: Callable[[CodexTranscriptToolCompletionEvent], bool],
+        parse_javascript: Callable[[str, str], dict],
+    ) -> None:
+        self._parse = parse
+        self._failed = failed
+        self._parse_javascript = parse_javascript
+
     def read(self, sessions_root: Path) -> list[CodexHealthReviewSubmission]:
         submissions: list[CodexHealthReviewSubmission] = []
         for transcript_path in sorted(sessions_root.rglob("*.jsonl")):
@@ -32,7 +46,6 @@ class CodexHealthReviewTranscriptReader:
         transcript_path: Path,
     ) -> list[CodexHealthReviewSubmission]:
         submissions: list[CodexHealthReviewSubmission] = []
-        parser = CodexToolCompletionParser()
         calls: dict[str, CodexToolCallEvent] = {}
         for line in transcript_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
@@ -41,14 +54,16 @@ class CodexHealthReviewTranscriptReader:
             if submission is not None:
                 submissions.append(submission)
                 continue
-            completion = parser.parse(line, calls, "submit_batch_findings")
+            completion = self._parse(line, calls, "submit_batch_findings")
             if completion is not None and completion.call is not None:
-                arguments = completion.call.arguments_for("submit_batch_findings")
+                arguments = completion.call.arguments_for(
+                    "submit_batch_findings", self._parse_javascript
+                )
                 submissions.append(
                     self._submission(
                         arguments,
                         transcript_path,
-                        not parser.failed(completion)
+                        not self._failed(completion)
                         and self._response_succeeded(completion.result_text),
                     )
                 )

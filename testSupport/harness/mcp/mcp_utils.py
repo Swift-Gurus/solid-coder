@@ -26,11 +26,23 @@ from serialization.json_serializer import JsonSerializer
 
 from testSupport.harness.principle.interfaces import McpConfigBuilding
 
+"""
+solid-name: McpConfigBuilder
+solid-category: unit-test
+solid-spec: [SPEC-077]
+solid-description: Builds profile-specific MCP configuration for isolated live sessions.
+"""
+
 
 class McpConfigBuilder(McpConfigBuilding):
+    def __init__(
+        self, profile: McpConfigProfile = McpConfigProfile.LEGACY_HEALTH
+    ) -> None:
+        self._profile = profile
+
     def build(self, project_root: Path) -> str:
         return ProductionMcpConfigBuilder(
             project_root=project_root,
-            profile=McpConfigProfile.LEGACY_HEALTH,
+            profile=self._profile,
             serializer=JsonSerializer(),
         ).build()

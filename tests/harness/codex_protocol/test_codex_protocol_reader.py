@@ -8,7 +8,9 @@ from unittest import TestCase
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "testSupport/harness"))
 
 from testSupport.harness.codex_protocol.evidence import CodexProtocolEvidence
-from testSupport.harness.codex_protocol.reader import CodexProtocolReader
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
+)
 
 _TRANSCRIPT = """
 {"timestamp":"2026-10-19T00:00:00Z","type":"response_item","payload":{"type":"custom_tool_call","call_id":"start","name":"exec","input":"text(await tools.mcp__solid_coder_flow_engine__flow_start({flow: 'review'}))"}}
@@ -25,7 +27,9 @@ class TestCodexProtocolReader(TestCase):
         with TemporaryDirectory() as directory:
             transcript = Path(directory) / "rollout.jsonl"
             transcript.write_text(_TRANSCRIPT.replace("NEXT_RESPONSE", next_response))
-            return CodexProtocolReader().read(transcript)
+            return (
+                CodexTranscriptReaderFactory().make_protocol_reader().read(transcript)
+            )
 
     def test_source_read_is_not_mistaken_for_workflow_source_repetition(self):
         evidence = self.read("Next workflow instruction")

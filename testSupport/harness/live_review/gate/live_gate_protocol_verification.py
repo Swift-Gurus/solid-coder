@@ -1,10 +1,12 @@
+from collections.abc import Callable
+
 from pydantic import ValidationError
 
 from testSupport.harness.codex.transcript.codex_transcript_tool_completion_event import (
     CodexTranscriptToolCompletionEvent,
 )
 from testSupport.harness.codex_protocol.completion_parser import (
-    CodexToolCompletionParser,
+    CompletionParsing,
 )
 from testSupport.harness.codex_protocol.tool_call_event import CodexToolCallEvent
 
@@ -17,8 +19,15 @@ solid-description: Verifies live review tool routing and completion.
 
 
 class LiveGateProtocolVerification:
-    def __init__(self, case) -> None:
+    def __init__(
+        self,
+        case,
+        parse: CompletionParsing,
+        failed: Callable[[CodexTranscriptToolCompletionEvent], bool],
+    ) -> None:
         self._case = case
+        self._parse = parse
+        self._failed = failed
 
     def verify(self) -> None:
         case = self._case
@@ -35,7 +44,6 @@ class LiveGateProtocolVerification:
             if case.HEALTH_CHECK_MODE == "workflow"
             else ["flow_start", "flow_next"]
         )
-        parser = CodexToolCompletionParser()
         calls = {}
         terminal_tool = (
             "flow_next"
@@ -65,8 +73,8 @@ class LiveGateProtocolVerification:
                 case.assertions.assertFalse(
                     completed, f"Tool completed after review completion: {native.tool}"
                 )
-            response = parser.parse(line, calls, terminal_tool)
-            if response is not None and not parser.failed(response):
+            response = self._parse(line, calls, terminal_tool)
+            if response is not None and not self._failed(response):
                 completed = (
                     case.HEALTH_CHECK_MODE == "legacy"
                     or "Flow complete." in response.result_text

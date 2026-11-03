@@ -2,7 +2,6 @@
 
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
@@ -13,10 +12,8 @@ from pydantic import create_model
 from testSupport.harness.session.live_session_artifact_scope import (
     LiveSessionArtifactScope,
 )
-from testSupport.harness.workflow.live_workflow_e2e_live_base import (
-    LiveWorkflowE2ELiveBase,
-)
 from testSupport.harness.workflow.live_workflow_scenario import LiveWorkflowScenario
+from testSupport.harness.workflow.scenario_wrapper import LiveWorkflowScenarioWrapper
 
 
 @pytest.mark.parametrize("workflow_id", ["first-workflow", "second-workflow"])
@@ -39,9 +36,7 @@ def test_supplied_workflow_inherits_requested_modes(
         presentation_mode=presentation,
         workflow_alias="candidate",
     )
-    wrapped = LiveWorkflowE2ELiveBase._wrap_scenario(
-        SimpleNamespace(execution_project_root=tmp_path), scenario
-    )
+    wrapped = LiveWorkflowScenarioWrapper().wrap(scenario, tmp_path)
     entry = directory.parent / wrapped.workflow_id / "workflow.yaml"
     loaded = (
         FlowEngineAssemblyFactory()
@@ -64,12 +59,7 @@ def test_unwrapped_scenario_is_unchanged(tmp_path):
         parameters=create_model("EmptyParameters")(),
         artifact_scope=LiveSessionArtifactScope(domain="review", scenario="wrapping"),
     )
-    assert (
-        LiveWorkflowE2ELiveBase._wrap_scenario(
-            SimpleNamespace(execution_project_root=tmp_path), scenario
-        )
-        is scenario
-    )
+    assert LiveWorkflowScenarioWrapper().wrap(scenario, tmp_path) is scenario
     assert not list(tmp_path.iterdir())
 
 
@@ -91,9 +81,7 @@ def test_multiple_workflows_share_the_existing_wrapper(tmp_path, mode, presentat
         execution_mode=mode,
         presentation_mode=presentation,
     )
-    wrapped = LiveWorkflowE2ELiveBase._wrap_scenario(
-        SimpleNamespace(execution_project_root=tmp_path), scenario
-    )
+    wrapped = LiveWorkflowScenarioWrapper().wrap(scenario, tmp_path)
     directory = tmp_path / ".solid-coder/workflows"
     loaded = (
         FlowEngineAssemblyFactory()

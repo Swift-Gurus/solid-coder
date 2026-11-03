@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from defaults.constants import DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT
+
 from testSupport.harness.session.live_session_artifact_scope import (
     LiveSessionArtifactScope,
 )
@@ -26,3 +28,4 @@ class LiveSessionRequest:
     timeout: int
     allowed_tools: str
     mcp_config: str
+    tool_output_token_limit: int = DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT

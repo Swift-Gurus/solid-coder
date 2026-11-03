@@ -34,8 +34,8 @@ import pytest
 from testSupport.harness.codex.transcript.codex_apply_patch_transcript_reader import (
     CodexApplyPatchTranscriptReader,
 )
-from testSupport.harness.codex.transcript.codex_health_review_transcript_reader import (
-    CodexHealthReviewTranscriptReader,
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
 )
 from testSupport.harness.principle.harness_factory import HookUtilsTomlLoader
 from testSupport.harness.profiles.model_profile_loader import ModelProfileLoader
@@ -251,7 +251,9 @@ class TestApplyPatchGateE2ELive(unittest.TestCase):
 
     def _assert_isolated_health_reviews(self) -> list[str]:
         sessions_root = self.run_dir / "codex-runtime" / "sessions"
-        submissions = CodexHealthReviewTranscriptReader().read(sessions_root)
+        submissions = (
+            CodexTranscriptReaderFactory().make_health_reader().read(sessions_root)
+        )
         transcript_paths = frozenset(
             submission.transcript_path for submission in submissions
         )

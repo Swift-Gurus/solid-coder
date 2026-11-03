@@ -15,8 +15,8 @@ if str(_HARNESS_DIR) not in sys.path:
 from testSupport.harness.codex.transcript.codex_health_review_submission import (
     CodexHealthReviewSubmission,
 )
-from testSupport.harness.codex.transcript.codex_health_review_transcript_reader import (
-    CodexHealthReviewTranscriptReader,
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
 )
 
 
@@ -100,7 +100,9 @@ class TestCodexHealthReviewTranscriptReader(unittest.TestCase):
                         json.dumps(event), encoding="utf-8"
                     )
                     with self.assertRaisesRegex(TypeError, message):
-                        CodexHealthReviewTranscriptReader().read(sessions_root)
+                        CodexTranscriptReaderFactory().make_health_reader().read(
+                            sessions_root
+                        )
 
     def _principle_payload(self, file_name: str) -> dict:
         return {"files": [{"file_path": f"/workspace/{file_name}"}]}
@@ -123,7 +125,9 @@ class TestCodexHealthReviewTranscriptReader(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            return CodexHealthReviewTranscriptReader().read(sessions_root)
+            return (
+                CodexTranscriptReaderFactory().make_health_reader().read(sessions_root)
+            )
 
     def _event(self, submissions: dict, successful: bool) -> dict:
         response = {"violations": []} if successful else {"error": "invalid metrics"}

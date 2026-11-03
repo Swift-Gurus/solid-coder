@@ -2,13 +2,15 @@
 
 from typing import ClassVar
 
-from testSupport.harness.session.codex_live_session_runner import CodexLiveSessionRunner
+from testSupport.harness.session.codex_live_session_runner_factory import (
+    CodexLiveSessionRunnerFactory,
+)
 from testSupport.harness.session.live_session_running import LiveSessionRunning
 from testSupport.harness.session.live_test_base import LiveTestBase
 
 """
 solid-name: CodexTestBase
-solid-category: test-support
+solid-category: unit-test
 solid-description: Supplies the Codex model-profile selection shared by live flow-engine and principle health-check integration tests.
 """
 
@@ -23,4 +25,4 @@ class CodexTestBase(LiveTestBase):
     )
 
     def live_session_runner(self) -> LiveSessionRunning:
-        return CodexLiveSessionRunner()
+        return CodexLiveSessionRunnerFactory().make()

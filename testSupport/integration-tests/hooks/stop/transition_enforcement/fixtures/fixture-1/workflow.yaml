@@ -1,0 +1,8 @@
+name: transition_gate_e2e
+max_turns: 10
+steps:
+  - id: step_one
+    prompt: Reply with the single word "one".
+  - id: step_two
+    prompt: Reply with the single word "two".
+    depends_on: [step_one]

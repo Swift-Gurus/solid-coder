@@ -3,7 +3,9 @@
 from pathlib import Path
 from unittest import TestCase
 
-from testSupport.harness.codex_protocol.reader import CodexProtocolReader
+from testSupport.harness.codex_protocol.reader_factory import (
+    CodexTranscriptReaderFactory,
+)
 from testSupport.harness.live_review.assertions.assertions import LiveReviewAssertions
 from testSupport.harness.live_review.gate.live_gate_context import LiveGateContext
 from testSupport.harness.live_review.gate.live_gate_coordinator import (
@@ -63,11 +65,16 @@ class LiveGateCaseFactory:
             FIXTURE=definition.fixture,
             **definition.configuration,
         )
-        routing = LiveGateProtocolVerification(context)
+        readers = CodexTranscriptReaderFactory()
+        routing = LiveGateProtocolVerification(
+            context,
+            readers.make_completion_parser().parse,
+            readers.make_failure_classifier().failed,
+        )
         outcome = LiveGateOutcomeVerification(
             context,
             LiveGateEventVerification(context),
-            LiveGateResultVerification(context),
+            LiveGateResultVerification(context, readers.make_health_reader().read),
             routing,
         )
         preparation = (
@@ -88,7 +95,7 @@ class LiveGateCaseFactory:
                 routing,
                 LiveReviewAssertions(TestCase()),
                 LiveWorkflowProtocolVerification(
-                    context, CodexProtocolReader().read
+                    context, CodexTranscriptReaderFactory().make_protocol_reader().read
                 ).verify,
             ),
             LiveGateScenarioProvider(context),

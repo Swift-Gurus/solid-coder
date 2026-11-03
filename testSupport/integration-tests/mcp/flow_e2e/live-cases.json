@@ -5,40 +5,55 @@
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "flow_e2e.flow_engine_e2e_live_base:FlowEngineE2ELiveBase",
-      "method": "test_collection_backed_metric_is_scored_by_engine",
-      "configuration": {}
+      "method": "test_flow_satisfies_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "metric"
+      }
     },
     {
       "id": "flow_e2e:collection_reducers_are_scored_and_audited_by_engine",
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "flow_e2e.flow_engine_e2e_live_base:FlowEngineE2ELiveBase",
-      "method": "test_collection_reducers_are_scored_and_audited_by_engine",
-      "configuration": {}
+      "method": "test_flow_satisfies_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "reducers"
+      }
     },
     {
       "id": "flow_e2e:dynamic_include_materializes_one_child_dag_per_item",
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "flow_e2e.flow_engine_e2e_live_base:FlowEngineE2ELiveBase",
-      "method": "test_dynamic_include_materializes_one_child_dag_per_item",
-      "configuration": {}
+      "method": "test_flow_satisfies_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "dynamic_include"
+      }
     },
     {
       "id": "flow_e2e:question_prompt_selects_question_branch",
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "flow_e2e.flow_engine_e2e_live_base:FlowEngineE2ELiveBase",
-      "method": "test_question_prompt_selects_question_branch",
-      "configuration": {}
+      "method": "test_flow_satisfies_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "question"
+      }
     },
     {
       "id": "flow_e2e:statement_prompt_selects_statement_branch",
       "category": "live_protocol_debug",
       "workflow": null,
       "contract": "flow_e2e.flow_engine_e2e_live_base:FlowEngineE2ELiveBase",
-      "method": "test_statement_prompt_selects_statement_branch",
-      "configuration": {}
+      "method": "test_flow_satisfies_contract",
+      "configuration": {},
+      "arguments": {
+        "scenario": "statement"
+      }
     }
   ]
 }

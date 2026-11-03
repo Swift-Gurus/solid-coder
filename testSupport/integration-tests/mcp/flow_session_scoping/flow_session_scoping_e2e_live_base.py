@@ -1,115 +1,30 @@
 """Defines the backend-neutral live flow-session scoping contract."""
 
-from __future__ import annotations
-
-import sys
 import unittest
 from pathlib import Path
-from typing import ClassVar
+
+from flow_session_scoping.contract_factory import FlowScopingContractFactory
 
 from testSupport.harness.session.live_test_base import LiveTestBase
 
-_HARNESS_DIR = Path(__file__).resolve().parents[4] / "testSupport/harness"
-_MCP_SERVER = (Path(__file__).resolve().parents[4]) / "mcp-server"
-_MCP_HEALTH_CONFIG = _MCP_SERVER / "health" / "config"
-for _directory in (_HARNESS_DIR, _MCP_SERVER, _MCP_HEALTH_CONFIG):
-    if str(_directory) not in sys.path:
-        sys.path.insert(0, str(_directory))
-
-from hooks.support.hook_utils import solid_coder_project_dir
-
-from testSupport.harness.mcp.mcp_utils import McpConfigBuilder
-from testSupport.harness.principle.harness_factory import HookUtilsTomlLoader
-from testSupport.harness.profiles.model_profile_environment import (
-    model_profile_environment,
-)
-from testSupport.harness.profiles.model_profile_loader import ModelProfileLoader
-from testSupport.harness.session.live_session_artifact_scope import (
-    LiveSessionArtifactScope,
-)
-from testSupport.harness.session.live_session_request import LiveSessionRequest
-
-_PROJECT_ROOT = _MCP_SERVER.parent
-_ALLOWED_TOOLS = (
-    "mcp__pipeline__flow_start,mcp__solid-coder-pipeline__flow_start,flow_start"
-)
-
-
 """
 solid-name: FlowSessionScopingE2ELiveBase
-solid-category: test-support
-solid-spec: [SPEC-031]
-solid-description: Starts one live flow and verifies its active pointer or completed events are scoped to the child session reported by the selected backend adapter.
+solid-category: unit-test
+solid-spec: [SPEC-077]
+solid-description: Verifies flows belong to their spawned model session.
 """
 
 
 class FlowSessionScopingE2ELiveBase(LiveTestBase, unittest.TestCase):
     __test__ = False
-    MODEL_PROFILE: ClassVar[str]
-    FLOW_START_TOOL: ClassVar[str]
-
-    def setUp(self) -> None:
-        self._clear_active_pointers()
-
-    def tearDown(self) -> None:
-        self._clear_active_pointers()
 
     def test_run_state_matches_child_session_id(self) -> None:
-        runs_directory = self._runs_dir()
-        event_logs_before = set(runs_directory.glob("*/events.jsonl"))
-        profile = ModelProfileLoader(
-            project_root=_PROJECT_ROOT,
-            toml_loader=HookUtilsTomlLoader(),
-        ).load(self.MODEL_PROFILE)
-        request = LiveSessionRequest(
-            prompt=(
-                f"# spawned-by: {self.parent_session_id}\n\n"
-                f'Call {self.FLOW_START_TOOL} exactly once with flow="e2e-test". '
-                "Immediately stop after that tool returns; do not call another tool."
-            ),
-            artifact_scope=LiveSessionArtifactScope(
-                domain="flow-engine",
-                scenario="session-scoping",
-            ),
-            project_root=_PROJECT_ROOT,
-            plugin_root=_PROJECT_ROOT,
-            model=profile.llm["model"],
-            timeout=profile.llm["timeout"],
-            allowed_tools=_ALLOWED_TOOLS,
-            mcp_config=McpConfigBuilder().build(_PROJECT_ROOT),
-        )
-        with model_profile_environment(profile.profile_path):
-            session_result = self.live_session_runner().run(request)
-
-        expected_pointer = runs_directory / f"active-{session_result.session_id}.json"
-        self.assertFalse((runs_directory / "active.json").exists())
-        if expected_pointer.exists():
-            return
-
-        new_event_logs = set(runs_directory.glob("*/events.jsonl")) - event_logs_before
-        child_session_marker = f'"session_id": "{session_result.session_id}"'
-        child_owned_logs = [
-            path
-            for path in new_event_logs
-            if child_session_marker in path.read_text(encoding="utf-8")
-        ]
-        self.assertEqual(
-            len(child_owned_logs),
-            1,
-            "No active pointer or completed run events matched the child session ID. "
-            f"Child: {session_result.session_id}; output: {session_result.final_output}",
-        )
-        self.assertIn(
-            '"event": "run_completed"',
-            child_owned_logs[0].read_text(encoding="utf-8"),
-        )
-
-    def _runs_dir(self) -> Path:
-        return solid_coder_project_dir(_PROJECT_ROOT) / "runs"
-
-    def _clear_active_pointers(self) -> None:
-        runs_dir = self._runs_dir()
-        if not runs_dir.exists():
-            return
-        for pointer in runs_dir.glob("active*.json"):
-            pointer.unlink(missing_ok=True)
+        FlowScopingContractFactory().make(
+            self,
+            self.live_session_runner(),
+            Path(__file__).resolve().parents[4],
+            self.MODEL_PROFILE,
+            self.parent_session_id,
+            self.FLOW_START_TOOL,
+            self.ALLOWED_FLOW_TOOLS,
+        )()
