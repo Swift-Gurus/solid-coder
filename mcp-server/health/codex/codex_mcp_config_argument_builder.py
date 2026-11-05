@@ -34,4 +34,11 @@ class CodexMcpConfigArgumentBuilder(CodexConfigArgumentBuilding):
             arguments.extend(["-c", f"{prefix}.args={server_arguments}"])
             arguments.extend(["-c", f"{prefix}.required=true"])
             arguments.extend(["-c", f"{prefix}.startup_timeout_sec=30"])
+            for variable, value in server.get("env", {}).items():
+                arguments.extend(
+                    [
+                        "-c",
+                        f"{prefix}.env.{self._serializer.serialize(variable)}={self._serializer.serialize(value)}",
+                    ]
+                )
         return arguments

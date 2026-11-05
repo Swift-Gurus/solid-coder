@@ -1,6 +1,7 @@
 """Assembles the production pipeline application."""
 
 import importlib
+import os
 from pathlib import Path
 
 from findings.gateway_handler import GatewayHandling
@@ -100,7 +101,9 @@ class ApplicationBootstrapperFactory(
         formatter = self._result_formatter or SkillResultFormatter()
         collector = self._collector or make_review_results_collector()
         gateway = self._gateway or GatewayHandlerFactory(
-            batch_decorator=DrySearchServiceFactory()
+            batch_decorator=DrySearchServiceFactory(),
+            require_hook_context=os.environ.get("SOLID_CODER_SESSION_TYPE")
+            == "health_check",
         ).make(self._plugin_root / "references")
         severity = self._check_severity or importlib.import_module("check-severity")
         context = self._context_loader or importlib.import_module("load-context")

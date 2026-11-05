@@ -50,6 +50,8 @@ from findings.principle_coverage_scopes_factory import PrincipleCoverageScopesFa
 from findings.principle_metrics_payload_builder import PrincipleMetricsPayloadBuilder
 from findings.principle_submission_submitter import PrincipleSubmissionSubmitter
 from findings.requested_hook_context_loader import RequestedHookContextLoader
+from findings.requested_hook_context_loading import RequestedHookContextLoading
+from findings.required_hook_context_loader import RequiredHookContextLoader
 from findings.review_unit_kind_parser import ReviewUnitKindParser
 from findings.review_unit_kinds_parser import ReviewUnitKindsParser
 from findings.review_unit_payload_builder import ReviewUnitPayloadBuilder
@@ -95,8 +97,10 @@ class GatewayHandlerFactory:
     def __init__(
         self,
         batch_decorator: BatchSubmissionDecorating | None = None,
+        require_hook_context: bool = False,
     ) -> None:
         self._batch_decorator = batch_decorator
+        self._require_hook_context = require_hook_context
 
     def make(self, refs_root: Path) -> GatewayHandler:
         logger: Logging = GateLogger(DebugLogger())
@@ -131,12 +135,14 @@ class GatewayHandlerFactory:
                 scope_factory=PrincipleCoverageScopeFactory(),
             ),
         )
-        context_loader = RequestedHookContextLoader(
+        context_loader: RequestedHookContextLoading = RequestedHookContextLoader(
             path_resolver=HookContextPathResolver(path_builder),
             reader=PlainTextFileReader(),
             parser=JsonHookContextParser(json_deserializer),
             ownership_validator=HookContextOwnershipValidator(path_builder),
         )
+        if self._require_hook_context:
+            context_loader = RequiredHookContextLoader(context_loader)
         preparer = BatchSubmissionPreparer(
             context_loader=context_loader,
             context_applier=SubmissionContextApplier(),
