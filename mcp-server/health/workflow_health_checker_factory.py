@@ -3,10 +3,13 @@
 from pathlib import Path
 
 from code_health_check_request import CodeHealthCheckRequest
+from existing_workflow_runner_factory import ExistingWorkflowRunnerFactory
+from flow_recovery_guidance import FlowRecoveryGuidance
 from flow_review_result_reader import FlowReviewResultReader
 from gate.gate_logger import GateLogger
 from gate_flow_prompt_builder import GateFlowPromptBuilder
 from gate_review_input_builder import GateReviewInputBuilder
+from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.path.path_builder import PathBuilder
 from harness.project_context import ProjectDirectory
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
@@ -21,6 +24,9 @@ from native_flow_continuation_instruction_builder import (
     NativeFlowContinuationInstructionBuilder,
 )
 from pipeline.flow_result_renderer_creator import FlowResultRendererCreator
+from recovering_flow_continuation_instruction_builder import (
+    RecoveringFlowContinuationInstructionBuilder,
+)
 from review.review_operation_registrations_factory import (
     ReviewOperationRegistrationsFactory,
 )
@@ -35,6 +41,7 @@ from source.source_analysis_operation_factory import SourceAnalysisOperationFact
 from source.source_operation_registrations_factory import (
     SourceOperationRegistrationsFactory,
 )
+from strategy_workflow_runner_factory import StrategyWorkflowRunnerFactory
 from utils.debug_logger import DebugLogger
 from workflow_health_checker import WorkflowHealthChecker
 
@@ -74,7 +81,11 @@ class WorkflowHealthCheckerFactory(HealthCheckerCreating):
         flow = FlowRunOrchestratorFactory(
             base_dir_resolver=runs,
             plugin_root=self._plugin_root,
-            submission_format=config.feature_flags.flow_submission_format,
+            submission_format=(
+                config.feature_flags.flow_submission_format
+                if "flow_submission_format" in config.feature_flags.model_fields_set
+                else FlowSubmissionFormat.FLAT_ARRAY
+            ),
             project_directory=project_directory,
             session_reader=StaticSessionIdReader(request.parent_session_id),
             session_delegate_max_workers=(config.flow_engine.max_parallel_sessions),
@@ -85,17 +96,28 @@ class WorkflowHealthCheckerFactory(HealthCheckerCreating):
                 *ReviewOperationRegistrationsFactory().make(project_directory),
             ],
         ).build()
-        continuation_instruction_builder = NativeFlowContinuationInstructionBuilder()
+        continuation_instruction_builder = RecoveringFlowContinuationInstructionBuilder(
+            delegate=NativeFlowContinuationInstructionBuilder(),
+            recovery=FlowRecoveryGuidance(),
+        )
+        runner_arguments = {
+            "mcp_config": self._mcp_config,
+            "allowed_tools": _ALLOWED_TOOLS,
+            "session_id": request.parent_session_id,
+            "file_path": request.path,
+            "cwd": str(project_root),
+        }
+        runner_factory = (
+            StrategyWorkflowRunnerFactory(self._strategy, **runner_arguments)
+            if config.llm.backend.lower() == "codex"
+            else ExistingWorkflowRunnerFactory(
+                self._strategy.make_runner(**runner_arguments)
+            )
+        )
         return WorkflowHealthChecker(
             flow=flow,
             renderer=FlowResultRendererCreator().create(),
-            runner=self._strategy.make_runner(
-                mcp_config=self._mcp_config,
-                allowed_tools=_ALLOWED_TOOLS,
-                session_id=request.parent_session_id,
-                file_path=request.path,
-                cwd=str(project_root),
-            ),
+            runner_factory=runner_factory,
             result_reader=FlowReviewResultReader(runs),
             assessor=HealthReviewAssessor(ScoredReviewViolationSelector()),
             introductions=VerifyIntroducedInterfacesOperation(

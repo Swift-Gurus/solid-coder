@@ -76,10 +76,13 @@ class LiveReviewCaseFactory:
         mode: str,
         fixture: Path,
         expectation: Path,
-        submission_format: str = "nested",
+        submission_format: str | None = None,
     ) -> LiveCaseDefinition:
         if mode not in {"legacy", "workflow"}:
             raise ValueError(f"Unknown write-gate mode: {mode}")
+        effective_format = submission_format or (
+            "flat_array" if mode == "workflow" else "nested"
+        )
         fixture = (self._root / fixture).resolve()
         expectation = (self._root / expectation).resolve()
         if not fixture.is_file():
@@ -103,7 +106,7 @@ class LiveReviewCaseFactory:
             execution="aggregate" if mode == "workflow" else None,
             configuration={
                 "HEALTH_CHECK_MODE": mode,
-                "SUBMISSION_FORMAT": submission_format,
+                "SUBMISSION_FORMAT": effective_format,
                 "EXPECTED_DECISION": expected.decision,
                 "EXPECTATION_PATHS": (expectation,),
             },

@@ -40,7 +40,13 @@ solid-description: Produces deferred flow-continuation guidance for model sessio
 class CodexFlowContinuationInstructionBuilder(
     FlowContinuationInstructionBuilding,
 ):
-    def __init__(self, scaffold: str = NESTED_SUBMISSION_SCAFFOLD) -> None:
+    def __init__(
+        self,
+        *,
+        recovery: FlowContinuationInstructionBuilding,
+        scaffold: str = NESTED_SUBMISSION_SCAFFOLD,
+    ) -> None:
+        self._recovery = recovery
         self._scaffold = scaffold
 
     def build(self, run_id: str) -> str:
@@ -61,9 +67,5 @@ class CodexFlowContinuationInstructionBuilder(
             "object from an empty object with the scaffold, and Call flow_next once. "
             "Do not call flow_start and do not split one requested submission across "
             "multiple flow_next calls.\n\n"
-            "If flow_next returns a validation rejection, follow the returned "
-            "recovery contract. When it says accepted assignments are already saved, "
-            "construct and submit only the pending or rejected subset described by "
-            "the returned schema. Follow each returned instruction with this same "
-            "flow_next tool until it reports completion or failure."
+            f"{self._recovery.build(run_id)}"
         )

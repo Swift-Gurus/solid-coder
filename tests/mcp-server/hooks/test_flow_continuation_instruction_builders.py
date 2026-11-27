@@ -10,12 +10,11 @@ ensure_on_path(
     Path(__file__).resolve().parent,
 )
 
-from codex_flow_continuation_instruction_builder import (
-    CodexFlowContinuationInstructionBuilder,
-)
-from native_flow_continuation_instruction_builder import (
-    NativeFlowContinuationInstructionBuilder,
-)
+from importlib import import_module
+
+ContinuationVerificationFactory = import_module(
+    "testSupport.mcp-server.hooks.continuation.continuation_verification_factory"
+).ContinuationVerificationFactory
 
 """
 solid-name: TestFlowContinuationInstructionBuilders
@@ -26,58 +25,23 @@ solid-description: Verifies isolated child sessions receive directly callable ba
 
 
 class TestFlowContinuationInstructionBuilders(unittest.TestCase):
-    def test_codex_instruction_uses_deferred_tool_without_discovery(self) -> None:
-        instruction = CodexFlowContinuationInstructionBuilder().build("gate-run")
+    def setUp(self) -> None:
+        self._verification = ContinuationVerificationFactory().make(self)
 
-        self.assertIn(
-            "tools.mcp__solid_coder_flow_engine__flow_next",
-            instruction,
-        )
-        self.assertIn('run_id: "gate-run"', instruction)
-        self.assertIn("Do not inspect ALL_TOOLS", instruction)
-        self.assertIn("Do not search for tools", instruction)
+    def test_codex_instruction_uses_deferred_tool_without_discovery(self) -> None:
+        self._verification.deferred_transport.verify()
 
     def test_codex_instruction_builds_outputs_incrementally(self) -> None:
-        instruction = CodexFlowContinuationInstructionBuilder().build("gate-run")
-
-        self.assertIn("const outputs = {};", instruction)
-        self.assertIn(
-            "const assign = (path, value)",
-            instruction,
-        )
-        self.assertIn(
-            "cursor[path[path.length - 1]] = value;",
-            instruction,
-        )
-        self.assertIn("one assign call for every required schema leaf", instruction)
-        self.assertIn('run_id: "gate-run", outputs', instruction)
-        self.assertNotIn(
-            '{"<returned-step-id>": <JSON output>}',
-            instruction,
-        )
+        self._verification.deferred_assembly.verify()
 
     def test_codex_instruction_recovers_local_script_failure_in_same_run(self) -> None:
-        instruction = CodexFlowContinuationInstructionBuilder().build("gate-run")
-
-        self.assertIn("did not reach flow_next", instruction)
-        self.assertIn("same run_id", instruction)
-        self.assertIn("Do not call flow_start", instruction)
-        self.assertIn("reconstruct the complete outputs object", instruction)
-        self.assertIn("Call flow_next once", instruction)
+        self._verification.script_recovery.verify()
 
     def test_codex_instruction_preserves_partial_mcp_recovery_contract(self) -> None:
-        instruction = CodexFlowContinuationInstructionBuilder().build("gate-run")
-
-        self.assertIn("flow_next returns a validation rejection", instruction)
-        self.assertIn("accepted assignments are already saved", instruction)
-        self.assertIn("only the pending or rejected subset", instruction)
+        self._verification.validation_recovery.verify()
 
     def test_native_instruction_uses_registered_flow_next_tool(self) -> None:
-        instruction = NativeFlowContinuationInstructionBuilder().build("gate-run")
-
-        self.assertIn("flow_next", instruction)
-        self.assertIn('run_id="gate-run"', instruction)
-        self.assertNotIn("functions.exec", instruction)
+        self._verification.native_transport.verify()
 
 
 if __name__ == "__main__":

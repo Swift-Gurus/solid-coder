@@ -1,9 +1,21 @@
 from harness.collection.collection_ratio_input import CollectionRatioInput
+from harness.expression.builtin_attribute_reader import BuiltinAttributeReader
+from harness.expression.nested_component_accessor import NestedComponentAccessor
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.interpolation.interpolation_error_factory import InterpolationErrorFactory
 from harness.operation.operation_registration import OperationRegistration
 from harness.operations.operation_result import OperationResult
 from harness.operations.result_operation_adapter import ResultOperationAdapter
+from harness.path.nested_path_resolver import NestedPathResolver
 from harness.project_context import ProjectDirectoryReading
+from harness.serialization.pydantic_type_adapter_decoder import (
+    PydanticTypeAdapterDecoder,
+)
+from harness.step.step_presentation_value import StepPresentationValue
+from harness.template.template_value_renderer_registration import (
+    TemplateValueRendererRegistration,
+)
+from pydantic import TypeAdapter
 from source.analysis.declarations.bind_declaration_classifications_input import (
     BindDeclarationClassificationsInput,
 )
@@ -43,11 +55,24 @@ from source.analysis.operations.bind_member_classifications_input import (
 from source.analysis.operations.bind_member_classifications_operation import (
     BindMemberClassificationsOperation,
 )
+from source.analysis.operations.inspection_step_context_renderer import (
+    InspectionStepContextRenderer,
+)
+from source.analysis.operations.labeled_source_member import LabeledSourceMember
 from source.analysis.operations.match_source_requirements_input import (
     MatchSourceRequirementsInput,
 )
 from source.analysis.operations.resolve_source_relationships_input import (
     ResolveSourceRelationshipsInput,
+)
+from source.analysis.operations.review_step_context_renderer import (
+    ReviewStepContextRenderer,
+)
+from source.analysis.operations.review_step_presentation_renderer import (
+    ReviewStepPresentationRenderer,
+)
+from source.analysis.operations.review_step_target_renderer import (
+    ReviewStepTargetRenderer,
 )
 from source.analysis.operations.source_contract_members_operation import (
     SourceContractMembersOperation,
@@ -70,6 +95,12 @@ from source.analysis.operations.source_declaration_members_input import (
 from source.analysis.operations.source_declaration_members_operation import (
     SourceDeclarationMembersOperation,
 )
+from source.analysis.operations.source_definition_header_renderer import (
+    SourceDefinitionHeaderRenderer,
+)
+from source.analysis.operations.source_member_facts_renderer import (
+    SourceMemberFactsRenderer,
+)
 from source.analysis.operations.source_relationship_operation import (
     SourceRelationshipOperation,
 )
@@ -87,6 +118,12 @@ from source.analysis.operations.validate_requirement_coverage_input import (
 )
 from source.analysis.operations.validate_requirement_coverage_operation import (
     ValidateRequirementCoverageOperation,
+)
+from source.analysis.provenance.source_type_inspection_provenance import (
+    SourceTypeInspectionProvenance,
+)
+from source.analysis.provenance.type_inspection_context_renderer import (
+    TypeInspectionContextRenderer,
 )
 from source.analysis.relationships.source_implementation_owners_resolver import (
     SourceImplementationOwnersResolver,
@@ -124,6 +161,10 @@ class SourceAnalysisOperationRegistrationsFactory:
             members=SourceOwnedMembersResolver(),
             signatures=SwiftMemberSignatureMatcherFactory().make(),
         )
+        analysis = SourceAnalysisOperationFactory().make(project_directory)
+        coverage = CollectionIdentityCoverageValidator(FlowValidationErrorFactory())
+        headers = SourceDefinitionHeaderRenderer()
+        member_facts = SourceMemberFactsRenderer()
         return [
             OperationRegistration(
                 name="source.contract_members",
@@ -138,7 +179,7 @@ class SourceAnalysisOperationRegistrationsFactory:
                 input_model=BindMemberClassificationsInput,
                 output_model=BindMemberClassificationsInput,
                 handler=BindMemberClassificationsOperation(
-                    CollectionIdentityCoverageValidator(FlowValidationErrorFactory()),
+                    coverage,
                 ),
             ),
             OperationRegistration(
@@ -146,18 +187,44 @@ class SourceAnalysisOperationRegistrationsFactory:
                 input_model=AnalyzeSourceInput,
                 output_model=OperationResult[SourceAnalysis],
                 handler=ResultOperationAdapter(
-                    operation=SourceAnalysisOperationFactory().make(project_directory),
+                    operation=analysis,
                     result_type=OperationResult[SourceAnalysis],
                 ),
             ),
             OperationRegistration(
                 name="source.analyze_text",
+                template_renderers=[
+                    TemplateValueRendererRegistration(
+                        value_type=StepPresentationValue,
+                        renderer=ReviewStepPresentationRenderer(
+                            targets=ReviewStepTargetRenderer(
+                                NestedPathResolver(
+                                    NestedComponentAccessor(BuiltinAttributeReader()),
+                                    InterpolationErrorFactory(),
+                                )
+                            ),
+                            contexts=InspectionStepContextRenderer(
+                                PydanticTypeAdapterDecoder(
+                                    TypeAdapter(SourceTypeInspectionProvenance)
+                                ),
+                                TypeInspectionContextRenderer(),
+                                ReviewStepContextRenderer(
+                                    PydanticTypeAdapterDecoder(
+                                        TypeAdapter(LabeledSourceMember)
+                                    ),
+                                    PydanticTypeAdapterDecoder(
+                                        TypeAdapter(SourceDeclarationContext)
+                                    ),
+                                    member_facts,
+                                ),
+                            ),
+                        ),
+                    )
+                ],
                 input_model=TextAnalysisSource,
                 output_model=OperationResult[SourceAnalysis],
                 handler=ResultOperationAdapter(
-                    operation=TextSourceAnalysisAdapter(
-                        SourceAnalysisOperationFactory().make(project_directory)
-                    ),
+                    operation=TextSourceAnalysisAdapter(analysis),
                     result_type=OperationResult[SourceAnalysis],
                 ),
             ),
@@ -174,9 +241,7 @@ class SourceAnalysisOperationRegistrationsFactory:
                 input_model=BindDeclarationClassificationsInput,
                 output_model=BoundDeclarationClassifications,
                 handler=BindDeclarationClassificationsOperation(
-                    coverage=CollectionIdentityCoverageValidator(
-                        FlowValidationErrorFactory()
-                    ),
+                    coverage=coverage,
                     relationships=SourceRelationshipResolver(
                         SourceReferenceCandidateResolver()
                     ),
@@ -208,9 +273,7 @@ class SourceAnalysisOperationRegistrationsFactory:
                 input_model=ValidateRequirementCoverageInput,
                 output_model=CollectionRatioInput,
                 handler=ValidateRequirementCoverageOperation(
-                    coverage_validator=CollectionIdentityCoverageValidator(
-                        FlowValidationErrorFactory()
-                    ),
+                    coverage_validator=coverage,
                 ),
             ),
             OperationRegistration(
@@ -225,7 +288,8 @@ class SourceAnalysisOperationRegistrationsFactory:
                 output_model=SourceDeclarationContext,
                 handler=SourceDeclarationContextOperation(
                     members=members,
-                    renderer=SourceDeclarationContextRenderer(),
+                    renderer=SourceDeclarationContextRenderer(headers, member_facts),
+                    headers=headers,
                 ),
             ),
         ]

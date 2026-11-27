@@ -14,6 +14,7 @@ These standing conventions supplement the repository root `AGENTS.md`. Migration
 
 - Reuse `SolidGateOnWriteE2ELiveBase` for the live health-check gate and selected-workflow debugging. Model profile, legacy/workflow mode, fixture/project, workflow selection and expectation references are parameters. Flow-engine live review execution always uses the existing aggregate wrapper; do not add per-mode subclasses or granular live suites.
 - Default live coverage exercises the full legacy health-check/write gate and full aggregate flow-engine gate. Individual workflow runs are explicit debugging invocations of the same runner.
+- Each default gate case submits exactly one prospective write and invokes the pre-write hook once. Supporting fixture files remain project context; do not expand them into additional write requests. The two fixtures across legacy and aggregate modes make four hook invocations in total.
 - A different rule, fixture, model, or expected classification does not justify a separate live-test class or execution method. Express those differences through case data and shared assertions using existing parsers and typed models.
 - Shared assertions cover classification records, metrics, reasoning/evidence, event ordering, record correlation, and source grounding as needed. Do not dispatch to rule-specific assertion subclasses or hardcode fixture facts in the runner.
 - Keep genuinely different integration boundaries, such as MCP startup and stop-hook enforcement, separate from the health-check runner. These are not additional rule-review suites.

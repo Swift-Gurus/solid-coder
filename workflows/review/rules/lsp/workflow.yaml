@@ -46,9 +46,12 @@ steps:
     when:
       ref: "{{item.verified}}"
       equals: true
+    presentation:
+      context: |
+        {{steps.prepare_type_inspections.outputs.context}}
     prompt: |
       Classify the purpose of each listed type inspection in unit
-      `{{params.review_unit.target.name}}`, using the source already visible
+      the assigned unit, using the source already visible
       in this session and the recorded ownership facts below.
 
       A type check inspects the concrete type, interface, or protocol behind
@@ -67,8 +70,6 @@ steps:
       purpose of an inspection; an external type alone does not justify narrowing.
       Preserve the recorded ownership facts. For each classification provide
       additional_info with reasoning and direct source evidence.
-
-      {{steps.prepare_type_inspections.outputs.context}}
     outputs:
       - name: classification
         type: data
@@ -87,8 +88,11 @@ steps:
 
   - id: analyze_substitutability
     depends_on: [prepare_contract_members]
+    presentation:
+      context: |
+        {{steps.prepare_contract_members.outputs.context}}
     prompt: |
-      Analyze only unit `{{params.review_unit.target.name}}` from the source
+      Analyze only unit the assigned unit from the source
       already visible in this model session. Do not inspect repository
       candidates, count metrics, choose severity, or submit findings.
 
@@ -124,8 +128,6 @@ steps:
       a crashing helper. Every actual fatalError call is a violation, including
       conditional calls; intentional or allegedly unreachable calls are not exempt.
       Comments and literal text mentioning fatalError are not calls.
-
-      {{steps.prepare_contract_members.outputs.context}}
     outputs:
       - name: has_inheritance
         type: data
@@ -256,6 +258,7 @@ steps:
     with:
       candidate: "{{item}}"
       subtype_name: "{{params.review_unit.target.name}}"
+      review_unit: "{{params.review_unit}}"
 
   - id: classify_relationship_violations
     depends_on: [analyze_substitutability, relationship_reviews]

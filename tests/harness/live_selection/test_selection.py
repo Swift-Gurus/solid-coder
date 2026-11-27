@@ -27,7 +27,7 @@ def project(pytester, monkeypatch):
     )
     pytester.makeini((ROOT / "pytest.ini").read_text())
     pytester.makeconftest(
-        'import _path_bootstrap\npytest_plugins = ["testSupport.harness.live_selection.pytest_plugin"]\nfrom pathlib import Path\nimport runpy\nfrom testSupport.harness.live_review.gate.live_gate_case_factory import LiveGateCaseFactory\n\ndef inert_gate_case(self, definition, profile):\n    contract = runpy.run_path(str(Path.cwd() / "tests/test_gate_live.py"))["GateContract"]\n    case = contract("test_selected_profile")\n    case.MODEL_PROFILE = profile.llm["backend"]\n    return case\n\nLiveGateCaseFactory.create = inert_gate_case\n'
+        'import _path_bootstrap\npytest_plugins = ["testSupport.harness.live_selection.pytest_plugin"]\nfrom pathlib import Path\nfrom functools import partial\nimport runpy\nfrom testSupport.harness.live_review.gate.live_gate_case_factory import LiveGateCaseFactory\nfrom testSupport.harness.live_selection.case_definition import LiveCaseDefinition\nfrom testSupport.harness.live_selection.defaults.production_stop_case_factory import ProductionStopCaseDefinitionFactory\n\ndef inert_gate_case(self, definition, profile):\n    contract = runpy.run_path(str(Path.cwd() / "tests/test_gate_live.py"))["GateContract"]\n    case = contract("test_selected_profile")\n    case.MODEL_PROFILE = profile.llm["backend"]\n    return case\n\ndef inert_stop_case(self, backend):\n    if backend != "codex":\n        return None\n    return LiveCaseDefinition(id="stop:production-child", category="live_protocol_debug", workflow=None, fixture=None, case_builder=partial(inert_gate_case, None))\n\nLiveGateCaseFactory.create = inert_gate_case\nProductionStopCaseDefinitionFactory.create = inert_stop_case\n'
     )
     tests = pytester.path / "tests"
     tests.mkdir()
@@ -177,13 +177,36 @@ def test_direct_legacy_live_file_requires_explicit_selection(project):
     assert not (project.path / "live-imported").exists()
 
 
-def test_default_collection_selects_only_four_gate_invocations(project):
+def test_default_collection_selects_four_gates_and_one_stop_contract(project):
     result = project.runpytest_subprocess(
         "--live", "--model", "alternate", "--collect-only", "-q"
     )
     assert result.ret == pytest.ExitCode.OK
+    result.stdout.fnmatch_lines(["*5 tests collected*"])
+    assert not (project.path / "live-imported").exists()
+
+
+def test_default_claude_collection_retains_four_gate_invocations(project):
+    result = project.runpytest_subprocess(
+        "--live", "--model", "claude", "--collect-only", "-q"
+    )
+    assert result.ret == pytest.ExitCode.OK
     result.stdout.fnmatch_lines(["*4 tests collected*"])
     assert not (project.path / "live-imported").exists()
+
+
+def test_explicit_stop_selection_uses_only_the_protocol_contract(project):
+    result = project.runpytest_subprocess(
+        "--live", "--model", "alternate", "--case", "stop:production-child", "-q"
+    )
+    result.assert_outcomes(passed=1)
+    reports = list(
+        (project.path / ".solid-coder/.artifacts/test/live-cases").rglob(
+            "case-metrics.json"
+        )
+    )
+    assert len(reports) == 1
+    assert json.loads(reports[0].read_text())["case_id"] == "stop:production-child"
 
 
 def test_workflow_debugging_requires_explicit_fixture(project):

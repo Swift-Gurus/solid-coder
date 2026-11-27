@@ -14,3 +14,4 @@ solid-description: Represents translated step-output submissions or the reason t
 class StepOutputSubmissionMappingResult:
     outputs: dict
     error: str | None = None
+    previous_submission_ids: tuple[str, ...] | None = None

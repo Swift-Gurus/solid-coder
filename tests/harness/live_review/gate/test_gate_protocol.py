@@ -1,6 +1,8 @@
 """Checks gate protocol isolation using local transcript records."""
 
 import importlib.util
+import tempfile
+import unittest
 from pathlib import Path
 
 import pytest
@@ -59,3 +61,48 @@ def test_missing_completion_is_rejected(tmp_path):
     case = gate_with_transcript(tmp_path, "workflow", [completion("flow_start", "{}")])
     with pytest.raises(AssertionError, match="never completed"):
         case.verify()
+
+
+"""
+solid-name: TestLegacyFixGuidance
+solid-category: unit-test
+solid-description: Verifies required legacy fix guidance remains allowed after findings submission.
+"""
+
+
+class TestLegacyFixGuidance(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def test_legacy_findings_allow_required_fix_guidance_and_submission(self):
+        case = gate_with_transcript(
+            self.root,
+            "legacy",
+            [
+                completion(
+                    "submit_batch_findings", '{"violations": [{"rule_id": "SRP-1"}]}'
+                ),
+                completion(
+                    "load_fix_for_violation",
+                    '{"guidance": "Separate responsibilities."}',
+                ),
+                completion(
+                    "submit_fix", '{"complete": true, "violations_with_fixes": []}'
+                ),
+            ],
+        )
+        case.verify()
+
+    def test_legacy_findings_do_not_allow_unrelated_followup_tools(self):
+        case = gate_with_transcript(
+            self.root,
+            "legacy",
+            [
+                completion("submit_batch_findings", '{"violations": []}'),
+                completion("search_codebase", "{}"),
+            ],
+        )
+        with self.assertRaisesRegex(AssertionError, "after review completion"):
+            case.verify()

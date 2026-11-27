@@ -13,6 +13,7 @@ from harness.step.operation_step_contract_resolving import (
 )
 from harness.step.step_declaration import StepDeclaration
 from harness.step.step_declaration_mapping import StepDeclarationMapping
+from harness.step.step_presentation_declaration import StepPresentationDeclaration
 
 """
 solid-name: StepDeclarationFactory
@@ -51,6 +52,11 @@ class StepDeclarationFactory(StepDeclarationMapping):
             type=raw.get("type", "agent"),
             prompt=raw.get("prompt"),
             authored_prompt=raw.get("authored_prompt"),
+            presentation=(
+                StepPresentationDeclaration.model_validate(raw["presentation"])
+                if raw.get("presentation") is not None
+                else None
+            ),
             depends_on=raw.get("depends_on"),
             outputs=outputs,
             for_each=(

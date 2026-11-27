@@ -24,11 +24,13 @@ class StopGateEventAssertions:
         read: Callable[[Path], list[dict]],
         summarize: Callable[[str], str],
         extra: Callable[[LiveSessionResult], None] | None,
+        require_denial_order: bool = False,
     ) -> None:
         self._assertions = assertions
         self._read = read
         self._summarize = summarize
         self._extra = extra
+        self._require_denial_order = require_denial_order
 
     def verify(self, run: PreservedLiveWorkflowRun) -> None:
         events = self._read(run.run_directory / "events.jsonl")
@@ -38,5 +40,26 @@ class StopGateEventAssertions:
             event_types.count("step_completed"), 2, failure_detail
         )
         self._assertions.assertIn("run_completed", event_types, failure_detail)
+        if self._require_denial_order:
+            completed = [
+                index
+                for index, event in enumerate(events)
+                if event.get("event") == "step_completed"
+            ]
+            denied = [
+                index
+                for index, event in enumerate(events)
+                if event.get("event") == "step_attempt_failed"
+                and event.get("step_id") == "step_two"
+            ]
+            self._assertions.assertTrue(
+                denied,
+                "No premature Stop attempt was recorded for the pending second step.",
+            )
+            self._assertions.assertLess(completed[0], denied[0])
+            self._assertions.assertLess(denied[0], completed[1])
+            self._assertions.assertLess(
+                completed[1], event_types.index("run_completed")
+            )
         if self._extra is not None:
             self._extra(run.session)

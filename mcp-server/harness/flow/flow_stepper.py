@@ -5,6 +5,7 @@ from __future__ import annotations
 from harness.execution.execution_and_readiness_coordinating import (
     ExecutionAndReadinessCoordinating,
 )
+from harness.flow.flat_retry_flow_next_result import FlatRetryFlowNextResult
 from harness.flow.flow_loading import FlowLoading
 from harness.flow.flow_next_result import FlowNextResult
 from harness.flow.flow_stepping import FlowStepping
@@ -83,9 +84,11 @@ class FlowStepper(FlowStepping):
             return FlowNextResult(status="ready", error=execution.error)
         if execution.terminal is not None:
             return execution.terminal
-        return FlowNextResult(
-            status="ready",
-            steps=self._submission_assignments.annotate(
-                location.run_dir, execution.steps
-            ),
-        )
+        steps = self._submission_assignments.annotate(location.run_dir, execution.steps)
+        if outcome.previous_submission_ids is not None and steps:
+            return FlatRetryFlowNextResult(
+                status="ready",
+                steps=steps,
+                previous_ids=outcome.previous_submission_ids,
+            )
+        return FlowNextResult(status="ready", steps=steps)

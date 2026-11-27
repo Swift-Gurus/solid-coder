@@ -27,6 +27,7 @@ class StepBuilder:
                 declaration.authored_prompt or declaration.prompt or "",
             ),
             depends_on=cast(list[str], declaration.depends_on or []),
+            presentation=declaration.presentation,
             outputs=cast(list[OutputSpec], declaration.outputs or []),
             for_each=cast(ForEachDeclaration | None, declaration.for_each),
             condition=declaration.condition,

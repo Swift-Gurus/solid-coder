@@ -51,6 +51,13 @@ def test_default_gate_matrix_is_shared_across_profiles(catalog):
         ("workflow", "allow"),
         ("workflow", "deny"),
     }
+    assert {case.id for case in catalog.default_cases("codex")} == {
+        *(case.id for case in codex),
+        "stop:production-child",
+    }
+    assert [case.id for case in catalog.default_cases("claude")] == [
+        case.id for case in claude
+    ]
 
 
 @pytest.mark.parametrize(

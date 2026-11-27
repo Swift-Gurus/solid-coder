@@ -64,6 +64,9 @@ class StepResultBuilder(StepResultBuilding):
                             step_id=instance.step_id,
                             prompt=instance.authored_prompt or instance.prompt,
                             outputs=step_def.outputs if step_def is not None else [],
+                            context=instance.presentation_context,
+                            target=instance.presentation_target,
+                            shared_prompt=instance.presentation_prompt,
                         )
                     ),
                 )

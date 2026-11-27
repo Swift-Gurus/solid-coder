@@ -2,13 +2,6 @@
 
 from dataclasses import replace
 
-from common.optional_value import OptionalValue
-from harness.aggregate.aggregate_batch_step_group_identity import (
-    AggregateBatchStepGroupIdentity,
-)
-from harness.aggregate.aggregate_batch_step_presentation import (
-    AggregateBatchStepPresentation,
-)
 from harness.aggregate.aggregate_phase import (
     AggregateDeferralReason,
     AggregateExpansion,
@@ -19,7 +12,7 @@ from harness.aggregate.aggregate_phase_materializing import AggregatePhaseMateri
 from harness.expression.interpolator import TemplateRendering
 from harness.flow.flow_def import FlowDef
 from harness.interpolation.interpolation_error import InterpolationError
-from harness.step.authored_step_coordinate import AuthoredStepCoordinate
+from harness.step.authored_step_building import AuthoredStepBuilding
 from harness.step.step_instance import StepInstance
 from harness.workflow.workflow_run_context import WorkflowRunContext
 from harness.workflow.workflow_step_context_resolving import (
@@ -41,9 +34,11 @@ class AggregatePhaseMaterializer(AggregatePhaseMaterializing):
         step_finder: WorkflowStepFinding,
         renderer: TemplateRendering,
         context_resolver: WorkflowStepContextResolving,
+        authored_steps: AuthoredStepBuilding | None = None,
     ) -> None:
         self._step_finder = step_finder
         self._renderer = renderer
+        self._authored_steps = authored_steps
         self._context_resolver = context_resolver
 
     def materialize(
@@ -91,6 +86,16 @@ class AggregatePhaseMaterializer(AggregatePhaseMaterializing):
                     authored_prompt = self._renderer.render(
                         step.authored_prompt or step.prompt, step_context
                     )
+                    presentation_context = None
+                    presentation_target = None
+                    presentation_prompt = None
+                    if self._authored_steps is not None:
+                        authored = self._authored_steps.build(step, step_context)
+                        prompt = authored.execution_prompt or prompt
+                        authored_prompt = authored.prompt
+                        presentation_context = authored.context
+                        presentation_target = authored.target
+                        presentation_prompt = authored.shared_prompt
                 except InterpolationError as error:
                     deferred.add(step_id)
                     deferrals.append(
@@ -111,13 +116,13 @@ class AggregatePhaseMaterializer(AggregatePhaseMaterializing):
                         iteration_index=None,
                         prompt=prompt,
                         authored_prompt=authored_prompt,
+                        presentation_context=presentation_context,
+                        presentation_target=presentation_target,
+                        presentation_prompt=presentation_prompt,
                         batch=scope_seed.batch if not scope_seed.is_for_each else None,
                     )
                 ]
-            for seed in seeds:
-                materialized.append(
-                    self._materialize_step(flow, phase.boundary_id, seed)
-                )
+            materialized.extend(seeds)
         return AggregateExpansion(
             ready=materialized,
             phases=[
@@ -127,57 +132,4 @@ class AggregatePhaseMaterializer(AggregatePhaseMaterializing):
                     deferrals=deferrals,
                 )
             ],
-        )
-
-    def _materialize_step(
-        self,
-        flow: FlowDef,
-        boundary_id: str,
-        seed: StepInstance,
-    ) -> StepInstance:
-        workflow_instance = seed.workflow_instance
-        workflow_alias = flow.workflow_id
-        presentation_boundary_id = boundary_id
-        item_label = (
-            OptionalValue.from_nullable(seed.batch)
-            .map(lambda batch: batch.label)
-            .value_or(seed.instance_id if seed.is_for_each else flow.workflow_id)
-        )
-        if workflow_instance is not None:
-            workflow_alias = workflow_instance.alias
-            if workflow_instance.combined_presentation is not None:
-                workflow_alias = workflow_instance.combined_presentation.rule_alias
-                presentation_boundary_id = (
-                    workflow_instance.combined_presentation.group_alias
-                )
-            item_label = (
-                seed.batch.label
-                if seed.batch is not None
-                else seed.instance_id
-                if seed.is_for_each
-                else workflow_instance.instance_id
-            )
-
-        step = self._step_finder.find(flow, seed.step_id)
-        authored_prompt = seed.authored_prompt or seed.prompt
-        authored_step_id = step.id
-        if workflow_instance is not None:
-            authored_step_id = workflow_instance.steps.require_execution(
-                step.id
-            ).local_step_id
-        return replace(
-            seed,
-            batch=AggregateBatchStepPresentation(
-                group=AggregateBatchStepGroupIdentity(
-                    presentation_boundary_id=presentation_boundary_id
-                ),
-                label=item_label,
-                workflow_alias=workflow_alias,
-                authored_step=AuthoredStepCoordinate(
-                    workflow_id=workflow_alias,
-                    step_id=authored_step_id,
-                    prompt=authored_prompt,
-                    outputs=step.outputs,
-                ),
-            ),
         )

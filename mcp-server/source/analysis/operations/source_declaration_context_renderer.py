@@ -1,5 +1,7 @@
 from harness.template.template_value_rendering import TemplateValueRendering
 from source.analysis.matching.source_declaration_members import SourceDeclarationMembers
+from source.analysis.matching.source_member_contribution import SourceMemberContribution
+from source.source_unit import SourceUnit
 from source.source_unit_identity import SourceUnitIdentity
 
 """
@@ -13,6 +15,14 @@ solid-description: Renders a selected definition header and eligible member sour
 class SourceDeclarationContextRenderer(
     TemplateValueRendering[SourceDeclarationMembers]
 ):
+    def __init__(
+        self,
+        headers: TemplateValueRendering[SourceUnit],
+        members: TemplateValueRendering[SourceMemberContribution],
+    ) -> None:
+        self._headers = headers
+        self._members = members
+
     def render(self, value: SourceDeclarationMembers) -> str:
         definition = next(
             unit
@@ -23,22 +33,8 @@ class SourceDeclarationContextRenderer(
             )
             == value.declaration
         )
-        sections = [f"Definition: {definition.kind.value} {definition.name}"]
-        signature = definition.signature
-        if signature.kind == "declaration":
-            sections.append("Modifiers: " + " ".join(signature.modifiers))
-            sections.append(
-                "Inherited declarations: "
-                + ", ".join(
-                    " ".join(reference.tokens)
-                    for reference in signature.inherited_types
-                )
-            )
-        for contribution in value.members:
-            member = contribution.reference.member
-            sections.append(
-                f"Member: {member.identity}\n"
-                f"Source: {contribution.reference.owner.source_identity}:{member.span.start}-{member.span.end}\n"
-                f"Role: {contribution.role.value}\n{member.code}"
-            )
+        sections = [self._headers.render(definition)]
+        sections.extend(
+            self._members.render(contribution) for contribution in value.members
+        )
         return "\n\n".join(sections)

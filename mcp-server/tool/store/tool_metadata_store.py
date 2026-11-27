@@ -1,10 +1,10 @@
+from tool.store.tool_metadata_storing import ToolMetadataStoring
+
 """
 solid-name: ToolMetadataStore
 solid-category: service
 solid-description: Stores and provides access to tool metadata.
 """
-
-from tool.store.tool_metadata_storing import ToolMetadataStoring
 
 
 class ToolMetadataStore(ToolMetadataStoring):
@@ -25,3 +25,7 @@ class ToolMetadataStore(ToolMetadataStoring):
 
     def list_all(self) -> list:
         return list(self._tools.values())
+
+    def input_schema_for(self, name: str) -> dict | None:
+        metadata = self._tools.get(name)
+        return metadata["inputSchema"] if metadata is not None else None

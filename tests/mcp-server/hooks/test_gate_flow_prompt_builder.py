@@ -13,6 +13,7 @@ ensure_on_path(
 from codex_flow_continuation_instruction_builder import (
     CodexFlowContinuationInstructionBuilder,
 )
+from flow_recovery_guidance import FlowRecoveryGuidance
 from gate_flow_prompt_builder import GateFlowPromptBuilder
 from native_flow_continuation_instruction_builder import (
     NativeFlowContinuationInstructionBuilder,
@@ -30,11 +31,16 @@ class TestGateFlowPromptBuilder(unittest.TestCase):
     def test_builds_single_source_bootstrap_for_existing_run(self) -> None:
         source = "struct PendingView { let marker = 7391 }"
 
-        for continuation_builder in [
-            CodexFlowContinuationInstructionBuilder(),
-            NativeFlowContinuationInstructionBuilder(),
-        ]:
-            with self.subTest(backend=type(continuation_builder).__name__):
+        for backend, continuation_builder in (
+            (
+                "deferred",
+                CodexFlowContinuationInstructionBuilder(
+                    recovery=FlowRecoveryGuidance()
+                ),
+            ),
+            ("native", NativeFlowContinuationInstructionBuilder()),
+        ):
+            with self.subTest(backend=backend):
                 prompt = GateFlowPromptBuilder(
                     continuation_instruction_builder=continuation_builder,
                 ).build(

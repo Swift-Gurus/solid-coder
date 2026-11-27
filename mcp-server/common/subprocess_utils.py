@@ -4,17 +4,8 @@ solid-category: utility
 solid-tags: [utility, service]
 """
 
-import subprocess
+from process.subprocess.subprocess_adapter import SubprocessAdapter
 
-
-def run_cmd(cmd: list) -> tuple[bool, str, str]:
-    """Execute a command and return (success, stdout, stderr).
-
-    Args:
-        cmd: Command and arguments as a list.
-
-    Returns:
-        Tuple of (success, stdout_stripped, stderr_stripped).
-    """
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    return result.returncode == 0, result.stdout.strip(), result.stderr.strip()
+# SkillRunner still imports this public name. Keep its callable contract while
+# using the canonical protocol-backed process boundary rather than a second body.
+run_cmd = SubprocessAdapter().run

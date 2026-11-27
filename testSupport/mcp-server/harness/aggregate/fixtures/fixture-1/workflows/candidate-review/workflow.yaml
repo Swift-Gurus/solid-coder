@@ -1,0 +1,17 @@
+id: candidate-review
+name: Candidate Review
+max_turns: 5
+steps:
+  - id: inspect_candidate
+    prompt: Read {{params.candidate.path}} and inspect {{params.candidate.unit}} for {{params.candidate.target}}.
+    outputs:
+      - name: evidence
+        type: data
+        schema: {type: string, minLength: 1}
+  - id: classify_candidate
+    depends_on: [inspect_candidate]
+    prompt: Classify {{params.candidate.id}} using the completed inspection of {{params.candidate.unit}} against {{params.candidate.target}}.
+    outputs:
+      - name: assessment
+        type: data
+        schema: {type: string, minLength: 1}

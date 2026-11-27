@@ -1,12 +1,14 @@
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+from testSupport.harness.live_review.gate.live_gate_fixture_contracts import (
+    LiveGateHookProcessRunning,
+)
 from testSupport.harness.live_review.gate.live_gate_result_verifying import (
     LiveGateResultVerifying,
 )
@@ -15,17 +17,23 @@ from testSupport.harness.session.codex_live_session_runner_factory import (
 )
 
 """
-solid-name: LiveGateExecution
+solid-name: LiveGateRequestExecution
 solid-category: unit-test
 solid-spec: [SPEC-039]
 solid-description: Executes live pre-write gate requests and preserves their runtime artifacts.
 """
 
 
-class LiveGateExecution:
-    def __init__(self, case, verification: LiveGateResultVerifying) -> None:
+class LiveGateRequestExecution:
+    def __init__(
+        self,
+        case,
+        verification: LiveGateResultVerifying,
+        process: LiveGateHookProcessRunning,
+    ) -> None:
         self._case = case
         self._verification = verification
+        self._process = process
 
     def run(self) -> None:
         case = self._case
@@ -64,7 +72,7 @@ class LiveGateExecution:
         ):
             started_at = time.perf_counter()
             try:
-                completed = subprocess.run(
+                completed = self._process.run(
                     [
                         sys.executable,
                         str(case.PROJECT_ROOT / "mcp-server/hooks/pre_write_gate.py"),

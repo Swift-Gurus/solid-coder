@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from testSupport.harness.live_selection.catalog import LiveCaseCatalog, category_of
+from testSupport.harness.live_selection.category import PRODUCTION_STOP_CASE_ID
 
 _STATE = pytest.StashKey[dict]()
 _MEASUREMENTS = pytest.StashKey[object]()
@@ -129,7 +130,11 @@ def pytest_configure(config):
         if options["protocol"]
         else "live_rule_debug"
         if options["workflow"]
-        or (options["case"] and not options["case"].startswith("gate:"))
+        or (
+            options["case"]
+            and not options["case"].startswith("gate:")
+            and options["case"] != PRODUCTION_STOP_CASE_ID
+        )
         else "live_gate"
     )
     state = {"profile": profile, "loader": loader, "category": category, **options}
@@ -206,9 +211,17 @@ def _selected_cases(root, state):
             raise ValueError(
                 "Combined workflow debugging requires explicit --expectation paths"
             )
-        cases = catalog.cases(
-            state["category"], state["profile"].llm["backend"], state["workflow"]
-        )
+        if (
+            state["category"] == "live_gate"
+            and not state["fixture"]
+            and not state["mode"]
+            and state["case"] in {None, PRODUCTION_STOP_CASE_ID}
+        ):
+            cases = catalog.default_cases(state["profile"].llm["backend"])
+        else:
+            cases = catalog.cases(
+                state["category"], state["profile"].llm["backend"], state["workflow"]
+            )
         if state["fixture"]:
             selected = (root / state["fixture"]).resolve()
             cases = [

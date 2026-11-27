@@ -1,15 +1,17 @@
+from typing import Protocol
+
+from tool.store.tool_input_schema_reading import ToolInputSchemaReading
+from tool.store.tool_metadata_listing import ToolMetadataListing
+from tool.store.tool_metadata_recording import ToolMetadataRecording
+
 """
 solid-name: ToolMetadataStoring
 solid-category: abstraction
-solid-description: Contract for storing and retrieving tool metadata.
+solid-description: Contract for combined tool metadata registration and discovery.
 """
 
-from typing import Protocol
 
-
-class ToolMetadataStoring(Protocol):
-    def add_metadata(
-        self, name: str, description: str, input_schema: dict, meta: dict | None = None
-    ) -> None: ...
-
-    def list_all(self) -> list: ...
+class ToolMetadataStoring(
+    ToolMetadataRecording, ToolMetadataListing, ToolInputSchemaReading, Protocol
+):
+    pass

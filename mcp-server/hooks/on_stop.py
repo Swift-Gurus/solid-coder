@@ -3,6 +3,7 @@ solid-description: Evaluates stop events and determines whether to allow or bloc
 solid-category: hook
 """
 
+import argparse
 import sys
 from pathlib import Path
 from typing import Protocol
@@ -15,9 +16,16 @@ for _d in (_MCP_DIR, _MCP_HEALTH, _MCP_HEALTH / "config"):
 
 from diagnostics.logging_protocol import Logging
 from diagnostics.stderr_logger import StderrLogger
+from harness.serialization.json_loading import JsonLoading
 from hooks.decision.hook_decision import HookDecision
 from hooks.response.hook_responding import HookResponding
-from hooks.support.hook_utils import ensure_on_path, parse_json_safely
+from hooks.support.hook_utils import ensure_on_path
+
+"""
+solid-name: StopEventReading
+solid-category: abstraction
+solid-description: Contract for reading Stop events.
+"""
 
 
 class StopEventReading(Protocol):
@@ -26,10 +34,24 @@ class StopEventReading(Protocol):
     def read(self) -> dict: ...
 
 
+"""
+solid-name: HookDispatching
+solid-category: abstraction
+solid-description: Contract for dispatching hook events.
+"""
+
+
 class HookDispatching(Protocol):
     """Narrow dispatch protocol for a Stop event gate."""
 
     def dispatch(self, event: dict) -> HookDecision: ...
+
+
+"""
+solid-name: EventSource
+solid-category: abstraction
+solid-description: Contract for reading event input.
+"""
 
 
 class EventSource(Protocol):
@@ -41,20 +63,34 @@ class EventSource(Protocol):
 _DEFAULT_LOGGER: Logging = StderrLogger()
 
 
+"""
+solid-name: HookEventReader
+solid-category: service
+solid-description: Reads and validates Stop-hook event input and reports malformed input safely.
+"""
+
+
 class HookEventReader:
     """Reads and parses a Claude Code Stop event from an injectable source."""
 
     def __init__(
-        self, source: EventSource | None = None, logger: Logging = _DEFAULT_LOGGER
+        self,
+        source: EventSource,
+        parser: JsonLoading,
+        logger: Logging = _DEFAULT_LOGGER,
     ) -> None:
-        self._source = source  # None means use sys.stdin at call time
+        self._source = source
+        self._parser = parser
         self._logger = logger
 
     def read(self) -> dict:
-        raw = self._source.read() if self._source is not None else sys.stdin.read()
+        raw = self._source.read()
         if not raw.strip():
             return {}
-        parsed = parse_json_safely(raw)
+        try:
+            parsed = self._parser.safe_load(raw)
+        except ValueError:
+            parsed = None
         if parsed is None:
             self._logger.log("on_stop: failed to parse Stop event: invalid JSON")
             return {}
@@ -77,35 +113,18 @@ def main(
 
 if __name__ == "__main__":
     ensure_on_path(Path(__file__).resolve().parent)
-    from flow_transition_gate_factory import FlowTransitionGateFactory
-    from flow_transition_handler import FlowStopEvaluator, FlowTransitionHandler
-    from hooks.handling.concurrent_handler_executor import ConcurrentHandlerExecutor
-    from hooks.handling.parallel_hook_dispatcher import ParallelHookDispatcher
-    from hooks.notifications.slack_notify import SlackStopNotifier
+    from harness.serialization.json_loading import JsonLoader
     from hooks.response.stop_hook_responder import StopHookResponder
     from pre_read_event_reader import PreReadEventReader
-    from session_validation_handler import SessionValidationHandler
-    from slack_stop_handler import SlackStopHandler
+    from stop_hook_dispatcher_factory import StopHookDispatcherFactory
 
-    stop_event = HookEventReader().read()
+    arguments = argparse.ArgumentParser(description="Evaluate a Stop request.")
+    arguments.add_argument("--run-id", default=None)
+    run_id = arguments.parse_args().run_id
+    stop_event = HookEventReader(source=sys.stdin, parser=JsonLoader()).read()
     stop_session_id = stop_event.get("session_id", "")
-
     main(
         reader=PreReadEventReader(stop_event),
-        dispatcher=ParallelHookDispatcher(
-            executor=ConcurrentHandlerExecutor(
-                handlers=[
-                    SlackStopHandler(SlackStopNotifier()),
-                    SessionValidationHandler(),
-                    FlowTransitionHandler(
-                        evaluator=FlowStopEvaluator(
-                            FlowTransitionGateFactory(
-                                session_id=stop_session_id
-                            ).build()
-                        )
-                    ),
-                ]
-            )
-        ),
+        dispatcher=StopHookDispatcherFactory().make(stop_session_id, run_id),
         responder=StopHookResponder(),
     )

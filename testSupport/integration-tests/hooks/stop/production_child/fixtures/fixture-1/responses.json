@@ -1,0 +1,44 @@
+[
+  {
+    "id": "fc_step_one",
+    "type": "function_call",
+    "name": "flow_next",
+    "namespace": "mcp__solid_coder_flow_engine",
+    "arguments": "{\"run_id\":\"$run_id\",\"outputs\":{\"step_one-1\":{}}}",
+    "call_id": "call_step_one"
+  },
+  {
+    "id": "msg_early",
+    "type": "message",
+    "role": "assistant",
+    "status": "completed",
+    "content": [
+      {
+        "type": "output_text",
+        "text": "Stopping with the second step pending.",
+        "annotations": []
+      }
+    ]
+  },
+  {
+    "id": "fc_step_two",
+    "type": "function_call",
+    "name": "flow_next",
+    "namespace": "mcp__solid_coder_flow_engine",
+    "arguments": "{\"run_id\":\"$run_id\",\"outputs\":{\"step_two-1\":{}}}",
+    "call_id": "call_step_two"
+  },
+  {
+    "id": "msg_done",
+    "type": "message",
+    "role": "assistant",
+    "status": "completed",
+    "content": [
+      {
+        "type": "output_text",
+        "text": "The isolated workflow is complete.",
+        "annotations": []
+      }
+    ]
+  }
+]

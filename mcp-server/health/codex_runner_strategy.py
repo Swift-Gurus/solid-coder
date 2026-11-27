@@ -40,12 +40,20 @@ class CodexRunnerStrategy(RunnerStrategyBase):
         session_id: str = "",
         file_path: str = "",
         cwd: str = "",
+        *,
+        run_id: str | None = None,
     ) -> ClaudeRunning:
-        return self._runner_factory(
-            model=self._model,
-            timeout=self._timeout,
-            cwd=cwd,
-            mcp_config=mcp_config,
-            allowed_tools=allowed_tools,
-            tool_output_token_limit=self._tool_output_token_limit,
-        )
+        arguments = {
+            "model": self._model,
+            "timeout": self._timeout,
+            "cwd": cwd,
+            "mcp_config": mcp_config,
+            "allowed_tools": allowed_tools,
+            "tool_output_token_limit": self._tool_output_token_limit,
+        }
+        if run_id is not None:
+            arguments["run_id"] = run_id
+        return self._runner_factory(**arguments)
+
+    def make_workflow_runner(self, *, run_id: str, **arguments) -> ClaudeRunning:
+        return self.make_runner(run_id=run_id, **arguments)

@@ -39,6 +39,8 @@ class FlatStepOutputSubmissionMapper(StepOutputSubmissionMapping):
                     "Each result must contain that assignment's complete named outputs."
                 ),
             )
+        if not envelope.submissions:
+            return StepOutputSubmissionMappingResult(outputs={})
         selected = ready[0] if ready else None
         eligible = [
             step
@@ -67,10 +69,13 @@ class FlatStepOutputSubmissionMapper(StepOutputSubmissionMapping):
                 error=f"Unknown, stale, or unpresented submission IDs: {unknown}. Nothing was accepted. Use only current IDs: {eligible_ids}.",
             )
         return StepOutputSubmissionMappingResult(
+            previous_submission_ids=tuple(
+                identity for identity in eligible_ids if identity is not None
+            ),
             outputs={
                 step.instance_id: record.result
                 for record in envelope.submissions
                 for step in eligible
                 if step.submission_id == record.id
-            }
+            },
         )

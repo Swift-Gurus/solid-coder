@@ -1,54 +1,38 @@
-"""Verifies the model-facing boundary of the flow-engine MCP application."""
+"""Verifies workflow application startup coordination."""
 
-import sys
 import unittest
-from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
-_MCP_SERVER = Path(__file__).resolve().parents[3] / "mcp-server"
-if str(_MCP_SERVER) not in sys.path:
-    sys.path.insert(0, str(_MCP_SERVER))
-
-from common.mcp_meta import COMPLETE_FLOW_OUTPUT
 from flow_engine.application import FlowEngineApplication
+from flow_engine.workflow_tools_registering import WorkflowToolsRegistering
+from stdio.message_transport_running import MessageTransportRunning
 
 """
 solid-name: TestFlowEngineApplication
-solid-category: test
-solid-description: Verifies that the flow-engine MCP boundary exposes only workflow progression tools.
+solid-category: unit-test
+solid-description: Verifies workflow registration precedes application execution.
 """
 
 
 class TestFlowEngineApplication(unittest.TestCase):
-    def test_registers_only_start_and_next_before_running_transport(self) -> None:
-        server = Mock()
-        registry = Mock()
-        callables = Mock()
-        callables.build.return_value = {
-            "flow_start": Mock(),
-            "flow_next": Mock(),
-            "flow_status": Mock(),
-            "flow_clear_lock": Mock(),
-        }
-        application = FlowEngineApplication(
-            server=server,
-            registry=registry,
-            tool_callables=callables,
-        )
+    def setUp(self) -> None:
+        self.server = Mock(spec=MessageTransportRunning)
+        self.registration = Mock(spec=WorkflowToolsRegistering)
+        self.calls = Mock()
+        self.calls.attach_mock(self.registration, "registration")
+        self.calls.attach_mock(self.server, "server")
+        self.application = FlowEngineApplication(self.server, self.registration)
 
-        application.run()
-
+    def test_registers_before_running_transport(self) -> None:
+        self.application.run()
         self.assertEqual(
-            [call.args[0] for call in registry.register.call_args_list],
-            ["flow_start", "flow_next"],
+            self.calls.mock_calls,
+            [call.registration.register_all(), call.server.run()],
         )
-        for registration in registry.register.call_args_list:
-            self.assertEqual(
-                registration.kwargs["meta"],
-                COMPLETE_FLOW_OUTPUT,
-            )
-        server.run.assert_called_once_with()
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_registration_failure_prevents_transport_startup(self) -> None:
+        self.registration.register_all.side_effect = RuntimeError("registration failed")
+        with self.assertRaisesRegex(RuntimeError, "registration failed"):
+            self.application.run()
+        self.registration.register_all.assert_called_once_with()
+        self.server.run.assert_not_called()

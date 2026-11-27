@@ -9,8 +9,16 @@ from threading import Thread
 
 
 @contextmanager
-def scripted_provider(artifacts: Path, wrapped: bool):
+def scripted_provider(
+    artifacts: Path, wrapped: bool, responses: list[dict] | None = None
+):
     requests = []
+
+    """
+    solid-name: Handler
+    solid-category: unit-test
+    solid-description: Serves scripted model responses for integration verification.
+    """
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -33,10 +41,12 @@ def scripted_provider(artifacts: Path, wrapped: bool):
             (artifacts / f"provider-request-{len(requests)}.json").write_text(
                 json.dumps(request, indent=2)
             )
-            if len(requests) > 2:
+            if len(requests) > (len(responses) if responses is not None else 2):
                 self.send_error(400, "Unexpected extra model request")
                 return
-            if len(requests) == 1:
+            if responses is not None:
+                item = responses[len(requests) - 1]
+            elif len(requests) == 1:
                 if wrapped:
                     item = {
                         "id": "cc_fixture",

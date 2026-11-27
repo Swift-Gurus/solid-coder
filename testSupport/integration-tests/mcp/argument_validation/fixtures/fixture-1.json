@@ -1,0 +1,164 @@
+{
+  "run_id": "saved-run-id",
+  "outputs": {
+    "file_review-1.aggregate_rule_reviews.rule_reviews.code-smells-1": {
+      "code-smells": {
+        "classify_declarations": {
+          "file_context": {
+            "is_build_dsl": false,
+            "additional_info": {
+              "reasoning": "The file defines an application service class with injected collaborators, not declarative build configuration.",
+              "evidence": "`final class CatalogEntryWriter` stores `CatalogStoring`, `ReceiptRecording`, and `Retrying` and exposes `save`."
+            }
+          },
+          "classifications": [
+            {
+              "kind": "independent",
+              "declaration_id": "declaration:144:639",
+              "has_business_logic": false,
+              "additional_info": {
+                "reasoning": "CatalogEntryWriter is the sole listed type and does not implement a contract in this source.",
+                "evidence": "The declaration is `final class CatalogEntryWriter` with no inheritance or protocol conformance clause."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "CatalogEntryWriter": {
+      "dry": {
+        "generate_terms": {
+          "generated_terms": [
+            "catalog",
+            "entry",
+            "writer",
+            "save",
+            "receipt",
+            "record",
+            "retry",
+            "persist"
+          ]
+        }
+      },
+      "lsp": {
+        "analyze_substitutability": {
+          "has_inheritance": false,
+          "relationship_terms": [
+            "CatalogEntryWriter"
+          ],
+          "contract_implementations": []
+        }
+      },
+      "ocp": {
+        "analyze_dependencies": {
+          "dependencies": [
+            {
+              "name": "CatalogStoring",
+              "classification": "ABSTRACT",
+              "has_business_logic": true,
+              "has_behavioral_dependencies": true,
+              "has_side_effecting_behavior": true,
+              "can_substitute_without_modifying_unit": true,
+              "can_subclass": false,
+              "can_instantiate": false,
+              "reasoning": "It is an injected protocol-typed persistence collaborator; saving catalog values is behavioral and externally observable.",
+              "evidence": "`private let store: any CatalogStoring`, initializer parameter `store: any CatalogStoring`, and `store.save(value, key: key)`."
+            },
+            {
+              "name": "ReceiptRecording",
+              "classification": "ABSTRACT",
+              "has_business_logic": true,
+              "has_behavioral_dependencies": true,
+              "has_side_effecting_behavior": true,
+              "can_substitute_without_modifying_unit": true,
+              "can_subclass": false,
+              "can_instantiate": false,
+              "reasoning": "It is an injected protocol-typed collaborator used to record a receipt, an observable behavioral operation.",
+              "evidence": "`private let receipts: any ReceiptRecording`, initializer parameter `receipts: any ReceiptRecording`, and `receipts.record(key)`."
+            },
+            {
+              "name": "Retrying",
+              "classification": "ABSTRACT",
+              "has_business_logic": true,
+              "has_behavioral_dependencies": true,
+              "has_side_effecting_behavior": true,
+              "can_substitute_without_modifying_unit": true,
+              "can_subclass": false,
+              "can_instantiate": false,
+              "reasoning": "It is an injected protocol-typed policy collaborator that executes the save operation with retry behavior.",
+              "evidence": "`private let retry: any Retrying`, initializer parameter `retry: any Retrying`, and `try retry.perform { try store.save(value, key: key) }`."
+            }
+          ],
+          "hardcoded_behavior_selections": []
+        }
+      },
+      "classify_exception": {
+        "is_exception": false,
+        "additional_info": {
+          "reasoning": "This is a behaviorful service with injected dependencies and a save workflow, so it is neither dependency-free nor a pure data structure, factory, boundary adapter, view, or test code.",
+          "evidence": "`save` invokes retry-backed persistence and then records a receipt through three collaborators."
+        }
+      }
+    },
+    "srp": {
+      "classify_actions": {
+        "actions": [
+          {
+            "method": "init(store:receipts:retry:)",
+            "action": "initialize",
+            "is_lifecycle": true,
+            "reasoning": "The initializer establishes the service's collaborator state only.",
+            "evidence": "It assigns `self.store = store`, `self.receipts = receipts`, and `self.retry = retry`."
+          },
+          {
+            "method": "save(_:key:)",
+            "action": "save",
+            "is_lifecycle": false,
+            "reasoning": "The method's primary externally meaningful outcome is reliably saving a catalog entry; receipt recording supports that outcome.",
+            "evidence": "`try retry.perform { try store.save(value, key: key) }` followed by `receipts.record(key)`."
+          }
+        ]
+      }
+    },
+    "classify_variable_usage": {
+      "method_variable_usage": [
+        {
+          "method": "init(store:receipts:retry:)",
+          "variables": [
+            "store",
+            "receipts",
+            "retry"
+          ],
+          "is_lifecycle": true,
+          "is_orchestrator": false,
+          "reasoning": "The initializer assigns all stored collaborators as lifecycle setup, not independent runtime operations.",
+          "evidence": "`self.store = store`, `self.receipts = receipts`, and `self.retry = retry`."
+        },
+        {
+          "method": "save(_:key:)",
+          "variables": [
+            "retry",
+            "store",
+            "receipts"
+          ],
+          "is_lifecycle": false,
+          "is_orchestrator": false,
+          "reasoning": "These collaborators are used together for one cohesive reliable-save operation and its receipt.",
+          "evidence": "`retry.perform` wraps `store.save`, then `receipts.record(key)` records that save."
+        }
+      ]
+    }
+  },
+  "classify_stakeholders": {
+    "stakeholders": [
+      {
+        "stakeholder": "catalog persistence",
+        "methods": [
+          "save(_:key:)"
+        ],
+        "reasoning": "The unit's demonstrated behavior is one catalog-entry saving workflow, including retry and receipt recording as parts of reliable persistence.",
+        "evidence": "`save` calls `store.save(value, key: key)` inside `retry.perform` and then `receipts.record(key)`."
+      }
+    ]
+  }
+}

@@ -5,7 +5,9 @@ from harness.aggregate.aggregate_assignment_collector import (
 )
 from harness.aggregate.aggregate_batch_step_renderer import AggregateBatchStepRenderer
 from harness.aggregate.aggregate_item_schema_builder import AggregateItemSchemaBuilder
-from harness.aggregate.aggregate_prompt_renderer import AggregatePromptRenderer
+from harness.aggregate.aggregate_prompt_renderer_factory import (
+    AggregatePromptRendererFactory,
+)
 from harness.aggregate.aggregate_response_schema_builder import (
     AggregateResponseSchemaBuilder,
 )
@@ -23,7 +25,7 @@ from serialization.json_serializer import JsonSerializer
 
 """
 solid-name: AggregateBatchStepRendererFactory
-solid-category: factory
+solid-category: service
 solid-spec: [SPEC-045, SPEC-052]
 solid-description: Assembles aggregate assignment rendering and strict response-schema construction.
 """
@@ -35,7 +37,7 @@ class AggregateBatchStepRendererFactory:
         return AggregateBatchStepRenderer(
             assignments=AggregateAssignmentCollector(),
             compiler=AggregateTurnCompiler(
-                prompt_renderer=AggregatePromptRenderer(),
+                prompt_renderer=AggregatePromptRendererFactory().make(),
                 schema_builder=AggregateResponseSchemaBuilder(
                     item_schema_builder=AggregateItemSchemaBuilder(
                         workflow_schema_builder=AggregateWorkflowSchemaBuilder(

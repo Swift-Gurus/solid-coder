@@ -5,21 +5,17 @@ max_turns: 2
 
 steps:
   - id: inspect_candidate
+    presentation:
+      context: |
+        Candidate ID: {{params.candidate.candidate_id}}
+        Path: {{params.candidate.source.path}}
+        Declaration: {{params.candidate.source.unit}}
+        Reviewed subtype: {{params.subtype_name}}
+        Candidate frontmatter description: {{params.candidate.source.description}}
     prompt: |
-      For candidate `{{params.candidate.candidate_id}}`, read
-      `{{params.candidate.source.path}}` with your normal file-reading tool
-      and inspect only declaration `{{params.candidate.source.unit}}` for reviewed
-      subtype `{{params.subtype_name}}`, whose source is already visible in this
-      model session. Record the base contract's guards, guarantees and state
-      invariants relevant to that subtype's overrides. Identify the declaration
-      and members in the source evidence. Do not classify violations here.
+      Read the selected file and inspect only the selected declaration for the reviewed subtype, using the identities in this task's context. The subtype source is already visible in this session. Record the base contract's guards, guarantees and state invariants relevant to that subtype's overrides. Identify the declaration and members in the source evidence. Do not classify violations here.
 
-      Return concise reasoning about whether the selected declaration is the
-      concrete base or another contract required to evaluate the reviewed
-      subtype. Evidence must identify the selected path and declaration. If the
-      source cannot be read, record why verification is unavailable.
-
-      Candidate frontmatter description: {{params.candidate.source.description}}
+      Return concise reasoning about whether the selected declaration is the concrete base or another contract required to evaluate the reviewed subtype. Evidence must identify the selected path and declaration. If the source cannot be read, record why verification is unavailable.
     outputs:
       - name: reasoning
         type: data

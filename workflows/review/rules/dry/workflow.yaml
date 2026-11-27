@@ -7,13 +7,13 @@ rule: {}
 
 steps:
   - id: generate_terms
+    presentation:
+      context: |
+        Declaration kind: {{params.review_unit.target.kind}}
     prompt: |
-      Generate semantic search terms for reviewed unit `{{params.review_unit.target.name}}` using its source already visible in the current model session.
+      Generate semantic search terms for reviewed unit the assigned unit using its source already visible in the current model session.
 
       Return only individual synonyms or name components that may identify existing code with the same responsibility or logical behavior. Do not inspect files, invent paths, create an ID, repeat deterministic names, classify candidates, count findings, or decide severity. Each term must be exactly one lexical word without whitespace, commas, semicolons, regular expressions, or shell syntax. Do not return compound type or method names: for `RemoteResourceLoader`, return `remote`, `resource`, and `loader`; never return the compound name.
-
-      Target name: {{params.review_unit.target.name}}
-      Target kind: {{params.review_unit.target.kind}}
     outputs:
       - name: generated_terms
         type: data
@@ -94,6 +94,7 @@ steps:
     with:
       target: "{{params.review_unit.target}}"
       candidate: "{{item}}"
+      review_unit: "{{params.review_unit}}"
 
   - id: analyze_target_patterns
     depends_on: [candidate_reviews]

@@ -1,5 +1,6 @@
 """Assembles the shared live gate collaborators."""
 
+import subprocess
 from pathlib import Path
 from unittest import TestCase
 
@@ -14,18 +15,23 @@ from testSupport.harness.live_review.gate.live_gate_coordinator import (
 from testSupport.harness.live_review.gate.live_gate_event_verification import (
     LiveGateEventVerification,
 )
-from testSupport.harness.live_review.gate.live_gate_execution import LiveGateExecution
+from testSupport.harness.live_review.gate.live_gate_execution_factory import (
+    LiveGateExecutionFactory,
+)
+from testSupport.harness.live_review.gate.live_gate_findings_verification_factory import (
+    LiveGateFindingsVerificationFactory,
+)
 from testSupport.harness.live_review.gate.live_gate_outcome_verification import (
     LiveGateOutcomeVerification,
 )
-from testSupport.harness.live_review.gate.live_gate_preparation import (
-    LiveGatePreparation,
+from testSupport.harness.live_review.gate.live_gate_preparation_factory import (
+    LiveGatePreparationFactory,
 )
 from testSupport.harness.live_review.gate.live_gate_protocol_verification import (
     LiveGateProtocolVerification,
 )
-from testSupport.harness.live_review.gate.live_gate_result_verification import (
-    LiveGateResultVerification,
+from testSupport.harness.live_review.gate.live_gate_rule_coverage_verification import (
+    LiveGateRuleCoverageVerification,
 )
 from testSupport.harness.live_review.gate.live_gate_scenario_provider import (
     LiveGateScenarioProvider,
@@ -65,6 +71,7 @@ class LiveGateCaseFactory:
             FIXTURE=definition.fixture,
             **definition.configuration,
         )
+        coverage = LiveGateRuleCoverageVerification(TestCase())
         readers = CodexTranscriptReaderFactory()
         routing = LiveGateProtocolVerification(
             context,
@@ -74,19 +81,17 @@ class LiveGateCaseFactory:
         outcome = LiveGateOutcomeVerification(
             context,
             LiveGateEventVerification(context),
-            LiveGateResultVerification(context, readers.make_health_reader().read),
+            LiveGateFindingsVerificationFactory().make(
+                context, readers.make_health_reader().read, coverage
+            ),
             routing,
         )
-        preparation = (
-            LiveWorkflowPreparation(context)
-            if context.WORKFLOWS
-            else LiveGatePreparation(context)
-        )
-        execution = (
-            LiveWorkflowExecution(context)
-            if context.WORKFLOWS
-            else LiveGateExecution(context, outcome)
-        )
+        if context.WORKFLOWS:
+            preparation = LiveWorkflowPreparation(context)
+            execution = LiveWorkflowExecution(context)
+        else:
+            preparation = LiveGatePreparationFactory().make(context)
+            execution = LiveGateExecutionFactory(subprocess).make(context, outcome)
         lifecycle = LiveGateCoordinator(
             preparation,
             execution,

@@ -1,0 +1,13 @@
+target: &target {name: CheckoutService}
+review_unit: {target: *target}
+candidates:
+  - candidate_id: candidate-1
+    source:
+      path: /source/fixture-1.swift
+      unit: Ledger
+      description: Records account entries.
+  - candidate_id: candidate-2
+    source:
+      path: /source/fixture-2.swift
+      unit: PriceFormatter
+      description: Formats displayed prices.

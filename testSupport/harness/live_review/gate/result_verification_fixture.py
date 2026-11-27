@@ -18,8 +18,11 @@ from testSupport.harness.codex_protocol.reader_factory import (
 from testSupport.harness.evidence.live_gate_event import LiveGateEvent
 from testSupport.harness.live_review.assertions.check import LiveReviewCheck
 from testSupport.harness.live_review.assertions.expectation import LiveReviewExpectation
-from testSupport.harness.live_review.gate.live_gate_result_verification import (
-    LiveGateResultVerification,
+from testSupport.harness.live_review.gate.live_gate_findings_verification_factory import (
+    LiveGateFindingsVerificationFactory,
+)
+from testSupport.harness.live_review.gate.live_gate_rule_coverage_verification import (
+    LiveGateRuleCoverageVerification,
 )
 
 """
@@ -102,8 +105,10 @@ def gate_result(tmp_path):
                 )
             ],
         )
-        return LiveGateResultVerification(
-            case, CodexTranscriptReaderFactory().make_health_reader().read
+        return LiveGateFindingsVerificationFactory().make(
+            case,
+            CodexTranscriptReaderFactory().make_health_reader().read,
+            LiveGateRuleCoverageVerification(case.assertions),
         ), directory
 
     return persist

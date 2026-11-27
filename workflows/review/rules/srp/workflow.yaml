@@ -11,8 +11,10 @@ rule:
 steps:
   - id: classify_actions
     type: agent
+    presentation:
+      context: ""
     prompt: |
-      Analyze unit `{{params.review_unit.target.name}}`. Its source is already
+      Analyze the assigned unit. Its source is already
       visible in the current model session; do not request or rediscover it.
 
       ## SRP-1: Verb Count
@@ -32,7 +34,6 @@ steps:
          storage primitives that merely implement another action.
       6. Include nonempty reasoning and direct source evidence for every action.
       7. Produce one complete `actions` array after classifying every method.
-
     outputs:
       - name: actions
         type: data
@@ -92,8 +93,10 @@ steps:
 
   - id: classify_variable_usage
     type: agent
+    presentation:
+      context: ""
     prompt: |
-      Analyze unit `{{params.review_unit.target.name}}`. Its source is already
+      Analyze the assigned unit. Its source is already
       visible in the current model session; do not request or rediscover it.
 
       ## SRP-2: Cohesion Groups
@@ -113,7 +116,6 @@ steps:
       5. Include nonempty reasoning and direct source evidence for every method.
       6. Produce one complete `method_variable_usage` array after classifying
          every method.
-
     outputs:
       - name: method_variable_usage
         type: data
@@ -187,8 +189,10 @@ steps:
 
   - id: classify_stakeholders
     type: agent
+    presentation:
+      context: ""
     prompt: |
-      Analyze unit `{{params.review_unit.target.name}}`. Its source is already
+      Analyze the assigned unit. Its source is already
       visible in the current model session; do not request or rediscover it.
 
       ## SRP-3: Stakeholder Count
@@ -215,7 +219,6 @@ steps:
       7. Include nonempty reasoning and direct source evidence for every
          stakeholder.
       8. Produce one complete `stakeholders` array after analyzing the unit.
-
     outputs:
       - name: stakeholders
         type: data

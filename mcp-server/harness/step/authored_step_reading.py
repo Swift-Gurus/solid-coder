@@ -17,3 +17,6 @@ class AuthoredStepReading(Protocol):
     step_id: str
     prompt: str
     outputs: list[OutputSpec]
+    context: str | None
+    target: str | None
+    shared_prompt: str | None

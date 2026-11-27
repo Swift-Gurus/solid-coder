@@ -18,3 +18,7 @@ class AuthoredStepCoordinate:
     step_id: str
     prompt: str
     outputs: list[OutputSpec] = field(default_factory=list)
+    context: str | None = None
+    target: str | None = None
+    shared_prompt: str | None = None
+    execution_prompt: str | None = None

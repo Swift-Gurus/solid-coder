@@ -11,6 +11,7 @@ from harness.graph.dag_running import DAGRunning
 from harness.run.event_appender import EventAppending
 from harness.run.event_replayer import EventReplayer
 from harness.schema.schema_validator import SchemaValidator
+from harness.step.authored_step_building import AuthoredStepBuilding
 from harness.workflow.dynamic_workflow_steps_resolving import (
     DynamicWorkflowStepsResolving,
 )
@@ -33,3 +34,4 @@ class FlowEngineAssembly:
     condition_evaluator: ConditionDecisionEvaluating
     interpolator: TemplateRendering
     schema_validator: SchemaValidator
+    authored_steps: AuthoredStepBuilding | None = None

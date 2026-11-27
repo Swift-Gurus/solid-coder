@@ -34,6 +34,9 @@ class StepInstance:
     batch: BatchStepPresentation | None = None
     authored_prompt: str | None = None
     submission_id: str | None = None
+    presentation_context: str | None = None
+    presentation_target: str | None = None
+    presentation_prompt: str | None = None
 
     @property
     def is_for_each(self) -> bool:

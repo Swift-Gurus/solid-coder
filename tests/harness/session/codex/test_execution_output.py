@@ -32,7 +32,7 @@ class TestCodexExecutionOutput(CodexSessionFixture):
             )
             with (
                 patch(
-                    "testSupport.harness.session.codex_live_session_runner_factory.subprocess.run",
+                    "testSupport.harness.session.codex.components_factory.subprocess.run",
                     side_effect=failure,
                 ),
                 self.assertRaises(TimeoutExpired),
@@ -58,7 +58,7 @@ class TestCodexExecutionOutput(CodexSessionFixture):
         with tempfile.TemporaryDirectory() as directory:
             artifact_directory = Path(directory)
             with patch(
-                "testSupport.harness.session.codex_live_session_runner_factory.subprocess.run",
+                "testSupport.harness.session.codex.components_factory.subprocess.run",
                 return_value=completed,
             ):
                 event_stream = (

@@ -8,13 +8,13 @@ from harness.operation.operation_handling import OperationHandling
 from harness.run.flow_run_orchestrating import FlowRunOrchestrating
 from health_check_outcome import HealthCheckOutcome
 from health_review_assessor import HealthReviewAssessing
-from llm.claude_runner import ClaudeRunning
 from patch_review_context import PatchReviewContext
 from review_result_reading import ReviewResultReading
 from source.analysis.operations.source_introduction_evidence import (
     SourceIntroductionEvidence,
 )
 from source.text_analysis_source import TextAnalysisSource
+from workflow_runner_creating import WorkflowRunnerCreating
 
 _WORKFLOW_ID = "solid-gate-on-write"
 
@@ -32,7 +32,7 @@ class WorkflowHealthChecker:
         self,
         flow: FlowRunOrchestrating,
         renderer: FlowResultRendering,
-        runner: ClaudeRunning,
+        runner_factory: WorkflowRunnerCreating,
         result_reader: ReviewResultReading,
         assessor: HealthReviewAssessing,
         introductions: OperationHandling[
@@ -45,7 +45,7 @@ class WorkflowHealthChecker:
     ) -> None:
         self._flow = flow
         self._renderer = renderer
-        self._runner = runner
+        self._runner_factory = runner_factory
         self._result_reader = result_reader
         self._assessor = assessor
         self._introductions = introductions
@@ -86,7 +86,7 @@ class WorkflowHealthChecker:
         response = None
         child_error = None
         try:
-            response = self._runner.run(
+            response = self._runner_factory.make(started.run_id).run(
                 self._prompt_builder.build(
                     content=content,
                     path=path,

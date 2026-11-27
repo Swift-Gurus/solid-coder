@@ -21,7 +21,7 @@ from serialization.json_serializer import JsonSerializing
 
 """
 solid-name: McpConfigBuilder
-solid-category: boundary
+solid-category: utility
 solid-spec: [SPEC-014, SPEC-036]
 solid-description: Provides the selected MCP capability configuration for an isolated model session.
 """
@@ -65,6 +65,7 @@ class McpConfigBuilder:
                 },
                 "pipeline": {
                     "command": self._executable,
+                    "env": {"SOLID_CODER_SESSION_TYPE": "health_check"},
                     "args": [
                         str(
                             self._project_root / "mcp-server" / "pipeline" / "server.py"

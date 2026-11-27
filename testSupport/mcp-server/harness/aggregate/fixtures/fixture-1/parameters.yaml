@@ -1,0 +1,9 @@
+candidates:
+  - id: candidate-1
+    path: /source/fixture-1.swift
+    unit: Ledger
+    target: CheckoutService
+  - id: candidate-2
+    path: /source/fixture-2.swift
+    unit: PriceFormatter
+    target: CatalogReader

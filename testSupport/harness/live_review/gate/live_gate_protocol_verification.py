@@ -50,6 +50,11 @@ class LiveGateProtocolVerification:
             if case.HEALTH_CHECK_MODE == "workflow"
             else "submit_batch_findings"
         )
+        fix_tools = (
+            ("load_fix_for_violation", "submit_fix")
+            if case.HEALTH_CHECK_MODE == "legacy"
+            else ()
+        )
         completed = False
         for line in transcripts[0].read_text().splitlines():
             try:
@@ -58,7 +63,8 @@ class LiveGateProtocolVerification:
                 call = None
             if call is not None:
                 case.assertions.assertFalse(
-                    completed, f"Tool called after review completion: {call.name}"
+                    completed and not any(call.invokes(tool) for tool in fix_tools),
+                    f"Tool called after review completion: {call.name}",
                 )
                 case.assertions.assertFalse(
                     any(call.invokes(tool) for tool in forbidden),
@@ -71,7 +77,8 @@ class LiveGateProtocolVerification:
             if native is not None:
                 case.assertions.assertNotIn(native.tool, forbidden)
                 case.assertions.assertFalse(
-                    completed, f"Tool completed after review completion: {native.tool}"
+                    completed and native.tool not in fix_tools,
+                    f"Tool completed after review completion: {native.tool}",
                 )
             response = self._parse(line, calls, terminal_tool)
             if response is not None and not self._failed(response):

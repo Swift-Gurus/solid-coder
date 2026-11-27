@@ -36,9 +36,15 @@ steps:
       source: "{{steps.prepare_frontmatter.outputs.descriptions}}"
       mode: batch
       label: "{{item.label}}"
+    presentation:
+      context: |
+        Declaration: {{item.name}}
+        Declaration ID: {{item.declaration_id}}
+        Category: {{item.category}}
+        Description: {{item.description}}
     prompt: |
-      Classify the solid-description for declaration "{{item.name}}" in file
-      "{{params.review_unit.target.name}}". Its source is already visible in this session.
+      Classify the solid-description attached to the assigned declaration.
+      Its source is already visible in this session.
 
       solid-description describes what the type does, when to use it, and what
       problem it solves, so someone searching for related concepts can find it.
@@ -50,9 +56,6 @@ steps:
         APIs, values, colors, layout details, composition steps, or wiring.
       - VAGUE: lacks substance, such as "A view", "A service", or "Handles data".
 
-      Declaration ID: {{item.declaration_id}}
-      Category: {{item.category}}
-      Description: {{item.description}}
     outputs:
       - name: classification
         type: data

@@ -126,7 +126,9 @@ def make_llama_server_runner(
     from lib.gateway_tools import GatewayHandlerFactory
     from search.codebase_searcher_factory import CodebaseSearcherFactory
 
-    gw_handler = GatewayHandlerFactory().make(PLUGIN_ROOT / "references")
+    gw_handler = GatewayHandlerFactory(require_hook_context=True).make(
+        PLUGIN_ROOT / "references"
+    )
     search_factory = CodebaseSearcherFactory()
     file_search = search_factory.make_file_search(ProjectDirectory(path=Path.cwd()))
     dry_search_services = DrySearchServiceFactory()

@@ -41,34 +41,12 @@ steps:
     when: &complete_inventory
       ref: "{{steps.select_declarations.outputs.limitations}}"
       equals: []
+    presentation:
+      context: |
+        {{steps.select_declarations.outputs.context}}
     prompt: |
-      Classify the listed declarations in file "{{params.review_unit.target.name}}".
+      Classify the selected declarations in the assigned source file.
       Its source is already visible in this session.
-
-      Classify whether the file is a build-system DSL.
-
-      For each declaration, choose its relationship:
-      - independent: a separate declaration. For a listed function, classify
-        whether it contains business logic (branching, construction,
-        transformation), rather than pure constants. For a type, this flag is false.
-        Functions and types local to callable bodies use this classification.
-      - implemented_contract: a behavioral contract and its concrete implementation
-        belong to the same cohesive capability. Relate the contract to that
-        implementation, whether conformance is direct or declared by an extension.
-        A class that merely consumes a dependency contract is not its implementation.
-        Multiple cohesive implemented contracts can belong with one implementation.
-      - supporting_helper: a type exists solely to support the file's primary
-        implementation. Relate it to that implementation. Source visibility
-        determines whether it qualifies for the private/fileprivate helper exclusion.
-      - cohesive_contract: in a protocol-only group, this contract and the related
-        contract define the same capability, rather than independent capabilities.
-
-      Each relationship points directly to an independent declaration from the
-      list. Additional independent implementations remain independent, even when
-      they implement the same contract. Private visibility alone does not establish
-      a supporting relationship.
-
-      {{steps.select_declarations.outputs.context}}
     outputs:
       - name: file_context
         type: data
@@ -77,7 +55,11 @@ steps:
           additionalProperties: false
           required: [is_build_dsl, additional_info]
           properties:
-            is_build_dsl: {type: boolean}
+            is_build_dsl:
+              type: boolean
+              description: >
+                True when the file is a build-system DSL or code-generator
+                DSL whose sole purpose is build or generator configuration.
             additional_info: &additional_info
               type: object
               additionalProperties: false
@@ -89,15 +71,60 @@ steps:
         type: data
         schema:
           type: array
+          description: >
+            One record for every declaration in the supplied inventory.
+            Copy each declaration ID exactly once. Do not invent IDs.
           items:
             type: object
             additionalProperties: false
             required: [kind, declaration_id, additional_info]
             properties:
-              kind: {enum: [independent, implemented_contract, supporting_helper, cohesive_contract]}
-              declaration_id: {type: string, minLength: 1}
-              has_business_logic: {type: boolean}
-              related_declaration_id: {type: string, minLength: 1}
+              kind:
+                enum: [independent, implemented_contract, supporting_helper, cohesive_contract]
+                description: |
+                  independent: this declaration has no grouping association
+                  with another listed declaration. Use this for every listed
+                  function and every type local to a callable or closure.
+                  Additional concrete implementations remain independent,
+                  even when they implement the same contract.
+
+                  implemented_contract: this declaration is a protocol or
+                  base-class contract grouped with its concrete implementation
+                  of the same cohesive capability. Conformance may be direct
+                  or declared by an extension. A class that merely consumes
+                  a dependency contract is not its implementation. Multiple cohesive
+                  implemented contracts can belong with one implementation.
+
+                  supporting_helper: this file-level type exists solely to
+                  support the file's primary implementation. Private
+                  visibility alone does not establish this relationship.
+
+                  cohesive_contract: in a protocol-only group, this protocol
+                  and the related protocol define the same cohesive capability.
+              declaration_id:
+                type: string
+                minLength: 1
+                description: >
+                  ID of the supplied declaration this record classifies.
+                  For implemented_contract, identify the protocol or
+                  base-class contract, not the implementation.
+              has_business_logic:
+                type: boolean
+                description: >
+                  For a listed function, true when it contains business logic:
+                  branching, construction or transformation rather than pure
+                  constants. For a type declaration, false.
+              related_declaration_id:
+                type: string
+                minLength: 1
+                description: >
+                  ID of another supplied file-level type whose own record is
+                  independent. For implemented_contract, identify the concrete
+                  implementation of declaration_id; a protocol is not a valid
+                  target. For supporting_helper, identify the primary
+                  implementation. For cohesive_contract, identify the other
+                  protocol. Self-references, association chains and cycles
+                  are invalid.
               additional_info: *additional_info
             oneOf:
               - required: [has_business_logic]

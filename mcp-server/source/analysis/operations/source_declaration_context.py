@@ -19,4 +19,5 @@ class SourceDeclarationContext(BaseModel):
     name: str = ""
     members: list[LabeledSourceMember] = Field(default_factory=list)
     context: str = ""
+    header: str = ""
     limitations: list[str] = Field(default_factory=list)

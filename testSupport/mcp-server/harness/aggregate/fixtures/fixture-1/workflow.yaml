@@ -1,0 +1,32 @@
+id: candidate-details
+name: Candidate Details
+max_turns: 10
+steps:
+  - id: prepare
+    prompt: Prepare the candidate inventory.
+    outputs:
+      - name: candidates
+        type: data
+        schema:
+          type: array
+          items:
+            type: object
+            required: [id, path, unit, target]
+            properties:
+              id: {type: string}
+              path: {type: string}
+              unit: {type: string}
+              target: {type: string}
+  - group: review_candidates
+    execution: {mode: aggregate}
+    presentation: {mode: combined}
+    steps:
+      - include: {workflow: candidate-review}
+        as: candidates
+        depends_on: [prepare]
+        for_each:
+          source: "{{steps.prepare.outputs.candidates}}"
+          mode: batch
+          label: "{{item.id}}"
+        with:
+          candidate: "{{item}}"

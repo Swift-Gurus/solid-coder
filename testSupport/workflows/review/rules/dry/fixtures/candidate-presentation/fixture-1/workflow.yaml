@@ -1,0 +1,36 @@
+id: candidate-presentation-fixture
+name: Candidate presentation fixture
+max_turns: 10
+steps:
+  - id: prepare
+    prompt: Return the supplied candidate inventory.
+    outputs:
+      - name: candidates
+        type: data
+        schema: {type: array, items: {type: object}}
+  - group: reviews
+    execution: {mode: aggregate}
+    presentation: {mode: combined}
+    steps:
+      - include: {workflow: dry-candidate-review}
+        as: dry_candidates
+        depends_on: [prepare]
+        for_each:
+          source: "{{steps.prepare.outputs.candidates}}"
+          mode: batch
+          label: "{{item.candidate_id}}"
+        with:
+          candidate: "{{item}}"
+          target: "{{params.target}}"
+          review_unit: "{{params.review_unit}}"
+      - include: {workflow: lsp-relationship-review}
+        as: relationships
+        depends_on: [prepare]
+        for_each:
+          source: "{{steps.prepare.outputs.candidates}}"
+          mode: batch
+          label: "{{item.candidate_id}}"
+        with:
+          candidate: "{{item}}"
+          subtype_name: "{{params.target.name}}"
+          review_unit: "{{params.review_unit}}"

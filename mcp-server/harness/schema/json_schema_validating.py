@@ -14,7 +14,7 @@ _MCP_DIR = Path(__file__).resolve().parents[2]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
-from harness.models import ValidationResult
+from harness.validation.validation_result import ValidationResult
 
 """
 solid-name: JsonSchemaValidating
@@ -39,7 +39,7 @@ solid-description: Validates JSON data and reports validation errors through str
 """
 
 
-class JsonSchemaValidator:
+class JsonSchemaValidator(JsonSchemaValidating):
     """
     solid-description: Validates values against JSON Schema specifications.
     solid-category: service

@@ -9,12 +9,11 @@ _MCP_SERVER = Path(__file__).resolve().parents[3] / "mcp-server"
 if str(_MCP_SERVER) not in sys.path:
     sys.path.insert(0, str(_MCP_SERVER))
 
-from flow_engine.application import FlowEngineApplication
 from flow_engine.application_factory import FlowEngineApplicationFactory
 
 """
 solid-name: TestFlowEngineApplicationFactory
-solid-category: test
+solid-category: unit-test
 solid-description: Verifies the dedicated flow-engine server identity and model-facing initialization guidance.
 """
 
@@ -38,7 +37,6 @@ class TestFlowEngineApplicationFactory(unittest.TestCase):
             flow_renderer_creator=renderer_creator,
         ).make()
 
-        self.assertIsInstance(application, FlowEngineApplication)
         build_call = server_factory_type.return_value.build.call_args
         self.assertEqual(build_call.args, ("solid-coder-flow-engine", "1.0.0"))
         instructions = build_call.kwargs["instructions"]
@@ -46,6 +44,17 @@ class TestFlowEngineApplicationFactory(unittest.TestCase):
         self.assertIn("flow_next", instructions)
         self.assertLessEqual(len(instructions), 512)
         flow_run_creator.create.assert_called_once_with(server)
+        renderer_creator.create.assert_called_once_with()
+        server.tool.assert_not_called()
+        server.run.assert_not_called()
+
+        application.run()
+
+        self.assertEqual(
+            [entry.kwargs["name"] for entry in server.tool.call_args_list],
+            ["flow_start", "flow_next"],
+        )
+        server.run.assert_called_once_with()
 
 
 if __name__ == "__main__":

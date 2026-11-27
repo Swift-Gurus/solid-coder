@@ -19,13 +19,14 @@ from source.analysis.relationships.source_relationship_kind import (
 from source.analysis.relationships.source_relationship_status import (
     SourceRelationshipStatus,
 )
+from source.source_unit import SourceUnit
 from source.source_unit_identity import SourceUnitIdentity
 
 """
 solid-name: SourceDeclarationContextOperation
 solid-category: service
 solid-spec: [SPEC-057]
-solid-description: Prepares definition and extension context through bounded ownership, shared member analysis, visibility selection, and source rendering while preserving unavailable evidence.
+solid-description: Resolves source declaration context and preserves evidence of incomplete source information.
 """
 
 
@@ -38,9 +39,11 @@ class SourceDeclarationContextOperation(
             SourceDeclarationMembersInput, SourceDeclarationMembers
         ],
         renderer: TemplateValueRendering[SourceDeclarationMembers],
+        headers: TemplateValueRendering[SourceUnit],
     ) -> None:
         self._members = members
         self._renderer = renderer
+        self._headers = headers
 
     def execute(
         self, operation_input: SourceDeclarationContextInput
@@ -115,17 +118,17 @@ class SourceDeclarationContextOperation(
             for entry in members
             if not entry.reference.member.code
         )
+        context_data = SourceDeclarationMembers(
+            inventory=discovery.inventory,
+            declaration=declaration,
+            members=members,
+        )
         return SourceDeclarationContext(
             declaration=declaration,
             kind=definition.kind,
             name=definition.name,
             members=members,
             limitations=limitations,
-            context=self._renderer.render(
-                SourceDeclarationMembers(
-                    inventory=discovery.inventory,
-                    declaration=declaration,
-                    members=members,
-                )
-            ),
+            context=self._renderer.render(context_data),
+            header=self._headers.render(definition),
         )

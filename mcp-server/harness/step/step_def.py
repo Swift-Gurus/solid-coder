@@ -12,6 +12,7 @@ from harness.metric.metric_declaration import MetricDeclaration
 from harness.output.output_spec import OutputSpec
 from harness.rule.rule_assessment_declaration import RuleAssessmentDeclaration
 from harness.step.operation_step import OperationStep
+from harness.step.step_presentation_declaration import StepPresentationDeclaration
 
 """
 solid-name: StepDef
@@ -26,6 +27,7 @@ class StepDef:
     id: str
     prompt: str
     authored_prompt: str = ""
+    presentation: StepPresentationDeclaration | None = None
     depends_on: list[str] = field(default_factory=list)
     outputs: list[OutputSpec] = field(default_factory=list)
     for_each: ForEachDeclaration | None = None
@@ -44,3 +46,7 @@ class StepDef:
     metric_calculation: CollectionMetricCalculation | None = None
     assessment: RuleAssessmentDeclaration | None = None
     operation: OperationStep | None = None
+
+    @property
+    def presentation_context(self) -> str | None:
+        return self.presentation.context if self.presentation is not None else None

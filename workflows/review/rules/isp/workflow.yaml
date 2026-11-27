@@ -53,11 +53,14 @@ steps:
       mode: batch
       label: "{{item.label}}"
     when: *known_interface
+    presentation:
+      context: |
+        {{steps.prepare_context.outputs.context}}
     prompt: |
-      Classify the exposed members of interface "{{steps.prepare_context.outputs.name}}"
-      and its extensions together, using the source supplied below.
+      Classify the exposed members of the assigned interface
+      and its extensions together, using the supplied source and analysis.
 
-      For each listed member, classify:
+      For the selected member of this task, classify:
       - action: its primary externally meaningful action, as a single verb.
       - responsibility: the independent capability it serves.
       - stakeholder: who would request a change to that capability, or the
@@ -83,8 +86,6 @@ steps:
       protocols; framework-constrained @objc requirements; and test code,
       mocks, stubs, fakes, or test helpers. Default implementations alone do
       not exempt additional extension functionality.
-
-      {{steps.prepare_context.outputs.context}}
     outputs:
       - name: assessment
         type: data

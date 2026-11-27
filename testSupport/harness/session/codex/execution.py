@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from subprocess import CompletedProcess, TimeoutExpired
 
+from testSupport.harness.session.codex.session_executing import CodexSessionExecuting
 from testSupport.harness.session.live_session_request import LiveSessionRequest
 
 """
@@ -14,7 +15,7 @@ solid-description: Coordinates integration-session execution and preserves diagn
 """
 
 
-class CodexSessionExecution:
+class CodexSessionExecution(CodexSessionExecuting):
     def __init__(
         self,
         invoke: Callable[

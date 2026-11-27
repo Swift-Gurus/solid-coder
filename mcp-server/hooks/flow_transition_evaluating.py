@@ -15,11 +15,18 @@ _MCP_DIR = Path(__file__).resolve().parents[1]
 if str(_MCP_DIR) not in sys.path:
     sys.path.insert(0, str(_MCP_DIR))
 
+from flow_transition_checking import FlowTransitionChecking
 from harness.flow.flow_status_reading import FlowStatusReading
 from pending_step_failure_recording import PendingStepFailureRecording
 
+"""
+solid-name: FlowTransitionGate
+solid-category: service
+solid-description: Governs whether a turn may end while workflow work remains pending.
+"""
 
-class FlowTransitionGate:
+
+class FlowTransitionGate(FlowTransitionChecking):
     """Blocks ending a turn while a flow run is in_progress with a step still pending.
 
     Records each block as a failed attempt against the pending step so a stuck agent
@@ -37,6 +44,19 @@ class FlowTransitionGate:
 
     def evaluate(self, run_id: str | None = None) -> dict:
         status = self._status_reader.flow_status(run_id)
+        if run_id is not None and status.status in {
+            "no_active_run",
+            "error",
+            "not_started",
+        }:
+            return {
+                "allow": False,
+                "reason": (
+                    f"Cannot evaluate isolated workflow run_id={run_id}: "
+                    f"{status.error or status.status}. Verify the bound run and its project context; "
+                    "do not treat this review as complete."
+                ),
+            }
         if status.status != "in_progress" or not status.pending:
             return {"allow": True}
 

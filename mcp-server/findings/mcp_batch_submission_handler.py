@@ -2,6 +2,7 @@
 
 from findings.batch_submission_handling import BatchSubmissionHandling
 from findings.batch_submission_parsing import BatchSubmissionParsing
+from findings.invalid_hook_context_error import InvalidHookContextError
 from findings.mcp_batch_submission_handling import McpBatchSubmissionHandling
 
 """
@@ -25,7 +26,14 @@ class McpBatchSubmissionHandler(McpBatchSubmissionHandling):
         output_dir: str,
         raw_submissions: object,
     ) -> dict:
-        return self._handler.submit_batch(
-            output_dir,
-            self._parser.parse(raw_submissions),
-        )
+        try:
+            return self._handler.submit_batch(
+                output_dir,
+                self._parser.parse(raw_submissions),
+            )
+        except InvalidHookContextError as error:
+            return {
+                "error": "invalid_hook_context",
+                "output_dir": error.output_dir,
+                "message": f"{error}. Retry with the exact output_dir supplied for this review.",
+            }

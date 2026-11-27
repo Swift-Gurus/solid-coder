@@ -1,69 +1,99 @@
-"""Renders addressed results without nested item/rule/step envelopes."""
+from __future__ import annotations
 
-from harness.aggregate.aggregate_step_schema_building import AggregateStepSchemaBuilding
-from harness.step.authored_step_coordinate import AuthoredStepCoordinate
+from harness.aggregate.aggregate_prompt_rendering import AggregatePromptRendering
+from harness.step.authored_step_reading import AuthoredStepReading
 from harness.step.batch_step_rendering import BatchStepRendering
 from harness.step.step_result import StepResult
-from serialization.json_serializer import JsonSerializing
+from harness.submissions.flat_assignment_rendering import FlatAssignmentRendering
+from harness.submissions.flat_instruction_section_rendering import (
+    FlatInstructionSectionRendering,
+)
+from harness.submissions.flat_step_instruction_grouping import (
+    FlatStepInstructionGrouping,
+)
+from harness.submissions.flat_submission_schema_rendering import (
+    FlatSubmissionSchemaRendering,
+)
+from harness.template.template_value_rendering import TemplateValueRendering
 
 """
 solid-name: FlatSubmissionStepRenderer
 solid-category: service
-solid-spec: [SPEC-068]
-solid-description: Presents deduplicated authored instructions and original result schemas with flat pending assignment addresses.
+solid-spec: [SPEC-079]
+solid-description: Renders flat workflow instructions, pending tasks and their output contracts.
 """
 
 
 class FlatSubmissionStepRenderer(BatchStepRendering):
     def __init__(
-        self, schema_builder: AggregateStepSchemaBuilding, serializer: JsonSerializing
+        self,
+        grouping: FlatStepInstructionGrouping,
+        sections: FlatInstructionSectionRendering,
+        shared_sections: TemplateValueRendering[AuthoredStepReading],
+        assignments: FlatAssignmentRendering,
+        applicability: AggregatePromptRendering,
+        schema: FlatSubmissionSchemaRendering,
     ) -> None:
-        self._schema_builder = schema_builder
-        self._serializer = serializer
+        self._grouping = grouping
+        self._sections = sections
+        self._shared_sections = shared_sections
+        self._assignments = assignments
+        self._applicability = applicability
+        self._schema = schema
 
     def render(self, steps: list[StepResult]) -> str:
-        instructions: list[AuthoredStepCoordinate] = []
-        sections: list[str] = []
-        assignments: list[str] = []
-        for step in steps:
-            authored = step.authored_step
-            if authored is None or step.submission_id is None:
-                raise ValueError(
-                    "Flat presentation requires an authored output contract and a persisted submission ID"
-                )
-            matching = next(
-                (
-                    index
-                    for index, entry in enumerate(instructions)
-                    if entry.workflow_id == authored.workflow_id
-                    and entry.step_id == authored.step_id
-                ),
-                None,
+        shared = bool(steps) and all(
+            step.authored_step is not None and step.authored_step.context is not None
+            for step in steps
+        )
+        groups = self._grouping.group(steps, shared)
+        sections = []
+        workflows: dict[str, list[str]] = {}
+        indexes = {}
+        assignments = []
+        for number, group in enumerate(groups, start=1):
+            section = (
+                self._shared_sections.render(group.step)
+                if shared
+                else self._sections.render(group.step, number)
             )
-            if matching is None:
-                matching = len(instructions)
-                instructions.append(authored)
-                schema = self._schema_builder.build(authored)
-                sections.append(
-                    f"Instruction {matching + 1}: {authored.workflow_id} / {authored.step_id}\n"
-                    f"{authored.prompt}\nResult schema:\n"
-                    f"{self._serializer.serialize(schema.model_dump(by_alias=True))}"
-                )
-            target = step.batch.label if step.batch is not None else step.instance_id
-            assignment = (
-                f"{step.submission_id}: target {target}; instruction {matching + 1}"
-            )
-            if step.rejection_reason is not None:
-                assignment += f"\nRejected: {step.rejection_reason}"
-            assignments.append(assignment)
-        return (
-            "Follow the authored instructions for every pending assignment below.\n\n"
-            + "\n\n".join(sections)
-            + "\n\nPending assignments:\n"
-            + "\n".join(assignments)
-            + '\n\nCall flow_next with outputs: {"submissions": [{"id": "<assignment ID>", "result": {"<named output>": "<value>"}}]}. '
+            sections.append(section)
+            workflows.setdefault(group.step.workflow_id, []).append(section)
+            for assignment in group.assignments:
+                indexes[assignment.instance_id] = number
+                assignments.append(assignment)
+        rows = "\n".join(
+            self._assignments.render(step, indexes[step.instance_id], shared=shared)
+            for step in steps
+        )
+        guidance = (
             "Each result must match its instruction's result schema. Use each ID at most once. "
             "Accepted assignments are already saved; do not resend them. "
             "For a rejected or omitted assignment, send its complete result, not a field-level patch. "
             "You may submit a subset; all remaining assignments stay pending."
+        )
+        if shared:
+            workflow_text = "\n\n".join(
+                f"Workflow: {name}\n\n" + "\n\n".join(parts)
+                for name, parts in workflows.items()
+            )
+            return (
+                "Follow the workflow instructions for the listed assignments.\n\n"
+                + workflow_text
+                + "\n\nAssignments:\n"
+                + self._applicability.render(assignments)
+                + "\n\nReview checklist:\n"
+                + rows
+                + "\n\nCall flow_next with outputs matching this schema. "
+                + guidance
+                + "\n"
+                + self._schema.render(steps)
+            )
+        return (
+            "Follow the authored instructions for every pending assignment below.\n\n"
+            + "\n\n".join(sections)
+            + "\n\nPending assignments:\n"
+            + rows
+            + '\n\nCall flow_next with outputs: {"submissions": [{"id": "<assignment ID>", "result": {"<named output>": "<value>"}}]}. '
+            + guidance
         )

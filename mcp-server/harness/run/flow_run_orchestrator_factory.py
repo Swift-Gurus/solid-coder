@@ -210,6 +210,11 @@ class FlowRunOrchestratorFactory:
             command_allowlist_resolver=self._command_allowlist_resolver,
             workflow_catalog_resolver=workflow_catalog,
             operation_registry=operation_registry,
+            template_renderers=[
+                renderer
+                for registration in self._operation_registrations
+                for renderer in registration.template_renderers
+            ],
             review_policy_loader=ReviewPolicyLoaderFactory(
                 self._project_directory
             ).make(),
@@ -245,7 +250,7 @@ class FlowRunOrchestratorFactory:
             ),
             dag_runner=assembly.dag_runner,
             aggregate_ready_steps=AggregateReadyStepExpanderFactory().make(
-                assembly.interpolator
+                assembly.interpolator, assembly.authored_steps
             ),
         )
         condition_serializer = make_condition_serializer()

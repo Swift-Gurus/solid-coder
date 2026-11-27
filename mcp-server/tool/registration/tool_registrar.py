@@ -1,20 +1,20 @@
+from collections.abc import Callable
+
+from tool.registration.tool_registering import ToolRegistering
+from tool.store.handler_storing import HandlerStoring
+from tool.store.tool_metadata_recording import ToolMetadataRecording
+
 """
 solid-name: ToolRegistrar
 solid-category: service
 solid-description: Registers tools with their configuration and behavior.
 """
 
-from collections.abc import Callable
-
-from tool.registration.tool_registering import ToolRegistering
-from tool.store.handler_storing import HandlerStoring
-from tool.store.tool_metadata_storing import ToolMetadataStoring
-
 
 class ToolRegistrar(ToolRegistering):
     def __init__(
         self,
-        metadata: ToolMetadataStoring,
+        metadata: ToolMetadataRecording,
         handlers: HandlerStoring,
         enabled_tools: frozenset[str] | None = None,
     ) -> None:

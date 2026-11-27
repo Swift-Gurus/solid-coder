@@ -32,6 +32,7 @@ class LoopbackCodexCommandBuilder:
         provider_url: str,
         wrapped: bool,
         global_limit: int | None,
+        hooks_enabled: bool = False,
     ) -> list[str]:
         parsed = urlparse(provider_url)
         if parsed.scheme != "http" or parsed.hostname != "127.0.0.1":
@@ -48,7 +49,7 @@ class LoopbackCodexCommandBuilder:
             "model_providers.loopback.request_max_retries": "0",
             "model_providers.loopback.stream_max_retries": "0",
             "features.plugins": "false",
-            "features.hooks": "false",
+            "features.hooks": "true" if hooks_enabled else "false",
             "features.code_mode.enabled": "false",
             "web_search": '"disabled"',
             "analytics.enabled": "false",

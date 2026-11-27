@@ -30,7 +30,7 @@ class TestCodexSessionProcess(CodexSessionFixture):
             artifact_directory = Path(directory)
             result_path = artifact_directory / "last-message.txt"
             with patch(
-                "testSupport.harness.session.codex_live_session_runner_factory.subprocess.run",
+                "testSupport.harness.session.codex.components_factory.subprocess.run",
                 return_value=completed,
             ) as process:
                 CodexLiveSessionRunnerFactory().make_components().execution.execute(

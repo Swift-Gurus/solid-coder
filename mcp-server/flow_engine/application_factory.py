@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from flow_engine.application import FlowEngineApplication
+from flow_engine.flow_tool_registration import FlowToolRegistration
 from pipeline.flow_result_renderer_creating import FlowResultRendererCreating
 from pipeline.flow_run_creating import FlowRunCreating
 from pipeline.flow_tool_callables_assembler import FlowToolCallablesAssembler
@@ -43,9 +44,11 @@ class FlowEngineApplicationFactory:
         )
         return FlowEngineApplication(
             server=server,
-            registry=ToolRegistry(server),
-            tool_callables=FlowToolCallablesAssembler(
-                flow_run=self._flow_run_creator.create(server),
-                result_renderer=self._flow_renderer_creator.create(),
+            registration=FlowToolRegistration(
+                registry=ToolRegistry(server),
+                tool_callables=FlowToolCallablesAssembler(
+                    flow_run=self._flow_run_creator.create(server),
+                    result_renderer=self._flow_renderer_creator.create(),
+                ),
             ),
         )

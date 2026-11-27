@@ -13,6 +13,7 @@ from harness.metric.metric_declaration import MetricDeclaration
 from harness.output.output_spec import OutputSpec
 from harness.rule.rule_assessment_declaration import RuleAssessmentDeclaration
 from harness.step.operation_step import OperationStep
+from harness.step.step_presentation_declaration import StepPresentationDeclaration
 from pydantic import AliasChoices, ConfigDict, Field
 
 """
@@ -34,6 +35,7 @@ class StepDeclaration:
     type: str = "agent"
     prompt: str | None = None
     authored_prompt: str | None = None
+    presentation: StepPresentationDeclaration | None = None
     depends_on: list[str] | None = None
     outputs: list[OutputSpec] = field(default_factory=list)
     for_each: ForEachDeclaration | None = None

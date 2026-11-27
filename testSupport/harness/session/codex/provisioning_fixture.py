@@ -53,7 +53,7 @@ class CodexProvisioningFixture(unittest.TestCase):
         )
         self.trust = CompletedProcess([], 0, "trusted exact config", "")
         process_patch = patch(
-            "testSupport.harness.session.codex_live_session_runner_factory.subprocess.run",
+            "testSupport.harness.session.codex.components_factory.subprocess.run",
             side_effect=[self.install, self.trust],
         )
         self.process = process_patch.start()

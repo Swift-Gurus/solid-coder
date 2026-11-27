@@ -11,9 +11,11 @@ rule: {}
 steps:
   - id: analyze_dependencies
     type: agent
+    presentation:
+      context: ""
     prompt: |
       Analyze every dependency used by unit
-      `{{params.review_unit.target.name}}`.
+      the assigned unit.
 
       The unit source is already visible in the current model session.
 
@@ -101,7 +103,6 @@ steps:
       select among behavioral implementations.
 
       Return an empty array when none exist.
-
     outputs:
       - name: dependencies
         type: data
@@ -331,9 +332,11 @@ steps:
     depends_on:
       - analyze_dependencies
 
+    presentation:
+      context: ""
     prompt: |
       Decide whether the entire unit
-      `{{params.review_unit.target.name}}`
+      the assigned unit
       is exempt from OCP review.
 
       Use the unit source and the dependency analysis already submitted.

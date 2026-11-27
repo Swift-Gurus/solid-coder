@@ -245,7 +245,6 @@ def test_codex_gate_receives_native_continuation_guidance(launch_codex_policy):
         run_id="isolated-run",
         first_step="Classify the supplied source.",
     )
-    assert prompt.endswith(
-        NativeFlowContinuationInstructionBuilder().build("isolated-run")
-    )
+    assert NativeFlowContinuationInstructionBuilder().build("isolated-run") in prompt
+    assert "flow_next returns a validation rejection" in prompt
     assert "functions.exec" not in prompt

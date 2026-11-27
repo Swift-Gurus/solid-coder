@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 from harness.operation.operation_handling import OperationHandling
+from harness.template.template_value_renderer_registration import (
+    TemplateValueRendererRegistration,
+)
 from pydantic import BaseModel
 
 OperationInput = TypeVar("OperationInput", bound=BaseModel)
@@ -26,3 +29,6 @@ class OperationRegistration(Generic[OperationInput, OperationOutput]):
     input_model: type[OperationInput]
     output_model: type[OperationOutput]
     handler: OperationHandling[OperationInput, OperationOutput]
+    template_renderers: list[TemplateValueRendererRegistration] = field(
+        default_factory=list
+    )

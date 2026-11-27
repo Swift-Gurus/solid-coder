@@ -276,6 +276,7 @@ from harness.serialization.pydantic_type_adapter_decoder import (
 )
 from harness.serialization.structured_mode_resolver import StructuredModeResolver
 from harness.step.agent_step_shape_validator import AgentStepShapeValidator
+from harness.step.authored_step_builder import AuthoredStepBuilder
 from harness.step.batch_step_presentation_builder import BatchStepPresentationBuilder
 from harness.step.batch_step_presentation_resolver import BatchStepPresentationResolver
 from harness.step.command_step_shape_validator import CommandStepShapeValidator
@@ -415,6 +416,7 @@ class FlowEngineAssemblyFactory:
         workflow_catalog_resolver: WorkflowCatalogResolving | None = None,
         operation_registry: OperationRegistrationResolving | None = None,
         review_policy_loader: ReviewPolicyLoading | None = None,
+        template_renderers: list[TemplateValueRendererRegistration] | None = None,
     ) -> FlowEngineAssembly:
         allowlist_resolver = command_allowlist_resolver or CommandAllowlistResolver()
         catalog_resolver = workflow_catalog_resolver or WorkflowCatalogFactory().make()
@@ -545,21 +547,23 @@ class FlowEngineAssemblyFactory:
             expression_evaluator=unfiltered_expression_resolver,
             filter_resolver=FilterResolver(),
         )
-        interpolator = Interpolator(
-            evaluator=expression_resolver,
-            value_renderer=RegisteredTemplateValueRenderer(
-                registrations=[
-                    TemplateValueRendererRegistration(
-                        value_type=WorkflowAliasResults,
-                        renderer=WorkflowAliasResultsTemplateValueRenderer(
-                            envelope_serializer=WorkflowResultEnvelopeSerializer(),
-                            json_serializer=JsonSerializer(),
-                        ),
+        value_renderer = RegisteredTemplateValueRenderer(
+            registrations=[
+                *(template_renderers or []),
+                TemplateValueRendererRegistration(
+                    value_type=WorkflowAliasResults,
+                    renderer=WorkflowAliasResultsTemplateValueRenderer(
+                        envelope_serializer=WorkflowResultEnvelopeSerializer(),
+                        json_serializer=JsonSerializer(),
                     ),
-                ],
-                default_renderer=ScalarTemplateValueRenderer(),
-            ),
+                ),
+            ],
+            default_renderer=ScalarTemplateValueRenderer(),
         )
+        interpolator = Interpolator(
+            evaluator=expression_resolver, value_renderer=value_renderer
+        )
+        authored_steps = AuthoredStepBuilder(interpolator, value_renderer)
         graph_factory = DirectedGraphFactory()
         cycle_detector = KahnCycleDetector(IncomingEdgeChecker())
         step_identity_resolver = StepIdentityResolver(error_factory)
@@ -1008,6 +1012,7 @@ class FlowEngineAssemblyFactory:
                     instance_builder=ConditionalStepInstanceBuilder(
                         delegate=CollectionMetricStepInstanceBuilder(
                             delegate=StepInstanceBuilder(
+                                authored_steps=authored_steps,
                                 renderer=interpolator,
                                 context_resolver=workflow_step_context_resolver,
                                 operation_inputs_resolver=OperationInputsResolver(
@@ -1064,4 +1069,5 @@ class FlowEngineAssemblyFactory:
             condition_evaluator=condition_evaluator,
             interpolator=interpolator,
             schema_validator=SchemaValidator(validators=validators),
+            authored_steps=authored_steps,
         )

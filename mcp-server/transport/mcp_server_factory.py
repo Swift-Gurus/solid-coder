@@ -1,6 +1,9 @@
+from harness.schema.json_schema_validating import JsonSchemaValidator
 from rpc.initialize_handler import InitializeHandler
 from rpc.json_rpc_response_builder import JsonRpcResponseBuilder
 from rpc.rpc_dispatcher import RpcDispatcher
+from serialization.json_serializer import JsonSerializer
+from serialization.jsonschema_error_formatter import format_schema_errors
 from stdio.framing.transport_format_detector import TransportFormatDetector
 from stdio.incoming.raw_stdin_source import RawStdinSource
 from stdio.incoming.stdin_source import StdinSource
@@ -9,7 +12,13 @@ from stdio.outgoing.raw_stdout_sink import RawStdoutSink
 from stdio.outgoing.stdio_outgoing_message_factory import StdioOutgoingMessageFactory
 from stdio.outgoing.stdout_sink import StdoutSink
 from stdio.stdio_message_transport_runner import StdioMessageTransportRunner
+from tool.formatting.tool_argument_rejection_formatter import (
+    ToolArgumentRejectionFormatter,
+)
 from tool.formatting.tool_result_formatter import ToolResultFormatter
+from tool.handling.schema_validating_tools_call_handler import (
+    SchemaValidatingToolsCallHandler,
+)
 from tool.handling.tools_call_handler import ToolsCallHandler
 from tool.handling.tools_list_handler import ToolsListHandler
 from tool.registration.tool_decorator import ToolDecorator
@@ -49,10 +58,16 @@ class MCPServerFactory:
     ) -> MCPServer:
         format_detector = TransportFormatDetector()
         tools_call_handler = ToolsCallHandler(self._handlers, ToolResultFormatter())
+        validated_calls = SchemaValidatingToolsCallHandler(
+            delegate=tools_call_handler,
+            schemas=self._metadata,
+            validator=JsonSchemaValidator(format_schema_errors),
+            rejection=ToolArgumentRejectionFormatter(JsonSerializer()),
+        )
         dispatcher = RpcDispatcher(
             initialize_handler=InitializeHandler(name, version, instructions),
             tools_list_handler=ToolsListHandler(self._metadata),
-            tools_call_handler=tools_call_handler,
+            tools_call_handler=validated_calls,
             response_builder=JsonRpcResponseBuilder(),
         )
         transport_runner = StdioMessageTransportRunner(

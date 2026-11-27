@@ -7,6 +7,9 @@ from testSupport.workflows.review.expectations.live_rule_validation_expectation 
     LiveRuleValidationExpectation,
 )
 
+FULL_HEALTH_RULES = ("code-smells", "frontmatter", "srp", "ocp", "lsp", "isp", "dry")
+
+
 """
 solid-name: LiveReviewExpectation
 solid-category: unit-test

@@ -11,12 +11,17 @@ outputs:
 
 steps:
   - id: inspect_candidate
+    presentation:
+      context: |
+        Candidate ID: {{params.candidate.candidate_id}}
+        Path: {{params.candidate.source.path}}
+        Declaration: {{params.candidate.source.unit}}
+        Candidate frontmatter description: {{params.candidate.source.description}}
+        Reviewed target: {{params.target.name}}
     prompt: |
-      Read the selected file at `{{params.candidate.source.path}}` with your normal file-reading tool and inspect only the declaration named `{{params.candidate.source.unit}}`. Complete this inspection before classifying the candidate. Do not ask MCP to load it, search again, count findings, or decide severity.
+      Read the selected file with your normal file-reading tool and inspect only the selected declaration identified in this task's context. Complete this inspection before classifying the candidate. Do not ask MCP to load it, search again, count findings, or decide severity.
 
       Return concise reasoning about what the inspected declaration actually implements and evidence quoting or precisely citing its relevant executable statements. If it contains only declarations or signatures, state that explicitly in both reasoning and evidence. Evidence must identify the inspected candidate path.
-
-      Candidate frontmatter description: {{params.candidate.source.description}}
     outputs:
       - name: reasoning
         type: data
@@ -31,6 +36,12 @@ steps:
 
   - id: classify_candidate
     depends_on: [inspect_candidate]
+    presentation:
+      context: |
+        Candidate ID: {{params.candidate.candidate_id}}
+        Path: {{params.candidate.source.path}}
+        Declaration: {{params.candidate.source.unit}}
+        Reviewed target: {{params.target.name}}
     prompt: |
       Classify the validated candidate using only the completed source inspection and the reviewed target already present in this session. Do not read another file, search again, count findings, or decide severity.
 
@@ -58,7 +69,7 @@ steps:
       2. Configuration or constants that must remain independently changeable.
       3. A protocol default implementation supplied only for conformance convenience.
 
-      Copy candidate ID `{{params.candidate.candidate_id}}` and location `{{params.candidate.source.path}}` exactly into the assessment. Apply the classifications to candidate `{{params.candidate.source.unit}}` against reviewed unit `{{params.target.name}}`, using the completed inspection for this candidate. Do not restate or revise that inspection.
+      Apply both decisions to the candidate and reviewed target in this task's context, using the completed inspection for this candidate. Do not restate or revise that inspection.
     outputs:
       - name: assessment
         type: data

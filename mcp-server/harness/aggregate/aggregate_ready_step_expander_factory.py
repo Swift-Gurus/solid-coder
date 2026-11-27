@@ -1,3 +1,12 @@
+from harness.aggregate.aggregate_phase_presentation_decorator import (
+    AggregatePhasePresentationDecorator,
+)
+from harness.aggregate.aggregate_step_presentation_builder import (
+    AggregateStepPresentationBuilder,
+)
+from harness.step.authored_step_builder import AuthoredStepBuilder
+from harness.step.authored_step_building import AuthoredStepBuilding
+
 """Assembles aggregate ready-step expansion."""
 
 from harness.aggregate.aggregate_phase_materializer import AggregatePhaseMaterializer
@@ -27,7 +36,11 @@ solid-description: Assembles aggregate phase planning and original-step instance
 
 
 class AggregateReadyStepExpanderFactory:
-    def make(self, renderer: TemplateRendering) -> AggregateReadyStepExpander:
+    def make(
+        self,
+        renderer: TemplateRendering,
+        authored_steps: AuthoredStepBuilding | None = None,
+    ) -> AggregateReadyStepExpander:
         step_finder = WorkflowStepFinder()
         boundary_resolver = StepInstanceBoundaryResolver()
         return AggregateReadyStepExpander(
@@ -40,11 +53,15 @@ class AggregateReadyStepExpanderFactory:
                 ),
             ),
             boundary_resolver=boundary_resolver,
-            materializer=AggregatePhaseMaterializer(
-                step_finder=step_finder,
-                renderer=renderer,
-                context_resolver=WorkflowStepContextResolver(
-                    WorkflowResultsVisibilitySelector()
+            materializer=AggregatePhasePresentationDecorator(
+                delegate=AggregatePhaseMaterializer(
+                    step_finder=step_finder,
+                    renderer=renderer,
+                    context_resolver=WorkflowStepContextResolver(
+                        WorkflowResultsVisibilitySelector()
+                    ),
+                    authored_steps=authored_steps or AuthoredStepBuilder(renderer),
                 ),
+                presentation=AggregateStepPresentationBuilder(step_finder),
             ),
         )

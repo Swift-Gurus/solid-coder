@@ -1,17 +1,36 @@
-"""Contract for verifying persisted live gate findings."""
-
 from pathlib import Path
 from typing import Protocol
 
 """
-solid-name: LiveGateFindingsVerifying
+solid-name: LiveGateWorkflowFindingsVerifying
 solid-category: abstraction
-solid-spec: [SPEC-039]
-solid-description: Contract for verifying persisted live gate findings.
+solid-description: Contract for verifying persisted workflow gate findings.
 """
 
 
-class LiveGateFindingsVerifying(Protocol):
+class LiveGateWorkflowFindingsVerifying(Protocol):
     def verify(self, directory: Path, denial: str) -> None: ...
 
+
+"""
+solid-name: LiveGateLegacyFindingsVerifying
+solid-category: abstraction
+solid-description: Contract for verifying persisted legacy gate findings.
+"""
+
+
+class LiveGateLegacyFindingsVerifying(Protocol):
     def verify_legacy(self) -> None: ...
+
+
+"""
+solid-name: LiveGateFindingsVerifying
+solid-category: abstraction
+solid-description: Contract composing workflow and legacy gate findings verification.
+"""
+
+
+class LiveGateFindingsVerifying(
+    LiveGateWorkflowFindingsVerifying, LiveGateLegacyFindingsVerifying, Protocol
+):
+    pass
