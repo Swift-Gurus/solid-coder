@@ -14,7 +14,7 @@ class FlatAssignmentRenderer(FlatAssignmentRendering):
         self, step: StepResult, instruction_number: int, shared: bool = False
     ) -> str:
         authored = step.authored_step
-        if shared and authored is not None and authored.context is not None:
+        if shared and authored is not None:
             target = authored.target or (
                 step.batch.label if step.batch is not None else step.instance_id
             )
@@ -24,7 +24,7 @@ class FlatAssignmentRenderer(FlatAssignmentRendering):
                     f"{authored.workflow_id}/{authored.step_id}"
                 )
             ]
-            lines.extend(f"  {line}" for line in authored.context.splitlines())
+            lines.extend(f"  {line}" for line in (authored.context or "").splitlines())
             if step.rejection_reason is not None:
                 lines.append(f"  Rejected: {step.rejection_reason}")
             return "\n".join(lines)

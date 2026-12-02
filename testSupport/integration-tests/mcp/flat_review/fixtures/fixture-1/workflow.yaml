@@ -1,0 +1,23 @@
+id: inherited-combined-fixture
+name: Inherited combined presentation fixture
+max_turns: 10
+steps:
+  - id: prepare
+    prompt: Return the supplied targets.
+    outputs:
+      - name: targets
+        type: data
+        schema: {type: array, items: {type: object}}
+  - group: reviews
+    execution: {mode: aggregate}
+    presentation: {mode: combined}
+    steps:
+      - include: {workflow: inherited-review-child}
+        as: reviews
+        depends_on: [prepare]
+        for_each:
+          source: "{{steps.prepare.outputs.targets}}"
+          mode: batch
+          label: "{{item.name}}"
+        with:
+          target: "{{item}}"

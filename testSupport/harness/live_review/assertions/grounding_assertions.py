@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 """
 solid-name: LiveReviewGroundingAssertions
-solid-category: unit-test
+solid-category: unit-testwhyy
 solid-spec: [SPEC-039]
 solid-description: Verifies source-grounded classification evidence.
 """

@@ -6,6 +6,9 @@ from harness.aggregate.aggregate_step_presentation_builder import (
 )
 from harness.step.authored_step_builder import AuthoredStepBuilder
 from harness.step.authored_step_building import AuthoredStepBuilding
+from harness.step.step_combined_presentation_checker import (
+    StepCombinedPresentationChecker,
+)
 
 """Assembles aggregate ready-step expansion."""
 
@@ -60,7 +63,8 @@ class AggregateReadyStepExpanderFactory:
                     context_resolver=WorkflowStepContextResolver(
                         WorkflowResultsVisibilitySelector()
                     ),
-                    authored_steps=authored_steps or AuthoredStepBuilder(renderer),
+                    authored_steps=authored_steps
+                    or AuthoredStepBuilder(renderer, StepCombinedPresentationChecker()),
                 ),
                 presentation=AggregateStepPresentationBuilder(step_finder),
             ),

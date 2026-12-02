@@ -1,0 +1,5 @@
+targets:
+  - name: Alpha
+    fact: Alpha uses a caller-supplied store.
+  - name: Beta
+    fact: Beta constructs its own store.

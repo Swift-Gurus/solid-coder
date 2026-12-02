@@ -295,6 +295,9 @@ from harness.step.resolved_step_resources_factory import ResolvedStepResourcesFa
 from harness.step.script_step_shape_validator import ScriptStepShapeValidator
 from harness.step.script_step_value_validator import ScriptStepValueValidator
 from harness.step.step_builder import StepBuilder
+from harness.step.step_combined_presentation_checker import (
+    StepCombinedPresentationChecker,
+)
 from harness.step.step_condition_applier import StepConditionApplier
 from harness.step.step_declaration_factory import StepDeclarationFactory
 from harness.step.step_declaring_file_resolver import StepDeclaringFileResolver
@@ -563,7 +566,9 @@ class FlowEngineAssemblyFactory:
         interpolator = Interpolator(
             evaluator=expression_resolver, value_renderer=value_renderer
         )
-        authored_steps = AuthoredStepBuilder(interpolator, value_renderer)
+        authored_steps = AuthoredStepBuilder(
+            interpolator, StepCombinedPresentationChecker(), value_renderer
+        )
         graph_factory = DirectedGraphFactory()
         cycle_detector = KahnCycleDetector(IncomingEdgeChecker())
         step_identity_resolver = StepIdentityResolver(error_factory)

@@ -1,6 +1,9 @@
 from harness.expression.interpolator import TemplateRendering
 from harness.step.authored_step_building import AuthoredStepBuilding
 from harness.step.authored_step_coordinate import AuthoredStepCoordinate
+from harness.step.step_combined_presentation_checking import (
+    StepCombinedPresentationChecking,
+)
 from harness.step.step_def import StepDef
 from harness.step.step_presentation_value import StepPresentationValue
 from harness.template.template_value_rendering import TemplateValueRendering
@@ -16,10 +19,14 @@ solid-description: Resolves shared step instructions and context while preservin
 
 class AuthoredStepBuilder(AuthoredStepBuilding):
     def __init__(
-        self, renderer: TemplateRendering, values: TemplateValueRendering | None = None
+        self,
+        renderer: TemplateRendering,
+        presentation: StepCombinedPresentationChecking,
+        values: TemplateValueRendering | None = None,
     ) -> None:
         self._renderer = renderer
         self._values = values
+        self._presentation = presentation
 
     def build(
         self, step: StepDef, context: WorkflowRunContext
@@ -29,10 +36,11 @@ class AuthoredStepBuilder(AuthoredStepBuilding):
         inputs = None
         target = None
         shared = None
-        if step.presentation is not None:
+        included = step.workflow_instance
+        combined = self._presentation.is_combined(step)
+        if combined:
             shared = prompt
-            inputs = self._renderer.render(step.presentation.context, context)
-            included = step.workflow_instance
+        if combined or step.presentation is not None:
             if included and included.for_each and included.for_each.label:
                 target = self._renderer.render(
                     "{{" + included.for_each.label.value + "}}",
@@ -42,6 +50,9 @@ class AuthoredStepBuilder(AuthoredStepBuilding):
                 target = self._values.render(
                     StepPresentationValue("target", context, target or step.id)
                 )
+        if step.presentation is not None:
+            inputs = self._renderer.render(step.presentation.context, context)
+            if self._values is not None:
                 projected = self._values.render(
                     StepPresentationValue("context", context, inputs)
                 )

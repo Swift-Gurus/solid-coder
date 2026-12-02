@@ -43,10 +43,16 @@ class FlatSubmissionStepRenderer(BatchStepRendering):
 
     def render(self, steps: list[StepResult]) -> str:
         shared = bool(steps) and all(
-            step.authored_step is not None and step.authored_step.context is not None
+            step.authored_step is not None
+            and step.authored_step.shared_prompt is not None
             for step in steps
         )
         groups = self._grouping.group(steps, shared)
+        if shared and len(
+            {(group.step.workflow_id, group.step.step_id) for group in groups}
+        ) != len(groups):
+            shared = False
+            groups = self._grouping.group(steps, shared)
         sections = []
         workflows: dict[str, list[str]] = {}
         indexes = {}
