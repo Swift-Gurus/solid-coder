@@ -4,8 +4,9 @@ from delegation_stop_dispatcher import DelegationStopDispatcher, StopDispatching
 from harness.delegation.delegation_attempt_state_projector import (
     DelegationAttemptStateProjector,
 )
-from harness.delegation.delegation_database import DelegationDatabase
-from harness.delegation.delegation_driver_store import DelegationDriverStore
+from harness.delegation.delegation_driver_store_factory import (
+    DelegationDriverStoreFactory,
+)
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_retry_policy import (
     DELEGATION_MAX_ATTEMPTS,
@@ -72,6 +73,6 @@ class DelegationStopDispatcherFactory:
                     DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
                 ),
             ),
-            DelegationDriverStore(root, DelegationDatabase(), session),
+            DelegationDriverStoreFactory().make(root, session),
             run_id,
         )

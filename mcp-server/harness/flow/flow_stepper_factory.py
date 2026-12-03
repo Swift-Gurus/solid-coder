@@ -1,3 +1,4 @@
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparing
 from harness.delegation.session.session_capacity_controller import (
     SessionCapacityControlling,
 )
@@ -45,6 +46,7 @@ class FlowStepperFactory:
         run_locks: RunLocking | None = None,
         capacity: SessionCapacityControlling | None = None,
         native_failures: SubagentLaunchFailureRecording | None = None,
+        entry: DelegationEntryPreparing | None = None,
     ) -> FlowStepper:
         return FlowStepper(
             entry=FlowStepEntry(run_locator, run_locks),
@@ -59,5 +61,6 @@ class FlowStepperFactory:
                 submission_recovery,
                 capacity,
                 native_failures,
+                entry,
             ),
         )

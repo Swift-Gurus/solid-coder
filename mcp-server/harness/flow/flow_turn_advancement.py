@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparing
 from harness.delegation.delegation_wait import DelegationWait
 from harness.delegation.session.session_capacity_controller import (
     SessionCapacityControlling,
@@ -20,6 +21,7 @@ from harness.output.output_submission_advancing import OutputSubmissionAdvancing
 from harness.run.active_run_location import ActiveRunLocation
 from harness.run.run_metadata import RunMetadata
 from harness.run.run_metadata_persisting import RunMetadataPersisting
+from harness.run.run_snapshot import RunSnapshot
 from harness.run.run_snapshot_resolving import RunSnapshotResolving
 from harness.run.run_submission_assignment_annotator import (
     RunSubmissionAssignmentAnnotating,
@@ -47,6 +49,7 @@ class FlowTurnAdvancement(FlowTurnAdvancing):
         submission_recovery: FlatSubmissionRecovery,
         capacity: SessionCapacityControlling | None = None,
         native_failures: SubagentLaunchFailureRecording | None = None,
+        entry: DelegationEntryPreparing | None = None,
     ) -> None:
         self._metadata_store = metadata_store
         self._flow_loader = flow_loader
@@ -58,6 +61,7 @@ class FlowTurnAdvancement(FlowTurnAdvancing):
         self._submission_recovery = submission_recovery
         self._capacity = capacity
         self._native_failures = native_failures
+        self._entry = entry
 
     def advance(
         self,
@@ -71,12 +75,7 @@ class FlowTurnAdvancement(FlowTurnAdvancing):
         flow_def = self._flow_loader.load(location.workflow_path, [])
 
         snapshot, error = self._interpolation_guard.guard(
-            lambda: self._run_snapshot_resolver.resolve(
-                location.events_path,
-                flow_def,
-                metadata.params,
-                step_ids=metadata.presented_step_ids,
-            )
+            lambda: self._first_snapshot(location, flow_def, metadata)
         )
         if error is not None:
             return FlowNextResult(status="ready", error=error)
@@ -123,6 +122,18 @@ class FlowTurnAdvancement(FlowTurnAdvancing):
                 return retry
 
         return self._advance_ready(location, flow_def, metadata)
+
+    def _first_snapshot(
+        self, location: ActiveRunLocation, flow_def: FlowDef, metadata: RunMetadata
+    ) -> RunSnapshot:
+        if self._entry is not None:
+            self._entry.prepare(location, flow_def)
+        return self._run_snapshot_resolver.resolve(
+            location.events_path,
+            flow_def,
+            metadata.params,
+            step_ids=metadata.presented_step_ids,
+        )
 
     def _advance_ready(
         self, location: ActiveRunLocation, flow_def: FlowDef, metadata: RunMetadata

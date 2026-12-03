@@ -39,9 +39,11 @@ from harness.delegation.delegation_attempt_state_projector import (
     DelegationAttemptStateProjector,
 )
 from harness.delegation.delegation_audit_projector import DelegationAuditProjector
-from harness.delegation.delegation_database import DelegationDatabase
 from harness.delegation.delegation_driver_adoption import DelegationDriverAdoption
-from harness.delegation.delegation_driver_store import DelegationDriverStore
+from harness.delegation.delegation_driver_store_factory import (
+    DelegationDriverStoreFactory,
+)
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparer
 from harness.delegation.delegation_failure_handler import DelegationFailureHandler
 from harness.delegation.delegation_frontier import DelegationFrontier
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
@@ -80,7 +82,9 @@ from harness.delegation.session.session_capacity_controller import (
     SessionCapacityController,
 )
 from harness.delegation.session.session_capacity_reader import SessionCapacityReader
-from harness.delegation.session.session_lease_store import SessionLeaseStore
+from harness.delegation.session.session_lease_store_factory import (
+    SessionLeaseStoreFactory,
+)
 from harness.delegation.session.session_supervisor_loop import SessionSupervisorLoop
 from harness.delegation.session.session_work_supervisor_factory import (
     SessionWorkSupervisorFactory,
@@ -146,9 +150,6 @@ from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
 from harness.run.active_run_locator import ActiveRunLocator
 from harness.run.active_run_lock_clearer import ActiveRunLockClearer
 from harness.run.active_run_pointer_store import ActiveRunPointerStore
-from harness.run.delegation_reconciling_snapshot_resolver import (
-    DelegationReconcilingSnapshotResolver,
-)
 from harness.run.event_replayer import EventParser
 from harness.run.event_run_location_assembler import EventRunLocationAssembler
 from harness.run.flow_run_orchestrator import FlowRunOrchestrator
@@ -410,17 +411,14 @@ class FlowRunOrchestratorFactory:
             ),
         )
         reconciliation = FlowDelegationReconciler(settlement)
+        driver_store = DelegationDriverStoreFactory().make(
+            self._base_dir_resolver, self._session_reader
+        )
         driver_adoption = DelegationDriverAdoption(
-            self._base_dir_resolver,
-            DelegationDriverStore(
-                self._base_dir_resolver, DelegationDatabase(), self._session_reader
-            ),
-            delegation_state,
+            self._base_dir_resolver, driver_store, delegation_state
         )
         starts = AssignedStartCallBuilder()
-        session_leases = SessionLeaseStore(
-            DelegationDatabase(), self._delegation_clock, 10
-        )
+        session_leases = SessionLeaseStoreFactory().make(self._delegation_clock)
         session_capacity = SessionCapacityController(
             self._base_dir_resolver,
             session_leases,
@@ -492,6 +490,7 @@ class FlowRunOrchestratorFactory:
         timeout_messages = RunTimeoutMessageBuilder()
         completion_checker = RunCompletionChecker(
             delegations=delegation_state,
+            driver_retirement=driver_store,
             event_appender=assembly.event_appender,
             active_run=active_run,
             exhaustion_evaluator=step_attempts,
@@ -751,13 +750,8 @@ class FlowRunOrchestratorFactory:
             run_locator=run_locator,
             metadata_store=metadata_store,
             flow_loader=resolving_flow_loader,
-            run_snapshot_resolver=DelegationReconcilingSnapshotResolver(
-                run_snapshot_resolver,
-                assembly.event_replayer,
-                reconciliation,
-                event_locations,
-                driver_adoption,
-            ),
+            run_snapshot_resolver=run_snapshot_resolver,
+            entry=DelegationEntryPreparer(reconciliation, driver_adoption),
             submission_advancer=OutputSubmissionAdvancer(
                 step_handler_resolver=step_handler_resolver,
                 attempt_failure_handler=attempt_failure_handler,
@@ -780,12 +774,8 @@ class FlowRunOrchestratorFactory:
             run_locator=run_locator,
             metadata_store=metadata_store,
             flow_loader=resolving_flow_loader,
-            run_snapshot_resolver=DelegationReconcilingSnapshotResolver(
-                run_snapshot_resolver,
-                assembly.event_replayer,
-                reconciliation,
-                event_locations,
-            ),
+            run_snapshot_resolver=run_snapshot_resolver,
+            entry=DelegationEntryPreparer(reconciliation),
             condition_serializer=condition_serializer,
         )
         lock_clearer = ActiveRunLockClearer(

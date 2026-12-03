@@ -54,6 +54,12 @@ class DelegationTreeWriter(DelegationTreeClosing):
         owner_id: str,
         outcome: DelegationOwnerClosure,
     ) -> None:
+        has_drivers = (
+            connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'delegation_drivers'"
+            ).fetchone()
+            is not None
+        )
         pending = [owner_id]
         while pending:
             current = pending.pop()
@@ -61,6 +67,10 @@ class DelegationTreeWriter(DelegationTreeClosing):
                 "INSERT OR IGNORE INTO delegation_closures VALUES (?, ?, ?)",
                 (current, outcome.status, outcome.reason),
             )
+            if has_drivers:
+                connection.execute(
+                    "DELETE FROM delegation_drivers WHERE owner_id = ?", (current,)
+                )
             if result.rowcount != 1:
                 continue
             for record in self._current.owned_by(connection, current):

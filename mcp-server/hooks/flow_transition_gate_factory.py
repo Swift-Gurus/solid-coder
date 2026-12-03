@@ -57,6 +57,9 @@ class FlowTransitionGateFactory:
         from harness.delegation.delegation_attempt_state_projector import (
             DelegationAttemptStateProjector,
         )
+        from harness.delegation.delegation_driver_store_factory import (
+            DelegationDriverStoreFactory,
+        )
         from harness.delegation.delegation_journal_factory import (
             DelegationJournalFactory,
         )
@@ -173,6 +176,9 @@ class FlowTransitionGateFactory:
         )
         completion_checker = RunCompletionChecker(
             delegations=delegation_state,
+            driver_retirement=DelegationDriverStoreFactory().make(
+                runs, StaticSessionIdReader(self._session_id)
+            ),
             event_appender=assembly.event_appender,
             active_run=active_run,
             exhaustion_evaluator=AttemptExhaustionEvaluator(),

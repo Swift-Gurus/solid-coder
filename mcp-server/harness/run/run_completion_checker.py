@@ -9,6 +9,7 @@ from harness.attempt.attempt_exhaustion_evaluating import AttemptExhaustionEvalu
 from harness.attempt.attempt_exhaustion_message_building import (
     AttemptExhaustionMessageBuilding,
 )
+from harness.delegation.delegation_driver_retiring import DelegationDriverRetiring
 from harness.delegation.delegation_state_reader import DelegationStateReading
 from harness.flow.flow_next_result import FlowNextResult
 from harness.models import FlowDef, RunState
@@ -36,6 +37,7 @@ class RunCompletionChecker(RunCompletionChecking):
         timeout_message_builder: RunTimeoutMessageBuilding,
         finalizer: RunCompletionFinalizing,
         delegations: DelegationStateReading | None = None,
+        driver_retirement: DelegationDriverRetiring | None = None,
     ) -> None:
         self._event_appender = event_appender
         self._active_run = active_run
@@ -44,6 +46,7 @@ class RunCompletionChecker(RunCompletionChecking):
         self._timeout_message_builder = timeout_message_builder
         self._finalizer = finalizer
         self._delegations = delegations
+        self._driver_retirement = driver_retirement
 
     def check(
         self,
@@ -54,6 +57,7 @@ class RunCompletionChecker(RunCompletionChecking):
         run_state: RunState,
     ) -> FlowNextResult | None:
         if run_state.status in {"done", "failed", "timed_out", "cancelled"}:
+            self._retire_drivers(run_id)
             return FlowNextResult(
                 status=run_state.status, error=run_state.terminal_reason
             )
@@ -161,3 +165,8 @@ class RunCompletionChecker(RunCompletionChecking):
         self._event_appender.append(events_path, event, payload)
         if not linked:
             self._active_run.delete(base_dir)
+        self._retire_drivers(payload["run_id"])
+
+    def _retire_drivers(self, run_id: str) -> None:
+        if self._driver_retirement is not None:
+            self._driver_retirement.retire(run_id)

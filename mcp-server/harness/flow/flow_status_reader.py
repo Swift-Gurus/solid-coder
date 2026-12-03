@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from harness.condition.condition_serializing import ConditionSerializing
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparing
 from harness.flow.flow_loading import FlowLoading
 from harness.flow.flow_status_reading import FlowStatusReading
 from harness.flow.flow_status_result import FlowStatusResult
@@ -29,12 +30,14 @@ class FlowStatusReader(FlowStatusReading):
         flow_loader: FlowLoading,
         run_snapshot_resolver: RunSnapshotResolving,
         condition_serializer: ConditionSerializing,
+        entry: DelegationEntryPreparing | None = None,
     ) -> None:
         self._run_locator = run_locator
         self._metadata_store = metadata_store
         self._flow_loader = flow_loader
         self._run_snapshot_resolver = run_snapshot_resolver
         self._condition_serializer = condition_serializer
+        self._entry = entry
 
     def flow_status(self, run_id: str | None = None) -> FlowStatusResult:
         try:
@@ -55,6 +58,8 @@ class FlowStatusReader(FlowStatusReading):
         metadata = self._metadata_store.read(location.run_dir)
 
         try:
+            if self._entry is not None:
+                self._entry.prepare(location, flow_def)
             snapshot = self._run_snapshot_resolver.resolve(
                 location.events_path,
                 flow_def,

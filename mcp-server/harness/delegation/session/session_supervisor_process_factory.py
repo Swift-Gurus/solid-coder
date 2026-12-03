@@ -3,7 +3,6 @@ from pathlib import Path
 from time import sleep, time
 
 from harness.delegation.assigned_start_call_builder import AssignedStartCallBuilder
-from harness.delegation.delegation_database import DelegationDatabase
 from harness.delegation.delegation_failure_handler import DelegationFailureHandler
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_retry_policy import (
@@ -29,7 +28,9 @@ from harness.delegation.session.linked_session_delivery import LinkedSessionDeli
 from harness.delegation.session.linked_session_prompt_builder import (
     LinkedSessionPromptBuilder,
 )
-from harness.delegation.session.session_lease_store import SessionLeaseStore
+from harness.delegation.session.session_lease_store_factory import (
+    SessionLeaseStoreFactory,
+)
 from harness.delegation.session.session_supervisor_loop import SessionSupervisorLoop
 from harness.delegation.session.session_work_supervisor_factory import (
     SessionWorkSupervisorFactory,
@@ -61,7 +62,7 @@ class SessionSupervisorProcessFactory:
         self._plugin_root = plugin_root
         self._entry_point = entry_point
         self._journal = DelegationJournalFactory().make()
-        self._leases = SessionLeaseStore(DelegationDatabase(), time, 10)
+        self._leases = SessionLeaseStoreFactory().make(time)
         self._configuration = SolidCoderConfigLoader()
 
     def supervisor(self, root: Path, project: Path) -> SessionSupervisorLoop:
