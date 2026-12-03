@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from harness.delegation.delegation_attempt_status import DelegationAttemptStatus
 from harness.rule.rule_review_result import RuleReviewResult
 from harness.workflow.workflow_result_envelope import WorkflowResultEnvelope
 
@@ -18,7 +19,7 @@ class DelegationAttempt:
     delegation_id: str
     child_run_id: str
     generation: int
-    status: str = "queued"
+    status: DelegationAttemptStatus = DelegationAttemptStatus.QUEUED
     failure: str | None = None
     provisioned: bool = False
     admitted_at: float | None = None

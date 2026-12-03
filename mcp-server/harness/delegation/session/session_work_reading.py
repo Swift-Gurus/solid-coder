@@ -3,6 +3,10 @@
 from pathlib import Path
 from typing import Protocol
 
+from harness.delegation.delegation_attempt_status import (
+    IN_FLIGHT_STATUSES,
+    DelegationAttemptStatus,
+)
 from harness.delegation.delegation_record import DelegationRecord
 
 """
@@ -14,4 +18,8 @@ solid-description: Contract for discovering active session work in the project's
 
 
 class SessionWorkReading(Protocol):
-    def active_sessions(self, root: Path) -> list[DelegationRecord]: ...
+    def sessions(
+        self,
+        root: Path,
+        statuses: tuple[DelegationAttemptStatus, ...] = IN_FLIGHT_STATUSES,
+    ) -> list[DelegationRecord]: ...

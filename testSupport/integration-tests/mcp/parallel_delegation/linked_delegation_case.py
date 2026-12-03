@@ -5,8 +5,8 @@ import shutil
 from pathlib import Path
 
 import yaml
-from harness.delegation.delegation_attempt_policy import DELEGATION_MAX_ATTEMPTS
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
+from harness.delegation.delegation_retry_policy import DELEGATION_MAX_ATTEMPTS
 from hooks.support.hook_utils import solid_coder_project_dir
 from parallel_delegation.linked_flow_process import LinkedFlowProcess
 from parallel_delegation.project_fixture import DelegationProjectFixture
