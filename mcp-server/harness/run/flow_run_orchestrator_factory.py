@@ -113,7 +113,7 @@ from harness.flow.flow_initializer import FlowInitializer
 from harness.flow.flow_start_result_builder import FlowStartResultBuilder
 from harness.flow.flow_starter import FlowStarter
 from harness.flow.flow_status_reader import FlowStatusReader
-from harness.flow.flow_stepper import FlowStepper
+from harness.flow.flow_stepper_factory import FlowStepperFactory
 from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.flow.name_resolving_flow_loader import NameResolvingFlowLoader
@@ -738,7 +738,7 @@ class FlowRunOrchestratorFactory:
             result_builder=FlowStartResultBuilder(),
             submission_assignments=submission_assignments,
         )
-        stepper = FlowStepper(
+        stepper = FlowStepperFactory().make(
             native_failures=SubagentLaunchFailureRecorder(
                 self._base_dir_resolver,
                 self._project_directory,
