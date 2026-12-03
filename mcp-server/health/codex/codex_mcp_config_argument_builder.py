@@ -53,6 +53,8 @@ class CodexMcpConfigArgumentBuilder(CodexConfigArgumentBuilding):
             arguments.extend(["-c", f"{prefix}.args={server_arguments}"])
             arguments.extend(["-c", f"{prefix}.required=true"])
             arguments.extend(["-c", f"{prefix}.startup_timeout_sec=30"])
+            if name == "solid-coder-flow-engine":
+                arguments.extend(["-c", f"{prefix}.tool_timeout_sec=950"])
             for variable, value in server.get("env", {}).items():
                 arguments.extend(
                     [

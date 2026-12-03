@@ -18,5 +18,7 @@ class LiveGateCaseCreating(Protocol):
         mode: str,
         fixture: Path,
         expectation: Path,
-        submission_format: str = "nested",
+        submission_format: str | None = None,
+        *,
+        parallel_delegate: str | None = None,
     ) -> LiveCaseDefinition: ...

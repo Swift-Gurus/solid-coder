@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
 from harness.include.workflow_include_runtime import WorkflowIncludeRuntime
@@ -31,3 +31,6 @@ class IncludeSource:
     outputs: list[WorkflowOutputDeclaration] = field(default_factory=list)
     selection: str | None = None
     delegation: WorkflowDelegationTarget | None = None
+
+    def with_delegation(self, delegation: WorkflowDelegationTarget) -> IncludeSource:
+        return replace(self, delegation=delegation)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from os import getpid
 from pathlib import Path
 from time import sleep, time
@@ -59,6 +60,8 @@ from harness.delegation.delegation_settlement import DelegationSettlement
 from harness.delegation.delegation_state_reader import DelegationStateReader
 from harness.delegation.flow_delegation_reconciler import FlowDelegationReconciler
 from harness.delegation.linked_run_lookup import LinkedRunLookup
+from harness.delegation.parallel_delegation_progress import ParallelDelegationProgress
+from harness.delegation.parallel_delegation_waiter import ParallelDelegationWaiter
 from harness.delegation.session.detached_session_dispatch_signal import (
     DetachedSessionDispatchSignal,
 )
@@ -122,6 +125,10 @@ from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.flow.name_resolving_flow_loader import NameResolvingFlowLoader
 from harness.flow_engine_assembly_factory import FlowEngineAssemblyFactory
+from harness.include.parallel_group_prerequisite_checker import (
+    ParallelGroupPrerequisiteChecker,
+)
+from harness.include.parallel_group_selector import ParallelGroupSelector
 from harness.interpolation.interpolation_guard import InterpolationGuard
 from harness.metric.metric_derivation_renderer import MetricDerivationRenderer
 from harness.operation.logical_operation_name_validator import (
@@ -185,12 +192,14 @@ from harness.session.session_scoped_active_path_resolver import (
 )
 from harness.session.static_session_id_reader import StaticSessionIdReader
 from harness.step.agent_step_handler import AgentStepHandler
+from harness.step.authored_instruction_matcher import AuthoredInstructionMatcher
 from harness.step.batch_step_output_submission_mapper_factory import (
     BatchStepOutputSubmissionMapperFactory,
 )
 from harness.step.delegate_step_handler import DelegateStepHandler
 from harness.step.engine_step_drainer import EngineStepDrainer
 from harness.step.first_ready_step_selector import FirstReadyStepSelector
+from harness.step.initial_step_prompt_prefixer import InitialStepPromptPrefixer
 from harness.step.operation_step_executor import OperationStepExecutor
 from harness.step.operation_step_runner_adapter import OperationStepRunnerAdapter
 from harness.step.pass_through_step_submission_validator import (
@@ -208,6 +217,7 @@ from harness.step.sibling_batch_step_selector_factory import (
 from harness.step.single_instance_step_batch_runner import SingleInstanceStepBatchRunner
 from harness.step.step_batch_runner_registration import StepBatchRunnerRegistration
 from harness.step.step_batch_runner_resolver import StepBatchRunnerResolver
+from harness.step.step_dependency_checker import StepDependencyChecker
 from harness.step.step_execution_batch_advancer import StepExecutionBatchAdvancer
 from harness.step.step_execution_failure_handler import StepExecutionFailureHandler
 from harness.step.step_handler_resolver import StepHandlerResolver
@@ -220,6 +230,9 @@ from harness.step.step_skip_recorder import StepSkipRecorder
 from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
 from harness.storage.posix_run_lock import POSIXRunLock
 from harness.submissions.flat_submission_recovery import FlatSubmissionRecovery
+from harness.submissions.shared_step_instruction_renderer import (
+    SharedStepInstructionRenderer,
+)
 from harness.validation.successful_validation_result_provider import (
     SuccessfulValidationResultProvider,
 )
@@ -284,6 +297,7 @@ class FlowRunOrchestratorFactory:
         subagent_capabilities: Callable[
             [], SubagentHostCapability
         ] = SubagentHostCapability,
+        wait_cancelled: Callable[[float], bool] | None = None,
     ) -> None:
         self._base_dir_resolver = base_dir_resolver
         self._submission_format = submission_format
@@ -301,6 +315,7 @@ class FlowRunOrchestratorFactory:
         self._delegation_clock = delegation_clock
         self._session_capacity_limit = session_capacity_limit
         self._subagent_capabilities = subagent_capabilities
+        self._wait_cancelled = wait_cancelled
         self._operation_registrations = operation_registrations or []
 
     def build(self) -> FlowRunOrchestrator:
@@ -463,9 +478,14 @@ class FlowRunOrchestratorFactory:
                 )
             )
         step_attempts = AttemptExhaustionEvaluator()
+        dependencies = StepDependencyChecker()
         run_snapshot_resolver = RunSnapshotResolver(
             delegations=delegation_state,
             attempts=step_attempts,
+            parallel_groups=ParallelGroupSelector(
+                dependencies, ParallelGroupPrerequisiteChecker(dependencies, replace)
+            ),
+            replace_values=replace,
             event_replayer=assembly.event_replayer,
             context_builder=run_context_builder,
             step_resolver=assembly.dynamic_step_resolver,
@@ -648,6 +668,9 @@ class FlowRunOrchestratorFactory:
                 self._subagent_capabilities, journal.offers, starts
             ),
             state=delegation_state,
+            is_session_work=lambda record: (
+                record.assignment.invocation.worker_mode is WorkerMode.SESSION
+            ),
             sessions=session_dispatch,
             locks=run_locks,
             audit=delegation_audit,
@@ -728,7 +751,11 @@ class FlowRunOrchestratorFactory:
             initializer=flow_initializer,
             linked_initializer=linked_initializer,
             review_prompts=LinkedReviewPromptAugmenter(
-                PydanticModelDecoder(SourceSearchTarget)
+                PydanticModelDecoder(SourceSearchTarget),
+                InitialStepPromptPrefixer(
+                    AuthoredInstructionMatcher(SharedStepInstructionRenderer()),
+                    replace,
+                ),
             ),
             run_locks=run_locks,
             execution_and_readiness_coordinator=DelegationReconcilingExecution(
@@ -738,6 +765,20 @@ class FlowRunOrchestratorFactory:
             submission_assignments=submission_assignments,
         )
         stepper = FlowStepperFactory().make(
+            parallel_waiter=(
+                ParallelDelegationWaiter(
+                    ParallelDelegationProgress(
+                        self._base_dir_resolver,
+                        journal.records,
+                        journal.owner_state,
+                        session_leases,
+                        settlement,
+                    ),
+                    self._wait_cancelled,
+                )
+                if self._wait_cancelled is not None
+                else None
+            ),
             native_failures=SubagentLaunchFailureRecorder(
                 self._base_dir_resolver,
                 self._project_directory,

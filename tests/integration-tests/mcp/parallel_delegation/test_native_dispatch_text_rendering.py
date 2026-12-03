@@ -31,3 +31,8 @@ class TestNativeDispatchTextRendering:
         assert "delegation_failures" in instruction
         assert re.search(r'"delegation_id": "[a-f0-9]{32}"', instruction)
         assert "flow_next without outputs" in initialization
+        assert 'fork_turns="none"' in initialization
+        assert "self-contained" in initialization
+        assert "exact issued flow_start call" in initialization
+        assert "returned child run_id" in initialization
+        assert "terminal status" in initialization

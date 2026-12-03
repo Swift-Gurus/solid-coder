@@ -60,6 +60,8 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         output_parser: WorkflowOutputDeclarationParser,
         error_factory: FlowValidationErrorCreating,
         delegation_decoder: StructuredModelDecoding[WorkflowDelegationTarget],
+        execution_default: WorkflowExecutionMode,
+        presentation_default: WorkflowPresentationMode,
     ) -> None:
         self._binding_parser = binding_parser
         self._condition_parser = condition_parser
@@ -71,6 +73,8 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         self._output_parser = output_parser
         self._error_factory = error_factory
         self._delegation_decoder = delegation_decoder
+        self._execution_default = execution_default
+        self._presentation_default = presentation_default
 
     def parse(self, raw: object) -> IncludeAliasGroup:
         if not isinstance(raw, Mapping):
@@ -84,6 +88,8 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         member_ids = raw.get("member_ids")
         depends_on = raw.get("depends_on") or []
         member_aliases = raw.get("member_aliases", [])
+        parallel_boundary = raw.get("parallel_boundary", False)
+        parallel_ancestors = raw.get("parallel_ancestors", [])
         bindings = raw.get("input_bindings") or []
         if not isinstance(alias, str) or not alias:
             raise self._error_factory.create(
@@ -128,6 +134,17 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
             raise self._error_factory.create(
                 f"Workflow snapshot alias group '{alias}' has invalid input bindings"
             )
+        if (
+            not isinstance(parallel_boundary, bool)
+            or not isinstance(parallel_ancestors, list)
+            or not all(
+                isinstance(ancestor, str) and ancestor
+                for ancestor in parallel_ancestors
+            )
+        ):
+            raise self._error_factory.create(
+                f"Workflow snapshot alias group '{alias}' has invalid parallel membership"
+            )
         raw_condition = raw.get("when")
         raw_for_each = raw.get("for_each")
         return IncludeAliasGroup(
@@ -169,14 +186,16 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
             ),
             execution=self._execution_resolver.resolve(
                 raw,
-                WorkflowExecutionMode.GRANULAR,
+                self._execution_default,
             ),
             presentation=self._presentation_resolver.resolve(
                 raw,
-                WorkflowPresentationMode.INDIVIDUAL,
+                self._presentation_default,
             ),
             execution_declared=raw.get("execution_declared", False),
             presentation_declared=raw.get("presentation_declared", False),
+            parallel_boundary=parallel_boundary,
+            parallel_ancestors=parallel_ancestors,
             combined_presentation=(
                 self._combined_presentation_decoder.decode(
                     raw["combined_presentation"],

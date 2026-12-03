@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 from unittest import TestCase
 
+from harness.run.event_replayer import EventParser
+
 from testSupport.harness.codex_protocol.reader_factory import (
     CodexTranscriptReaderFactory,
 )
@@ -51,6 +53,7 @@ from testSupport.harness.live_review.gate.live_workflow_result_verification impo
 from testSupport.harness.live_review.gate.solid_gate_on_write_e2e_live_base import (
     SolidGateOnWriteE2ELiveBase,
 )
+from testSupport.harness.workflow.event_reader import FlowRunEventReader
 
 """
 solid-name: LiveGateCaseFactory
@@ -78,20 +81,27 @@ class LiveGateCaseFactory:
             readers.make_completion_parser().parse,
             readers.make_failure_classifier().failed,
         )
-        outcome = LiveGateOutcomeVerification(
-            context,
-            LiveGateEventVerification(context),
-            LiveGateFindingsVerificationFactory().make(
-                context, readers.make_health_reader().read, coverage
-            ),
-            routing,
+        events = LiveGateEventVerification(
+            context, FlowRunEventReader(EventParser()).read
         )
+        findings = LiveGateFindingsVerificationFactory().make(
+            context, readers.make_health_reader().read, coverage
+        )
+        outcome = LiveGateOutcomeVerification(context, events, findings, routing)
         if context.WORKFLOWS:
             preparation = LiveWorkflowPreparation(context)
             execution = LiveWorkflowExecution(context)
         else:
             preparation = LiveGatePreparationFactory().make(context)
-            execution = LiveGateExecutionFactory(subprocess).make(context, outcome)
+            if context.PARALLEL_DELEGATE:
+                from testSupport.harness.live_review.gate.live_parallel_review_execution import (
+                    LiveParallelReviewExecution,
+                )
+
+                context.REVIEW_WORKFLOW_ID = definition.workflow
+                execution = LiveParallelReviewExecution(context, events, findings)
+            else:
+                execution = LiveGateExecutionFactory(subprocess).make(context, outcome)
         lifecycle = LiveGateCoordinator(
             preparation,
             execution,

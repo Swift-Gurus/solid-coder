@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
 from harness.condition.condition_decision_evaluating import ConditionDecisionEvaluating
@@ -80,6 +81,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         flow: FlowDef,
         run_state: RunState,
         context: WorkflowRunContext,
+        parallel_aliases: Mapping[str, str] | None = None,
     ) -> IncludeGroupTreeMaterialization:
         templates = self._template_selector.select(flow, group)
         runtime = (
@@ -92,10 +94,25 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             if owner_group is not None and owner_instance is not None
             else IncludeGroupRuntime(group=group, templates=templates)
         )
+        aliases = dict(parallel_aliases or {})
+        if group.parallel_boundary:
+            aliases[group.alias] = runtime.group.alias
+        if group.parallel_ancestors:
+            runtime = replace(
+                runtime,
+                group=replace(
+                    runtime.group,
+                    parallel_ancestors=[
+                        aliases.get(ancestor, ancestor)
+                        for ancestor in group.parallel_ancestors
+                    ],
+                ),
+            )
         if not self._readiness_checker.is_ready(runtime.group, run_state):
             return IncludeGroupTreeMaterialization(
                 steps=[],
                 groups=[],
+                blocked_groups=[runtime.group],
                 delegation_dependencies=[runtime.group.alias]
                 if group.delegation is not None or group.member_aliases
                 else [],
@@ -199,6 +216,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
                 flow=flow,
                 run_state=run_state,
                 context=context,
+                parallel_aliases=aliases,
             )
             for child_group in child_groups
             for instance in owners
@@ -215,6 +233,11 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         ]
         return IncludeGroupTreeMaterialization(
             delegation_dependencies=dependencies,
+            blocked_groups=[
+                blocked
+                for result in nested_results
+                for blocked in result.blocked_groups
+            ],
             invocations=[
                 invocation
                 for result in nested_results

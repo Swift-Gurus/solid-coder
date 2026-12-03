@@ -43,7 +43,10 @@ class TestFlowEngineApplicationFactory(unittest.TestCase):
         self.assertIn("flow_start", instructions)
         self.assertIn("flow_next", instructions)
         self.assertLessEqual(len(instructions), 512)
-        flow_run_creator.create.assert_called_once_with(server)
+        self.assertEqual(flow_run_creator.create.call_args.args, (server,))
+        self.assertTrue(
+            callable(flow_run_creator.create.call_args.kwargs["wait_cancelled"])
+        )
         renderer_creator.create.assert_called_once_with()
         server.tool.assert_not_called()
         server.run.assert_not_called()

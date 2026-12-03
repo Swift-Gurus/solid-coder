@@ -37,3 +37,5 @@ class TestFlowToolRegistration(unittest.TestCase):
         for entry in registry.register.call_args_list:
             self.assertIs(entry.args[3], handlers[entry.args[0]])
             self.assertEqual(entry.kwargs["meta"], COMPLETE_FLOW_OUTPUT)
+            self.assertIn('fork_turns="none"', entry.args[1])
+            self.assertIn("exact issued flow_start call", entry.args[1])

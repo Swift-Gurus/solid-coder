@@ -11,6 +11,14 @@ from parallel_delegation.rule_catalog_fixture import DelegationRuleCatalogFixtur
 _FIXTURE = Path(__file__).parent / "fixtures" / "fixture-1"
 
 
+"""
+solid-name: DelegationProjectFixture
+solid-category: unit-test
+solid-spec: [SPEC-080, SPEC-081]
+solid-description: Stages configurable delegated review projects from the shared fixture.
+"""
+
+
 class DelegationProjectFixture:
     def __init__(
         self,
@@ -18,6 +26,8 @@ class DelegationProjectFixture:
         mode: str | None,
         *,
         parallel_group: bool = False,
+        parallel_include: bool = False,
+        engine_step: bool = False,
         batch: bool = False,
         batch_label: str = "{{item.symbol}}",
         nested: bool = False,
@@ -57,6 +67,25 @@ class DelegationProjectFixture:
             }
         if parallel_group or catalog:
             parent["steps"].pop()
+        if parallel_include:
+            include["execution"] = {"mode": "parallel"}
+        if engine_step:
+            parent["steps"].insert(
+                2,
+                {
+                    "id": "prepare_command",
+                    "type": "command",
+                    "depends_on": ["prepare"],
+                    "command": """printf '%s\\n' '{"checked": true}'""",
+                    "outputs": [
+                        {
+                            "name": "checked",
+                            "type": "data",
+                            "schema": {"type": "boolean"},
+                        }
+                    ],
+                },
+            )
         parent_path = workflows / "parent" / "workflow.yaml"
         parent_path.parent.mkdir()
         parent_path.write_text(yaml.safe_dump(parent, sort_keys=False))

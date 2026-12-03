@@ -111,7 +111,8 @@ class TestConfiguredDelegationLive(unittest.TestCase):
                 "Drive the isolated workflow below through flow_next until it is terminal. "
                 "Use only the workflow MCP and native agent tools. When delegations are offered, "
                 "start separate native agents concurrently before continuing your own work. Each "
-                "worker drives its own run_id. In waiting status follow the response's polling delay. "
+                "worker drives its own run_id. Wait for native completion before collecting a parallel "
+                "group. For an automatic session group, let a single flow_next remain pending. "
                 "Every synthetic step asks you to return ready=true. "
                 f"Initial response: {json.dumps(started)}",
                 scope,
@@ -152,11 +153,14 @@ class TestConfiguredDelegationLive(unittest.TestCase):
                         "run_completed",
                     )
                 else:
-                    ConfiguredDelegationAudit(read_events).verify(owner, mode)
+                    run_events = ConfiguredDelegationRunEvents(read_events)
+                    ConfiguredDelegationAudit(read_events, run_events).verify(
+                        owner, mode
+                    )
                     calls = ConfiguredDelegationTraceCalls()
                     decode = ConfiguredDelegationTraceOutput().decoded
                     correlation = ConfiguredDelegationTraceAudit(
-                        ConfiguredDelegationRunEvents(read_events),
+                        run_events,
                         ConfiguredDelegationTraceReader(
                             ConfiguredDelegationTraceMatcher(calls.calls, decode),
                             ConfiguredDelegationTraceMetadata().metadata,

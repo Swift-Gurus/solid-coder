@@ -9,6 +9,7 @@ solid-tags: [hook]
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 _MCP_DIR = Path(__file__).resolve().parents[1]
@@ -79,6 +80,10 @@ class FlowTransitionGateFactory:
         )
         from harness.flow.name_resolving_flow_loader import NameResolvingFlowLoader
         from harness.flow_engine_assembly_factory import FlowEngineAssemblyFactory
+        from harness.include.parallel_group_prerequisite_checker import (
+            ParallelGroupPrerequisiteChecker,
+        )
+        from harness.include.parallel_group_selector import ParallelGroupSelector
         from harness.operation.logical_operation_name_validator import (
             LogicalOperationNameValidator,
         )
@@ -99,6 +104,7 @@ class FlowTransitionGateFactory:
             SessionScopedActivePathResolver,
         )
         from harness.session.static_session_id_reader import StaticSessionIdReader
+        from harness.step.step_dependency_checker import StepDependencyChecker
         from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
         from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
         from harness.workflow.workflow_context_values_mapper import (
@@ -191,12 +197,18 @@ class FlowTransitionGateFactory:
             event_replayer=assembly.event_replayer,
             completion_checker=completion_checker,
         )
+        dependencies = StepDependencyChecker()
         status_reader = FlowStatusReader(
             run_locator=run_locator,
             metadata_store=RunMetadataStore(POSIXAtomicFileWriter()),
             flow_loader=resolving_flow_loader,
             run_snapshot_resolver=RunSnapshotResolver(
                 delegations=delegation_state,
+                parallel_groups=ParallelGroupSelector(
+                    dependencies,
+                    ParallelGroupPrerequisiteChecker(dependencies, replace),
+                ),
+                replace_values=replace,
                 event_replayer=assembly.event_replayer,
                 context_builder=RunContextBuilder(
                     values_mapper=WorkflowContextValuesMapper()

@@ -20,3 +20,4 @@ class IncludeGroupTreeMaterialization:
     groups: list[IncludeAliasGroup]
     invocations: list[WorkflowInvocation] = field(default_factory=list)
     delegation_dependencies: list[str] = field(default_factory=list)
+    blocked_groups: list[IncludeAliasGroup] = field(default_factory=list)

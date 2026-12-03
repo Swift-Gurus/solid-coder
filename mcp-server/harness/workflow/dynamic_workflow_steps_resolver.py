@@ -52,6 +52,7 @@ class DynamicWorkflowStepsResolver(DynamicWorkflowStepsResolving):
         } | (run_state.delegations.expanded - run_state.delegations.completed)
         return DynamicWorkflowMaterialization(
             invocations=materialization.invocations,
+            blocked_groups=materialization.blocked_groups,
             steps=self._group_dependency_expander.expand(
                 resolved_steps,
                 [

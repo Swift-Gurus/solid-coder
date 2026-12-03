@@ -30,11 +30,13 @@ class DetachedSessionFixtureFactory:
         limit: int = 2,
         nested: bool = False,
         native_inner: bool = False,
+        parallel_group: bool = False,
     ) -> DetachedSessionFixture:
         case = LinkedDelegationCaseFactory().make(
             home / "project",
             isolated=True,
             selector="subagent" if native_inner else "session",
+            parallel_group=parallel_group,
             nested=nested,
         )
         control = DetachedWorkerInstallation().install(

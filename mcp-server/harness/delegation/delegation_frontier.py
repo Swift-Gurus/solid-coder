@@ -1,11 +1,13 @@
 """Commits ready workflow invocations and presents their issued subagent calls."""
 
+from collections.abc import Callable
 from typing import Protocol
 
 from harness.delegation.delegation_admission_storing import DelegationAdmissionStoring
 from harness.delegation.delegation_audit_projector import DelegationAuditProjecting
 from harness.delegation.delegation_frontier_state import DelegationFrontierState
 from harness.delegation.delegation_history_reading import DelegationHistoryReading
+from harness.delegation.delegation_record import DelegationRecord
 from harness.delegation.delegation_state_reader import DelegationStateReading
 from harness.delegation.session.session_dispatch_signalling import (
     SessionDispatchSignalling,
@@ -13,7 +15,6 @@ from harness.delegation.session.session_dispatch_signalling import (
 from harness.delegation.subagent.subagent_dispatch_presenter import (
     SubagentDispatchPresenting,
 )
-from harness.delegation.worker_mode import WorkerMode
 from harness.project_context import ProjectDirectoryReading
 from harness.run.active_run_location import ActiveRunLocation
 from harness.run.run_snapshot import RunSnapshot
@@ -55,6 +56,7 @@ class DelegationFrontier(DelegationFrontierAdvancing):
         history: DelegationHistoryReading,
         subagents: SubagentDispatchPresenting,
         state: DelegationStateReading,
+        is_session_work: Callable[[DelegationRecord], bool],
         sessions: SessionDispatchSignalling | None = None,
     ) -> None:
         self._root = root
@@ -65,6 +67,7 @@ class DelegationFrontier(DelegationFrontierAdvancing):
         self._history = history
         self._subagents = subagents
         self._state = state
+        self._is_session_work = is_session_work
         self._sessions = sessions
 
     def advance(
@@ -72,10 +75,16 @@ class DelegationFrontier(DelegationFrontierAdvancing):
         owner: ActiveRunLocation,
         snapshot: RunSnapshot,
     ) -> DelegationFrontierState:
+        parallel_group = snapshot.parallel_group
         aliases = [
             group.alias
             for group in snapshot.flow_def.alias_groups
             if group.delegation is not None
+            and group.alias not in snapshot.withheld_delegations
+            and (
+                parallel_group is None
+                or group.alias in parallel_group.delegation_aliases
+            )
         ]
         condition = snapshot.run_state.workflow_condition_decision
         if (
@@ -101,8 +110,7 @@ class DelegationFrontier(DelegationFrontierAdvancing):
             if record.attempt.status in {"queued", "started"}
         ]
         if self._sessions is not None and any(
-            record.assignment.invocation.worker_mode is WorkerMode.SESSION
-            for record in outstanding
+            self._is_session_work(record) for record in outstanding
         ):
             self._sessions.wake(root, project)
         return DelegationFrontierState(

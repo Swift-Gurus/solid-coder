@@ -22,7 +22,7 @@ class FixtureGateCaseProvider(FixtureGateCasesProviding):
     def __init__(self, factory: LiveGateCaseCreating) -> None:
         self._factory = factory
 
-    def gates(self) -> Iterable[LiveCaseDefinition]:
+    def gates(self, *, parallel: bool = False) -> Iterable[LiveCaseDefinition]:
         fixtures = [
             (
                 Path(
@@ -41,6 +41,12 @@ class FixtureGateCaseProvider(FixtureGateCasesProviding):
                 ),
             ),
         ]
-        for mode in ("legacy", "workflow"):
+        modes = ("session", "subagent") if parallel else ("legacy", "workflow")
+        for mode in modes:
             for source, expectation in fixtures:
-                yield self._factory.gate(mode, source, expectation)
+                if parallel:
+                    yield self._factory.gate(
+                        "workflow", source, expectation, parallel_delegate=mode
+                    )
+                else:
+                    yield self._factory.gate(mode, source, expectation)

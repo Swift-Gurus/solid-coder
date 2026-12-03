@@ -16,11 +16,12 @@ class ConfiguredDelegationRunEvents:
         self._read_events = read_events
 
     def started_id(self, directory: Path) -> str:
-        return next(
+        (run_id,) = (
             event["run_id"]
             for event in self._read_events(directory / "events.jsonl")
             if event["event"] == "run_started"
         )
+        return run_id
 
     def accepted(self, directory: Path) -> list[dict]:
         return [

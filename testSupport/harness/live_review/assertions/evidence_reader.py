@@ -25,9 +25,8 @@ class LiveReviewEvidenceReader:
         workflow: str | None = None,
         source_index: int = 0,
     ) -> dict:
-        events = EventParser().parse(
-            (directory / "events.jsonl").read_text().splitlines()
-        )
+        parser = EventParser()
+        events = parser.parse((directory / "events.jsonl").read_text().splitlines())
         if not events or events[-1].get("event") != "run_completed":
             raise AssertionError(
                 "Expected run_completed before reading scored review results"
@@ -35,9 +34,17 @@ class LiveReviewEvidenceReader:
         review = ReviewResult.model_validate_json(
             (directory / "results/review/result.json").read_text()
         )
+        child_events = [
+            child
+            for event in events
+            if event["event"] == "delegation_accepted"
+            for child in parser.parse(
+                (directory / event["log_dir"] / "events.jsonl").read_text().splitlines()
+            )
+        ]
         completed = [
             LiveGateEvent.model_validate(event)
-            for event in events
+            for event in events + child_events
             if event.get("event") == "step_completed"
         ]
         matches = (

@@ -27,11 +27,17 @@ solid-description: Drives a linked workflow owner through admission and acknowle
 
 class LinkedParentExecution(LinkedParentProgressing):
     def __init__(
-        self, call: Callable[[str, dict], dict], prepared: dict, isolated: bool
+        self,
+        call: Callable[[str, dict], dict],
+        prepared: dict,
+        isolated: bool,
+        *,
+        parallel_group: bool = False,
     ) -> None:
         self._call = call
         self._prepared = prepared
         self._isolated = isolated
+        self._parallel_group = parallel_group
 
     def admit(self) -> tuple[str, list[dict]]:
         started = self._call(
@@ -46,7 +52,8 @@ class LinkedParentExecution(LinkedParentProgressing):
                 "outputs": {started["steps"][0]["instance_id"]: self._prepared},
             },
         )
-        assert [step["step_id"] for step in submitted["steps"]] == ["prepare_summary"]
+        expected = [] if self._parallel_group else ["prepare_summary"]
+        assert [step["step_id"] for step in submitted.get("steps", [])] == expected
         return parent_id, [
             offer["arguments"] for offer in submitted.get("delegations", [])
         ]

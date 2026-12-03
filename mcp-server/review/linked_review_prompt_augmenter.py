@@ -1,12 +1,12 @@
 """Places the prepared prospective source in an isolated rule's initial work."""
 
 from collections.abc import Mapping
-from dataclasses import replace
 from typing import Protocol
 
 from harness.flow.flow_def import FlowDef
 from harness.flow.flow_validation_error import FlowValidationError
 from harness.serialization.structured_model_decoding import StructuredModelDecoding
+from harness.step.initial_step_prompt_prefixer import InitialStepPromptPrefixing
 from harness.step.step_result import StepResult
 from source.source_search_target import SourceSearchTarget
 
@@ -28,13 +28,18 @@ class LinkedReviewPromptAugmenting(Protocol):
 solid-name: LinkedReviewPromptAugmenter
 solid-category: service
 solid-spec: [SPEC-080]
-solid-description: Gives an isolated rule its assigned prospective source without reading a worktree file.
+solid-description: Enriches an isolated rule's initial instructions with its assigned prospective review source.
 """
 
 
 class LinkedReviewPromptAugmenter(LinkedReviewPromptAugmenting):
-    def __init__(self, decoder: StructuredModelDecoding[SourceSearchTarget]) -> None:
+    def __init__(
+        self,
+        decoder: StructuredModelDecoding[SourceSearchTarget],
+        prompts: InitialStepPromptPrefixing,
+    ) -> None:
         self._decoder = decoder
+        self._prompts = prompts
 
     def augment(
         self, flow: FlowDef, params: dict, steps: list[StepResult]
@@ -47,4 +52,4 @@ class LinkedReviewPromptAugmenter(LinkedReviewPromptAugmenting):
         except FlowValidationError:
             return steps
         context = f"Prepared source for {source.name}\n\n{source.code}"
-        return [replace(step, prompt=f"{context}\n\n{step.prompt}") for step in steps]
+        return self._prompts.prefix(steps, context)

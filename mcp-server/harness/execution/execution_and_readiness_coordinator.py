@@ -28,7 +28,7 @@ from harness.step.step_result_building import StepResultBuilding
 """
 solid-name: ExecutionAndReadinessCoordinator
 solid-category: service
-solid-spec: [SPEC-031, SPEC-035]
+solid-spec: [SPEC-031, SPEC-035, SPEC-081]
 solid-description: Coordinates automatic workflow execution, terminal completion, and externally ready steps.
 """
 
@@ -78,7 +78,13 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
                 return ExecutionOutcome(error=error)
             if parked.ready and not self._capacity.acquire(run_id):
                 return ExecutionOutcome(
-                    wait=DelegationWait(parked.run_state.delegations.outstanding)
+                    wait=DelegationWait(
+                        parked.run_state.delegations.outstanding,
+                        parallel=any(
+                            group.parallel_boundary
+                            for group in parked.flow_def.alias_groups
+                        ),
+                    )
                 )
         terminal, error = self._interpolation_guard.guard(
             lambda: self._step_execution_coordinator.run_ready(
@@ -126,7 +132,9 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
         return ExecutionOutcome(
             steps=steps,
             delegations=frontier.calls,
-            wait=DelegationWait(frontier.outstanding)
+            wait=DelegationWait(
+                frontier.outstanding, parallel=snapshot.parallel_group is not None
+            )
             if not steps and frontier.outstanding
             else None,
         )

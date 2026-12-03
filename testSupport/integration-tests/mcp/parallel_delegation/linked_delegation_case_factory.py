@@ -49,7 +49,9 @@ class LinkedDelegationCaseFactory:
             project=prepared,
             parent=parent,
             root=root,
-            execution=LinkedParentExecution(parent.call, prepared.prepared, isolated),
+            execution=LinkedParentExecution(
+                parent.call, prepared.prepared, isolated, parallel_group=parallel_group
+            ),
             children=LinkedChildExecution(LinkedFlowProcess(project, "worker").call),
             locations=LinkedParentDirectories(root, isolated),
             events=FlowRunEventReader(EventParser()),

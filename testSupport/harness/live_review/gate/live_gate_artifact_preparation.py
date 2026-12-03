@@ -30,12 +30,17 @@ class LiveGateArtifactPreparation(LiveGatePreparing):
     def prepare(self) -> None:
         case = self._case
         case.audit = solid_coder_project_dir(case.project.root)
+        scenario = (
+            f"parallel-{case.PARALLEL_DELEGATE}-{case.FIXTURE.stem}"
+            if case.PARALLEL_DELEGATE
+            else f"{case.HEALTH_CHECK_MODE}-{case.EXPECTED_DECISION}-{case.SUBMISSION_FORMAT}"
+        )
         case.artifacts = self._directories.create(
             case.PROJECT_ROOT,
             case.llm.backend,
             self._scopes(
                 domain="gate",
-                scenario=f"{case.HEALTH_CHECK_MODE}-{case.EXPECTED_DECISION}-{case.SUBMISSION_FORMAT}",
+                scenario=scenario,
             ),
         )
         shutil.copytree(case.project.root, case.artifacts / "input-project")

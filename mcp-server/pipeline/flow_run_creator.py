@@ -1,5 +1,6 @@
 """Creates production flow-run orchestration services."""
 
+from collections.abc import Callable
 from os import environ
 from pathlib import Path
 
@@ -47,7 +48,12 @@ class FlowRunCreator(FlowRunCreating):
         self._plugin_root = plugin_root
         self._config_loader = config_loader
 
-    def create(self, transport: MessageTransportRunning) -> FlowRunOrchestrating:
+    def create(
+        self,
+        transport: MessageTransportRunning,
+        *,
+        wait_cancelled: Callable[[float], bool] | None = None,
+    ) -> FlowRunOrchestrating:
         config = self._config_loader.load()
         flow_engine_config = config.flow_engine
         session_reader = McpRequestContextSessionReader(call_meta_provider=transport)
@@ -67,6 +73,7 @@ class FlowRunCreator(FlowRunCreating):
             submission_format=config.feature_flags.flow_submission_format,
             project_directory=project_directory_reader,
             session_reader=session_reader,
+            wait_cancelled=wait_cancelled,
             subagent_capabilities=SubagentHostCapabilityReader(transport, environ).read,
             session_delegate_max_workers=(flow_engine_config.max_parallel_sessions),
             session_capacity_limit=lambda: (

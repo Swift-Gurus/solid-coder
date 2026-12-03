@@ -42,6 +42,8 @@ class IncludeAliasGroup:
     presentation_declared: bool = False
     delegation: WorkflowDelegationTarget | None = None
     member_aliases: list[str] = field(default_factory=list)
+    parallel_boundary: bool = False
+    parallel_ancestors: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.authored_alias:

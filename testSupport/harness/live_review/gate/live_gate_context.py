@@ -29,6 +29,8 @@ class LiveGateContext:
     WORKFLOWS: tuple[str, ...] = ()
     EXPECTATION_PATHS: tuple[Path, ...] = ()
     HEALTH_CHECK_MODE: str = "workflow"
+    REVIEW_WORKFLOW_ID: str = "solid-gate-on-write"
+    PARALLEL_DELEGATE: str | None = None
     SUBMISSION_FORMAT: str = "nested"
     EXPECTED_DECISION: str = "deny"
     EXPECTED_UNIT_NAMES: list[str] = field(default_factory=list)

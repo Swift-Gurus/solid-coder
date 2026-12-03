@@ -26,7 +26,9 @@ class LinkedChildExecution(LinkedChildCompleting):
         self._call = call
 
     def complete_child(self, offer: dict, *, finding: str = "Observed") -> str:
-        started = self._call("flow_start", offer)
+        return self.complete_started(self._call("flow_start", offer), finding=finding)
+
+    def complete_started(self, started: dict, *, finding: str = "Observed") -> str:
         run_id = started["run_id"]
         next_step = self._call(
             "flow_next",

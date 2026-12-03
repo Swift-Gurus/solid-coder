@@ -13,7 +13,7 @@ solid-description: Configures native and local work in the initial workflow fron
 
 
 class InitialNativeFrontierConfiguration:
-    def write(self, project: Path, *, plain: bool) -> None:
+    def write(self, project: Path, *, plain: bool, parallel: bool = False) -> None:
         config = project / ".solid-coder/config.toml"
         config.write_text(
             '[feature_flags]\nflow_submission_format = "flat_array"\n'
@@ -26,6 +26,7 @@ class InitialNativeFrontierConfiguration:
                 "include": {"workflow": "acceptance-review-rule"},
                 "as": "worker",
                 "delegate": "subagent",
+                **({"execution": {"mode": "parallel"}} if parallel else {}),
             },
             {"id": "local", "prompt": "Work on the parent independently."},
         ]

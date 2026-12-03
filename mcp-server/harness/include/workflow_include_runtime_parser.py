@@ -110,6 +110,7 @@ class WorkflowIncludeRuntimeParser(WorkflowIncludeRuntimeParsing):
                     defaults.presentation,
                 ),
             )
+        execution = self._execution_resolver.resolve(raw, defaults.execution)
         return WorkflowIncludeRuntime(
             depends_on=list(depends_on),
             for_each=(
@@ -126,7 +127,12 @@ class WorkflowIncludeRuntimeParser(WorkflowIncludeRuntimeParsing):
             ],
             condition=condition,
             delegate=delegate,
-            execution=self._execution_resolver.resolve(raw, defaults.execution),
+            execution=execution,
+            execution_override=execution
+            if raw.get("execution") and execution is not WorkflowExecutionMode.PARALLEL
+            else None,
+            parallel_boundary=bool(raw.get("execution"))
+            and execution is WorkflowExecutionMode.PARALLEL,
             presentation=self._presentation_resolver.resolve(
                 raw,
                 defaults.presentation,

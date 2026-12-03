@@ -4,6 +4,8 @@ import pytest
 from parallel_delegation.linked_delegation_case_factory import (
     LinkedDelegationCaseFactory,
 )
+from parallel_delegation.linked_flow_tool_calls import LinkedFlowToolCalls
+from parallel_delegation.linked_parent_execution import LinkedParentExecution
 from parallel_delegation.linked_process_environment import isolated_linked_processes
 
 """
@@ -31,7 +33,11 @@ class TestLinkedDelegationProcess:
             worker_setting=worker_setting,
         )
 
-        parent_id, offers = case.execution.admit()
+        with case.parent.connect() as connection:
+            calls = LinkedFlowToolCalls(connection)
+            parent_id, offers = LinkedParentExecution(
+                calls.call, case.project.prepared, True, parallel_group=True
+            ).admit()
 
         assert len(offers) == offer_count
         assert [
@@ -39,5 +45,5 @@ class TestLinkedDelegationProcess:
             for event in case.events.read(
                 case.locations.parent_dir(parent_id) / "events.jsonl"
             )
-            if event["event"] == "delegation_admitted"
+            if event["event"] == "delegation_admitted" and event["attempt"] == 1
         ] == [expected_mode] * 3

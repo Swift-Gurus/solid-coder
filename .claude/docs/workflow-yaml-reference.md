@@ -834,11 +834,12 @@ Execution and presentation are independent:
 Dependencies, conditions, retries, audit events, replay identities, and child
 workflow ownership remain intact.
 
-Omitted modes inherit independently from the enclosing workflow/group. With no
-configured ancestor, the defaults are granular execution and individual
-presentation. An explicit include-site setting wins over the included workflow's
-root setting; either wins over inheritance. A deeper explicit setting remains
-local: a child opt-in cannot combine work across an enclosing individual boundary.
+In inline composition, omitted modes inherit independently from the enclosing
+workflow or group. With no configured ancestor, the defaults are granular
+execution and individual presentation. An explicit include-site setting wins
+over the included workflow's root setting. Both take precedence over
+inheritance. A deeper explicit setting applies locally. A child opt-in cannot
+combine work across an enclosing individual boundary.
 
 In a combined scope, omitted `for_each.mode` permits already-materialized items
 to share a presentation. Explicit `mode: individual` opts out; explicit
@@ -858,7 +859,11 @@ A parallel group delegates the workflows it includes. Each include can select it
 worker explicitly with `delegate: subagent` or `delegate: session`. An explicit
 selector also works on an include outside a parallel group. An include with no
 selector in a parallel group uses `[flow_engine].parallel_delegate`, which defaults
-to `session`. The included package runs with its own authored execution settings.
+to `session`. Each delegated invocation uses the included workflow's root
+execution mode by default. Set `execution: {mode: aggregate}` or
+`execution: {mode: granular}` on the include to override that root mode for
+its invocations. This setting applies with either worker type and preserves
+explicit execution modes declared deeper in the child workflow.
 
 `execution: {mode: parallel}` is a standard YAML flow mapping. Writing
 `execution:` followed by an indented `mode: parallel` produces the same mapping.
@@ -869,6 +874,7 @@ to `session`. The included package runs with its own authored execution settings
   steps:
     - include: {workflow: calculate-invoice}
       as: invoice
+      execution: {mode: aggregate}
       depends_on: [prepare_batch]
       for_each: "{{steps.prepare_batch.outputs.invoices}}"
       with:
@@ -881,11 +887,13 @@ to `session`. The included package runs with its own authored execution settings
 
 Install an ordinary `calculate-invoice` package under
 `.solid-coder/workflows/calculate-invoice/workflow.yaml`. Its steps can use
-`{{params.purchase}}` as soon as they start. Workflow IDs and relative path
-includes both work. Each eligible item starts one worker, and a non-iterated
-include starts one worker. An empty collection or a false include condition
-starts none. Short and batch forms of `for_each` preserve the same worker count,
-instance IDs, and source order. Labels are for presentation.
+`{{params.purchase}}` as soon as they start. The parallel group dispatches the
+invoice workers and each worker aggregates compatible model steps for its invoice.
+Workflow IDs and relative path includes both work. Each eligible item starts one
+worker, and a non-iterated include starts one worker. An empty collection or a
+false include condition starts none. Short and batch forms of `for_each`
+preserve the same worker count, instance IDs, and source order. Labels are for
+presentation.
 
 Session workers launch automatically. `[flow_engine].max_parallel_sessions`
 bounds productive session work for the project. A waiting session can release
@@ -896,13 +904,20 @@ For an MCP adapter, `_meta.solidCoderWorkflowHost` can declare
 `delegation_failures` to the owning run's `flow_next` with the offered
 `delegation_id` and a reason.
 
-A response may contain ordinary parent work and multiple isolated `flow_start`
-calls. Start each native worker with its exact issued arguments. A repeated
-`delegation_id` refers to the same attempt. Each worker continues its own
-`flow_next` calls with the returned child `run_id`. The parent can advance
-independent work and poll a waiting response without outputs after the indicated
-`retry_after_seconds`. Dependent steps can read the validated envelopes in
-`workflows.<alias>.results` after the include joins. Results retain the instance
+A parallel group holds parent steps outside the group until all its children
+settle. Ready steps inside the group can still run. During automatic session
+work, a parent `flow_next` stays pending until it can return actionable work or
+a terminal result. A `flow_start` response that says to join the group needs one
+output-free `flow_next` using the parent run ID.
+
+Start each offered native worker with its exact issued `flow_start` arguments.
+Keep its host handle associated with its `delegation_id` so a repeated offer
+cannot start it twice. Each native worker continues with its own child
+`run_id`. After the available launches and ready group steps are handled, use
+the host's completion wait and collect with `flow_next` after a terminal worker
+notification. A collect can stay pending while the group still has no ready
+work. Dependent steps can read the validated envelopes in
+`workflows.<alias>.results` after the group joins. Results retain the instance
 ID, source item, and declared output names in source order.
 
 An included workflow can delegate further workflows. Each immediate owner

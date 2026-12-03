@@ -127,7 +127,7 @@ def pytest_configure(config):
         "live_benchmark"
         if benchmarks
         else "live_protocol_debug"
-        if options["protocol"]
+        if options["protocol"] or (options["case"] or "").startswith("gate:parallel-")
         else "live_rule_debug"
         if options["workflow"]
         or (

@@ -37,7 +37,8 @@ class LiveGateWorkflowEvidenceBuilder(LiveGateWorkflowEvidenceBuilding):
         inspections = [
             inspection
             for event in document["events"]
-            if event["local_step_id"] == "prepare_type_inspections"
+            if (event["local_step_id"] or event["step_id"])
+            == "prepare_type_inspections"
             for inspection in ResolvedTypeInspections.model_validate(
                 event["outputs"]
             ).inspections

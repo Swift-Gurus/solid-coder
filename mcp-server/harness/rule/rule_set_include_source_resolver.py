@@ -55,6 +55,7 @@ class RuleSetIncludeSourceResolver:
                 presentation=runtime.presentation,
                 execution_declared=runtime.execution_declared,
                 presentation_declared=runtime.presentation_declared,
+                parallel_boundary=runtime.parallel_boundary,
             ),
             identity="rules:all",
             label="rules:all",

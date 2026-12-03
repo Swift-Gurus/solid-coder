@@ -1,5 +1,8 @@
 """Creates the configured production flow result renderer."""
 
+from dataclasses import replace
+from json import loads
+
 from harness.aggregate.aggregate_applicability_renderer import (
     AggregateApplicabilityRenderer,
 )
@@ -9,11 +12,17 @@ from harness.aggregate.aggregate_instruction_group_factory import (
 from harness.aggregate.aggregate_instruction_grouper import AggregateInstructionGrouper
 from harness.aggregate.aggregate_step_schema_builder import AggregateStepSchemaBuilder
 from harness.concurrency.subagent_delegator import SubagentDelegator
+from harness.delegation.subagent.native_subagent_launch_instructions import (
+    NATIVE_SUBAGENT_COMPLETION_INSTRUCTIONS,
+)
 from harness.execution.terminal_message_resolver import TerminalMessageResolver
+from harness.flow.completion_wait_result_renderer import CompletionWaitResultRenderer
 from harness.flow.flow_result_json_renderer import FlowResultJsonRenderer
 from harness.flow.flow_result_renderer import FlowResultRenderer
 from harness.flow.flow_result_renderer_selector import FlowResultRendererSelector
 from harness.flow.flow_result_rendering import FlowResultRendering
+from harness.flow.json_delegation_wait_response import JsonDelegationWaitResponse
+from harness.flow.text_delegation_wait_response import TextDelegationWaitResponse
 from harness.schema.output_spec_schema_serializer import OutputSpecSchemaSerializer
 from harness.schema.strict_object_schema_builder import StrictObjectSchemaBuilder
 from harness.step.authored_instruction_matcher import AuthoredInstructionMatcher
@@ -53,6 +62,9 @@ solid-description: Creates the configured production flow result renderer.
 
 
 class FlowResultRendererCreator(FlowResultRendererCreating):
+    def __init__(self, completion_wait: bool = False) -> None:
+        self._completion_wait = completion_wait
+
     def create(self) -> FlowResultRendering:
         ready_selector = FirstReadyStepSelector()
         sibling_selector = SiblingBatchStepSelectorFactory().make()
@@ -100,7 +112,18 @@ class FlowResultRendererCreator(FlowResultRendererCreating):
             terminal_message_resolver=TerminalMessageResolver(),
             retry_renderer=FlatRetryRenderer(flat_renderer),
         )
-        return FlowResultRendererSelector(
+        plain_text = (
+            SolidCoderConfigLoader().load().feature_flags.flow_plain_text_response
+        )
+        renderer = FlowResultRendererSelector(
             plain_text_renderer=plain_text_renderer,
             json_renderer=FlowResultJsonRenderer(flat_renderer=plain_text_renderer),
-        ).select(SolidCoderConfigLoader().load().feature_flags.flow_plain_text_response)
+        ).select(plain_text)
+        if not self._completion_wait:
+            return renderer
+        wait = (
+            TextDelegationWaitResponse(NATIVE_SUBAGENT_COMPLETION_INSTRUCTIONS)
+            if plain_text
+            else JsonDelegationWaitResponse(loads, serializer)
+        )
+        return CompletionWaitResultRenderer(renderer, wait.render, replace)

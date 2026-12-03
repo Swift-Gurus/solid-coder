@@ -5,6 +5,10 @@ from dataclasses import asdict
 from typing import Protocol
 
 from harness.delegation.delegation_start_call import DelegationStartCall
+from harness.delegation.subagent.native_subagent_launch_instructions import (
+    NATIVE_SUBAGENT_COMPLETION_INSTRUCTIONS,
+    NATIVE_SUBAGENT_LAUNCH_INSTRUCTIONS,
+)
 
 """
 solid-name: LinkedSessionPromptBuilding
@@ -31,12 +35,11 @@ class LinkedSessionPromptBuilder(LinkedSessionPromptBuilding):
         return (
             "Call the MCP tool with the exact arguments below. Perform the returned steps, "
             "submitting their outputs through flow_next with the returned child run_id on every call. "
-            "If a response issues delegations, launch one native subagent for each issued start call "
-            "and let it drive its own workflow. Deduplicate reoffers by delegation_id. Report "
-            "an unavailable or failed native launch with flow_next.delegation_failures, including "
-            "the issued delegation_id and the reason. Start available workers without waiting for another "
-            "worker to finish. If the current workflow is waiting, poll flow_next without outputs "
-            "after the given delay, retaining the current run_id. Continue until the current "
+            "If a response issues delegations, launch one native subagent for each issued start call. "
+            f"{NATIVE_SUBAGENT_LAUNCH_INSTRUCTIONS} "
+            f"{NATIVE_SUBAGENT_COMPLETION_INSTRUCTIONS} "
+            "Launch available workers concurrently. For an automatic session group, follow the join "
+            "instruction once and let flow_next remain pending. Continue until the current "
             "workflow reaches a terminal status. Its outputs are recorded by the engine.\n\n"
             f"{json.dumps(asdict(start))}"
         )

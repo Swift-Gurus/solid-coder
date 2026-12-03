@@ -39,9 +39,7 @@ class TestParallelTerminalBlock:
         parent_id = prepared["run_id"]
         ready = workflow_harness.dispatch.submit(parent, prepared, project)
         calls = workflow_harness.frontier.subagent_calls(ready, len(project.units))
-        workflow_harness.waiting.check(
-            workflow_harness.driver.submit(parent, parent_id, ready), len(calls)
-        )
+        workflow_harness.waiting.check(ready, len(calls))
         stop = StopProcessClient(project.root, _REPOSITORY)
         assert stop.stop(parent_id).get("decision") == "block"
         for call in calls:
@@ -52,5 +50,10 @@ class TestParallelTerminalBlock:
             DelegationChildWorkflow(endpoint, call, started).finish(
                 workflow_harness.script
             )
-        assert parent.next(parent_id)["status"] == "done"
+        released = parent.next(parent_id)
+        workflow_harness.frontier.assert_independent_step(released)
+        assert (
+            workflow_harness.driver.submit(parent, parent_id, released)["status"]
+            == "done"
+        )
         assert stop.stop(parent_id).get("decision") != "block"
