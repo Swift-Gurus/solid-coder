@@ -5,7 +5,7 @@ from collections.abc import Callable
 from fcntl import LOCK_EX, LOCK_NB, flock
 from pathlib import Path
 
-from harness.delegation.session.session_work_supervisor import SessionWorkSupervisor
+from harness.delegation.session.session_work_supervisor import SessionWorkAdvancing
 
 """
 solid-name: SessionSupervisorLoop
@@ -18,7 +18,7 @@ solid-description: Serializes project supervisor ownership and lets one standby 
 class SessionSupervisorLoop:
     def __init__(
         self,
-        supervisor: SessionWorkSupervisor,
+        supervisor: SessionWorkAdvancing,
         pause: Callable[[float], None],
     ) -> None:
         self._supervisor = supervisor

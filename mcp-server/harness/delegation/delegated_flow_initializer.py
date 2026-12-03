@@ -1,11 +1,12 @@
-"""Claims a linked workflow start and provisions the already reserved child run."""
-
 from harness.delegation.delegated_flow_initializing import DelegatedFlowInitializing
 from harness.delegation.delegated_run_provisioner import DelegatedRunProvisioning
 from harness.delegation.delegation_ancestry import DelegationAncestry
 from harness.delegation.delegation_reading import DelegationReading
-from harness.delegation.delegation_run_paths import DelegationRunPaths
-from harness.delegation.delegation_transition_writing import DelegationTransitionWriting
+from harness.delegation.delegation_record import DelegationRecord
+from harness.delegation.delegation_run_paths import DelegationRunPathResolving
+from harness.delegation.persistence.delegation_start_writer import (
+    DelegationStartWriting,
+)
 from harness.delegation.worker_mode import WorkerMode
 from harness.environment.startup_context_resolving import StartupContextResolving
 from harness.flow.flow_init import FlowInit
@@ -29,8 +30,8 @@ class DelegatedFlowInitializer(DelegatedFlowInitializing):
         startup: StartupContextResolving,
         project: ProjectDirectoryReading,
         reader: DelegationReading,
-        transitions: DelegationTransitionWriting,
-        paths: DelegationRunPaths,
+        transitions: DelegationStartWriting,
+        paths: DelegationRunPathResolving,
         locations: ActiveRunLocationAssembling,
         locks: RunLocking,
         provisioner: DelegatedRunProvisioning,
@@ -88,10 +89,10 @@ class DelegatedFlowInitializer(DelegatedFlowInitializing):
         location = self._locations.assemble(
             record.attempt.child_run_id, directory.parent, directory
         )
+        self._require_active(record)
+        directory.mkdir(parents=True, exist_ok=True)
         with self._locks.lock(directory / ".provision.lock"):
-            current = self._reader.by_token(startup.base_dir, delegation_id)
-            if current is None or current.attempt.status not in {"queued", "started"}:
-                raise self._errors.create("Delegation attempt is closed")
+            self._require_active(self._reader.by_token(startup.base_dir, delegation_id))
             with self._ancestry.scope(assignment.invocation.target):
                 flow_def = self._provisioner.provision(
                     location, record, startup.search_paths
@@ -104,3 +105,7 @@ class DelegatedFlowInitializer(DelegatedFlowInitializing):
             flow_def=flow_def,
             bound_params=assignment.invocation.params,
         )
+
+    def _require_active(self, record: DelegationRecord | None) -> None:
+        if record is None or not record.attempt.in_flight:
+            raise self._errors.create("Delegation attempt is closed")

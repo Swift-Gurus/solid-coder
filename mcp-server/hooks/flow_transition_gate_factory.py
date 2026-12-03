@@ -54,11 +54,19 @@ class FlowTransitionGateFactory:
         from harness.condition.condition_serializer_factory import (
             make_condition_serializer,
         )
-        from harness.delegation.delegation_attempt_policy import DELEGATION_MAX_ATTEMPTS
+        from harness.delegation.delegation_attempt_state_projector import (
+            DelegationAttemptStateProjector,
+        )
         from harness.delegation.delegation_journal_factory import (
             DelegationJournalFactory,
         )
-        from harness.delegation.delegation_run_paths import DelegationRunPaths
+        from harness.delegation.delegation_retry_policy import (
+            DELEGATION_MAX_ATTEMPTS,
+            DelegationRetryPolicy,
+        )
+        from harness.delegation.delegation_run_paths_factory import (
+            DelegationRunPathsFactory,
+        )
         from harness.delegation.delegation_state_reader import DelegationStateReader
         from harness.delegation.linked_run_lookup import LinkedRunLookup
         from harness.flow.flow_file_resolver import FlowFileResolver
@@ -123,14 +131,19 @@ class FlowTransitionGateFactory:
         runs = self._base_dir_resolver or RunsBaseDirResolver()
         journal = DelegationJournalFactory().make()
         delegation_state = DelegationStateReader(
-            runs, journal, journal, DELEGATION_MAX_ATTEMPTS
+            runs,
+            journal,
+            journal,
+            DelegationAttemptStateProjector(
+                DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
+            ),
         )
         run_locator = ActiveRunLocator(
             base_dir_resolver=runs,
             active_run=active_run,
             linked_runs=LinkedRunLookup(
                 journal,
-                DelegationRunPaths(),
+                DelegationRunPathsFactory().make(),
                 project_directory,
             ),
         )

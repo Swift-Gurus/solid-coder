@@ -1,11 +1,17 @@
 """Composes the ownership guard at the outer Stop dispatch boundary."""
 
 from delegation_stop_dispatcher import DelegationStopDispatcher, StopDispatching
-from harness.delegation.delegation_attempt_policy import DELEGATION_MAX_ATTEMPTS
+from harness.delegation.delegation_attempt_state_projector import (
+    DelegationAttemptStateProjector,
+)
 from harness.delegation.delegation_database import DelegationDatabase
 from harness.delegation.delegation_driver_store import DelegationDriverStore
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
-from harness.delegation.delegation_run_paths import DelegationRunPaths
+from harness.delegation.delegation_retry_policy import (
+    DELEGATION_MAX_ATTEMPTS,
+    DelegationRetryPolicy,
+)
+from harness.delegation.delegation_run_paths_factory import DelegationRunPathsFactory
 from harness.delegation.delegation_state_reader import DelegationStateReader
 from harness.delegation.linked_run_lookup import LinkedRunLookup
 from harness.project_context import McpRequestContextProjectDirectoryReader
@@ -49,12 +55,21 @@ class DelegationStopDispatcherFactory:
             active_run=ActiveRunPointerStore(
                 path_resolver=SessionScopedActivePathResolver(session)
             ),
-            linked_runs=LinkedRunLookup(journal, DelegationRunPaths(), project),
+            linked_runs=LinkedRunLookup(
+                journal, DelegationRunPathsFactory().make(), project
+            ),
         )
         return DelegationStopDispatcher(
             delegate,
             locator,
-            DelegationStateReader(root, journal, journal, DELEGATION_MAX_ATTEMPTS),
+            DelegationStateReader(
+                root,
+                journal,
+                journal,
+                DelegationAttemptStateProjector(
+                    DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
+                ),
+            ),
             DelegationDriverStore(root, DelegationDatabase(), session),
             run_id,
         )

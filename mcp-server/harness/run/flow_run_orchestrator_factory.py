@@ -33,17 +33,25 @@ from harness.delegation.delegated_child_result_reader import DelegatedChildResul
 from harness.delegation.delegated_flow_initializer import DelegatedFlowInitializer
 from harness.delegation.delegated_run_provisioner import DelegatedRunProvisioner
 from harness.delegation.delegation_ancestry import DelegationAncestry
-from harness.delegation.delegation_attempt_policy import (
-    DELEGATION_MAX_ATTEMPTS,
-    DelegationAttemptPolicy,
+from harness.delegation.delegation_attempt_policy import DelegationAttemptPolicy
+from harness.delegation.delegation_attempt_settlement import DelegationAttemptSettlement
+from harness.delegation.delegation_attempt_state_projector import (
+    DelegationAttemptStateProjector,
 )
 from harness.delegation.delegation_audit_projector import DelegationAuditProjector
 from harness.delegation.delegation_database import DelegationDatabase
 from harness.delegation.delegation_driver_store import DelegationDriverStore
+from harness.delegation.delegation_failure_handler import DelegationFailureHandler
 from harness.delegation.delegation_frontier import DelegationFrontier
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_owner_canceller import DelegationOwnerCanceller
-from harness.delegation.delegation_run_paths import DelegationRunPaths
+from harness.delegation.delegation_owner_reconciler import DelegationOwnerReconciler
+from harness.delegation.delegation_retry_policy import (
+    DELEGATION_MAX_ATTEMPTS,
+    DelegationRetryPolicy,
+)
+from harness.delegation.delegation_retry_resumer import DelegationRetryResumer
+from harness.delegation.delegation_run_paths_factory import DelegationRunPathsFactory
 from harness.delegation.delegation_settlement import DelegationSettlement
 from harness.delegation.delegation_state_reader import DelegationStateReader
 from harness.delegation.linked_run_lookup import LinkedRunLookup
@@ -71,7 +79,9 @@ from harness.delegation.session.session_capacity_controller import (
 )
 from harness.delegation.session.session_lease_store import SessionLeaseStore
 from harness.delegation.session.session_supervisor_loop import SessionSupervisorLoop
-from harness.delegation.session.session_work_supervisor import SessionWorkSupervisor
+from harness.delegation.session.session_work_supervisor_factory import (
+    SessionWorkSupervisorFactory,
+)
 from harness.delegation.session_tracking_delegation_admission import (
     SessionTrackingDelegationAdmission,
 )
@@ -316,7 +326,7 @@ class FlowRunOrchestratorFactory:
         )
         metadata_store = RunMetadataStore(POSIXAtomicFileWriter())
         journal = DelegationJournalFactory().make(self._delegation_clock)
-        delegation_paths = DelegationRunPaths()
+        delegation_paths = DelegationRunPathsFactory().make()
         run_locks = POSIXRunLock()
         location_assembler = ActiveRunLocationAssembler()
         parser = EventParser()
@@ -345,37 +355,46 @@ class FlowRunOrchestratorFactory:
         run_context_builder = RunContextBuilder(
             values_mapper=WorkflowContextValuesMapper()
         )
+        retry = DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
+        retries = DelegationRetryResumer(journal, retry)
+        failures = DelegationFailureHandler(journal, retries)
         delegation_state = DelegationStateReader(
-            self._base_dir_resolver, journal, journal, DELEGATION_MAX_ATTEMPTS
+            self._base_dir_resolver,
+            journal,
+            journal,
+            DelegationAttemptStateProjector(retry),
         )
         attempt_policy = DelegationAttemptPolicy(
-            self._delegation_clock,
-            _DELEGATE_SESSION_TIMEOUT_SECONDS,
-            DELEGATION_MAX_ATTEMPTS,
+            self._delegation_clock, _DELEGATE_SESSION_TIMEOUT_SECONDS
         )
         rule_finalizer = RuleRunFinalizerFactory()
         settlement = DelegationSettlement(
             root=self._base_dir_resolver,
             project=self._project_directory,
-            reader=journal,
-            expansions=journal,
-            transitions=journal,
-            publication=journal,
-            closures=journal,
-            paths=delegation_paths,
-            results=DelegatedChildResultReader(
+            owners=DelegationOwnerReconciler(
+                reader=journal,
+                expansions=journal,
+                closures=journal,
                 replay=assembly.event_replayer,
-                loader=resolving_flow_loader,
-                contexts=run_context_builder,
-                reviews=rule_finalizer.delegated_results(),
-                outputs=WorkflowOutputValuesResolver(
-                    WorkflowOutputValueResolver(assembly.schema_validator)
-                ),
+                clock=self._delegation_clock,
+                timeout=_DELEGATE_SESSION_TIMEOUT_SECONDS * DELEGATION_MAX_ATTEMPTS,
             ),
-            attempts=attempt_policy,
-            replay=assembly.event_replayer,
-            clock=self._delegation_clock,
-            parent_timeout=_DELEGATE_SESSION_TIMEOUT_SECONDS * DELEGATION_MAX_ATTEMPTS,
+            attempts=DelegationAttemptSettlement(
+                failures=failures,
+                retries=retries,
+                publication=journal,
+                paths=delegation_paths,
+                results=DelegatedChildResultReader(
+                    replay=assembly.event_replayer,
+                    loader=resolving_flow_loader,
+                    contexts=run_context_builder,
+                    reviews=rule_finalizer.delegated_results(),
+                    outputs=WorkflowOutputValuesResolver(
+                        WorkflowOutputValueResolver(assembly.schema_validator)
+                    ),
+                ),
+                attempts=attempt_policy,
+            ),
         )
         starts = AssignedStartCallBuilder()
         session_leases = SessionLeaseStore(
@@ -406,19 +425,20 @@ class FlowRunOrchestratorFactory:
             )
             session_dispatch = InjectedSessionDispatchSignal(
                 SessionSupervisorLoop(
-                    SessionWorkSupervisor(
-                        journal,
-                        session_leases,
-                        session_leases,
-                        session_leases,
-                        InjectedSessionWorkerLauncher(delivery),
-                        settlement,
-                        journal,
-                        attempt_policy,
-                        delegation_paths,
-                        self._delegation_clock,
-                        lambda _pid: True,
-                        self._session_delegate_max_workers,
+                    SessionWorkSupervisorFactory().make(
+                        work=journal,
+                        records=journal,
+                        reads=session_leases,
+                        writes=session_leases,
+                        scheduling=session_leases,
+                        launcher=InjectedSessionWorkerLauncher(delivery),
+                        settlement=settlement,
+                        failures=failures,
+                        retry=retry,
+                        paths=delegation_paths,
+                        clock=self._delegation_clock,
+                        live=lambda _pid: True,
+                        capacity=self._session_delegate_max_workers,
                     ),
                     sleep,
                 )
@@ -470,6 +490,9 @@ class FlowRunOrchestratorFactory:
                 submission_collector=StepOutputSubmissionCollector(),
             )
         )
+        executed_step_validator = PassThroughStepSubmissionValidator(
+            SuccessfulValidationResultProvider()
+        )
         process_handler = ProcessStepHandler(
             executor=ProcessStepExecutor(
                 execution_resolver=StepProcessExecutionResolver(
@@ -480,9 +503,7 @@ class FlowRunOrchestratorFactory:
                     schema_validator=assembly.schema_validator
                 ),
             ),
-            submission_validator=PassThroughStepSubmissionValidator(
-                SuccessfulValidationResultProvider()
-            ),
+            submission_validator=executed_step_validator,
         )
         operation_handler = ProcessStepHandler(
             executor=OperationStepRunnerAdapter(
@@ -492,9 +513,7 @@ class FlowRunOrchestratorFactory:
                     error_factory=error_factory,
                 )
             ),
-            submission_validator=PassThroughStepSubmissionValidator(
-                SuccessfulValidationResultProvider()
-            ),
+            submission_validator=executed_step_validator,
         )
         session_delegate_runner = (
             self._session_delegate_runner
@@ -523,10 +542,20 @@ class FlowRunOrchestratorFactory:
                 "operation": operation_handler,
             }
         )
-        single_agent_batch = SingleInstanceStepBatchRunner(agent_handler)
-        single_process_batch = SingleInstanceStepBatchRunner(process_handler)
-        single_delegate_batch = SingleInstanceStepBatchRunner(delegate_handler)
-        single_operation_batch = SingleInstanceStepBatchRunner(operation_handler)
+        (
+            single_agent_batch,
+            single_process_batch,
+            single_delegate_batch,
+            single_operation_batch,
+        ) = (
+            SingleInstanceStepBatchRunner(handler)
+            for handler in (
+                agent_handler,
+                process_handler,
+                delegate_handler,
+                operation_handler,
+            )
+        )
         session_delegate_batch = SessionDelegateStepBatchRunner(
             ConcurrentSessionDelegateBatchRunner(
                 item_mapper=ExecutorItemMapper(ThreadPoolExecutorFactory()),
@@ -582,6 +611,12 @@ class FlowRunOrchestratorFactory:
             ),
         )
         interpolation_guard = InterpolationGuard()
+        delegation_audit = DelegationAuditProjector(
+            delegation_paths,
+            assembly.event_appender,
+            parser,
+            WorkflowResultEnvelopeSerializer(),
+        )
         delegation_frontier = DelegationFrontier(
             root=self._base_dir_resolver,
             project=self._project_directory,
@@ -599,12 +634,7 @@ class FlowRunOrchestratorFactory:
             state=delegation_state,
             sessions=session_dispatch,
             locks=run_locks,
-            audit=DelegationAuditProjector(
-                delegation_paths,
-                assembly.event_appender,
-                parser,
-                WorkflowResultEnvelopeSerializer(),
-            ),
+            audit=delegation_audit,
         )
         execution_and_readiness_coordinator = ExecutionAndReadinessCoordinator(
             settlement=settlement,
@@ -737,12 +767,7 @@ class FlowRunOrchestratorFactory:
                 journal,
                 self._project_directory,
                 run_locks,
-                DelegationAuditProjector(
-                    delegation_paths,
-                    assembly.event_appender,
-                    parser,
-                    WorkflowResultEnvelopeSerializer(),
-                ),
+                delegation_audit,
                 assembly.event_appender,
             ),
         )

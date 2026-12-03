@@ -2,6 +2,9 @@
 
 from typing import Protocol
 
+from harness.delegation.delegation_attempt_state_projector import (
+    DelegationAttemptStateProjecting,
+)
 from harness.delegation.delegation_expansions_reading import DelegationExpansionsReading
 from harness.delegation.delegation_reading import DelegationReading
 from harness.delegation.delegation_run_state import DelegationRunState
@@ -35,12 +38,12 @@ class DelegationStateReader(DelegationStateReading):
         root: RunsBaseDirResolving,
         records: DelegationReading,
         expansions: DelegationExpansionsReading,
-        max_attempts: int,
+        attempts: DelegationAttemptStateProjecting,
     ) -> None:
         self._root = root
         self._records = records
         self._expansions = expansions
-        self._max_attempts = max_attempts
+        self._attempts = attempts
 
     def read(self, owner_id: str) -> DelegationRunState:
         root = self._root.resolve()
@@ -54,18 +57,16 @@ class DelegationStateReader(DelegationStateReading):
         exhausted = []
         for record in records:
             attempt = record.attempt
+            disposition = self._attempts.project(record)
             alias = record.assignment.invocation.include_coordinate
-            if attempt.status not in {"accepted", "skipped"}:
+            if not disposition.completed:
                 incomplete.add(alias)
-            if attempt.status == "accepted" and attempt.result is not None:
+            if disposition.accepted and attempt.result is not None:
                 results.setdefault(alias, []).append(attempt.result)
                 if attempt.review is not None:
                     reviews.append(attempt.review)
-            if attempt.status in {"queued", "started"} or (
-                attempt.status == "failed" and attempt.generation < self._max_attempts
-            ):
-                active += 1
-            if attempt.status == "failed" and attempt.generation >= self._max_attempts:
+            active += int(disposition.outstanding)
+            if disposition.exhausted:
                 exhausted.append(record)
         return DelegationRunState(
             expanded=expanded,

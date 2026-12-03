@@ -2,7 +2,10 @@
 
 from dataclasses import dataclass
 
-from harness.delegation.delegation_attempt_status import DelegationAttemptStatus
+from harness.delegation.delegation_attempt_status import (
+    IN_FLIGHT_STATUSES,
+    DelegationAttemptStatus,
+)
 from harness.rule.rule_review_result import RuleReviewResult
 from harness.workflow.workflow_result_envelope import WorkflowResultEnvelope
 
@@ -27,3 +30,7 @@ class DelegationAttempt:
     started_at: float | None = None
     result: WorkflowResultEnvelope | None = None
     review: RuleReviewResult | None = None
+
+    @property
+    def in_flight(self) -> bool:
+        return self.status in IN_FLIGHT_STATUSES

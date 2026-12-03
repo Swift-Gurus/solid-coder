@@ -1,9 +1,24 @@
 """Validates routing from a delegation record to the owner's child directory."""
 
-import re
+from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 from harness.delegation.delegation_record import DelegationRecord
+
+"""
+solid-name: DelegationRunPathResolving
+solid-category: abstraction
+solid-spec: [SPEC-080]
+solid-description: Contract for resolving project-local delegation owner and child directories.
+"""
+
+
+class DelegationRunPathResolving(Protocol):
+    def owner(self, root: Path, record: DelegationRecord, project: Path) -> Path: ...
+
+    def child(self, root: Path, record: DelegationRecord, project: Path) -> Path: ...
+
 
 """
 solid-name: DelegationRunPaths
@@ -13,7 +28,10 @@ solid-description: Verifies project-local ownership and derives durable storage 
 """
 
 
-class DelegationRunPaths:
+class DelegationRunPaths(DelegationRunPathResolving):
+    def __init__(self, valid_identifier: Callable[[str], bool]) -> None:
+        self._valid_identifier = valid_identifier
+
     def owner(self, root: Path, record: DelegationRecord, project: Path) -> Path:
         root = root.resolve()
         owner = root / record.owner_path
@@ -33,7 +51,7 @@ class DelegationRunPaths:
         assignment = record.assignment
         attempt = record.attempt
         if not all(
-            re.fullmatch(r"[0-9a-f]{32}", identifier)
+            self._valid_identifier(identifier)
             for identifier in (
                 assignment.assignment_id,
                 attempt.delegation_id,
