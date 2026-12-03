@@ -52,4 +52,5 @@ class FlowDefinitionAssembler:
             sources=definition.sources,
             workflow_ids=definition.workflow_ids,
             rule=definition.rule,
+            outputs=definition.outputs,
         )

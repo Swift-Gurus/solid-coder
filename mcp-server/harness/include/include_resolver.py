@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from harness.delegation.delegation_ancestry import DelegationAncestry
 from harness.include.include_resolution import IncludeResolution
 from harness.include.include_resolving import IncludeResolving
 from harness.include.include_traversal_context import IncludeTraversalContext
@@ -24,9 +25,11 @@ class IncludeResolver(IncludeResolving):
         self,
         path_canonicalizer: PathCanonicalizing,
         traverser: IncludeTraversing,
+        ancestry: DelegationAncestry | None = None,
     ) -> None:
         self._path_canonicalizer = path_canonicalizer
         self._traverser = traverser
+        self._ancestry = ancestry
 
     def resolve(
         self,
@@ -38,13 +41,22 @@ class IncludeResolver(IncludeResolving):
         presentation: WorkflowPresentationMode = WorkflowPresentationMode.INDIVIDUAL,
     ) -> IncludeResolution:
         root_path = self._path_canonicalizer.canonicalize(flow_file_path)
+        target = self._ancestry.active() if self._ancestry is not None else None
+        ancestor_identities = (
+            [root_path] if target is None else list(target.ancestor_identities)
+        )
+        ancestor_labels = (
+            [root_workflow_id or root_path]
+            if target is None
+            else list(target.ancestor_labels)
+        )
         return self._traverser.traverse(
             raw_steps,
             search_paths or [],
             IncludeTraversalContext(
                 flow_file_path=flow_file_path,
-                ancestor_identities=[root_path],
-                ancestor_labels=[root_workflow_id or root_path],
+                ancestor_identities=ancestor_identities,
+                ancestor_labels=ancestor_labels,
                 runtime=WorkflowIncludeRuntime(
                     execution=execution,
                     presentation=presentation,

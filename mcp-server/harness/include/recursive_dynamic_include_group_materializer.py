@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from harness.delegation.workflow_invocation_planner import WorkflowInvocationPlanning
 from harness.include.dynamic_include_group_materializing import (
     DynamicIncludeGroupMaterializing,
 )
@@ -55,6 +56,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         template_selector: IncludeGroupTemplatesSelecting,
         instance_collector: MaterializedWorkflowInstancesCollecting,
         dependency_rebaser: OwnedIncludeDependenciesRebasing,
+        invocation_planner: WorkflowInvocationPlanning,
     ) -> None:
         self._readiness_checker = readiness_checker
         self._items_resolver = items_resolver
@@ -64,6 +66,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         self._template_selector = template_selector
         self._instance_collector = instance_collector
         self._dependency_rebaser = dependency_rebaser
+        self._invocation_planner = invocation_planner
 
     def materialize(
         self,
@@ -106,6 +109,16 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             if runtime.group.for_each is not None
             else [None]
         )
+        if runtime.group.delegation is not None:
+            if runtime.group.alias in run_state.delegations.expanded:
+                return IncludeGroupTreeMaterialization(steps=[], groups=[runtime.group])
+            return IncludeGroupTreeMaterialization(
+                steps=[],
+                groups=[runtime.group],
+                invocations=self._invocation_planner.plan(
+                    runtime.group.delegation, runtime.group, items, binding_context
+                ),
+            )
         instance_steps = [
             self._included_steps_resolver.resolve(
                 runtime.group,
@@ -156,6 +169,11 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             for instance in self._instance_collector.collect(steps)
         ]
         return IncludeGroupTreeMaterialization(
+            invocations=[
+                invocation
+                for result in nested_results
+                for invocation in result.invocations
+            ],
             steps=[
                 *steps,
                 *[

@@ -9,6 +9,9 @@ from harness.include.included_workflow_dependencies_resolving import (
     IncludedWorkflowDependenciesResolving,
 )
 from harness.include.included_workflow_instance import IncludedWorkflowInstance
+from harness.include.included_workflow_invocation_context_builder import (
+    IncludedWorkflowInvocationContextBuilding,
+)
 from harness.include.included_workflow_step_identities import (
     IncludedWorkflowStepIdentities,
 )
@@ -23,12 +26,6 @@ from harness.metric.included_metric_calculation_resolving import (
 )
 from harness.models import StepDef
 from harness.step.step_reference_expression_mapper import StepReferenceExpressionMapping
-from harness.workflow.resolved_workflow_context_value import (
-    ResolvedWorkflowContextValue,
-)
-from harness.workflow.workflow_input_bindings_resolving import (
-    WorkflowInputBindingsResolving,
-)
 from harness.workflow.workflow_run_context import WorkflowRunContext
 
 """
@@ -42,13 +39,13 @@ solid-description: Materializes qualified child workflow steps for one mapped so
 class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
     def __init__(
         self,
-        input_resolver: WorkflowInputBindingsResolving,
+        invocation_context: IncludedWorkflowInvocationContextBuilding,
         identity_resolver: IncludedWorkflowStepIdentityResolving,
         dependency_resolver: IncludedWorkflowDependenciesResolving,
         metric_calculation_resolver: IncludedMetricCalculationResolving,
         condition_references: StepReferenceExpressionMapping,
     ) -> None:
-        self._input_resolver = input_resolver
+        self._invocation_context = invocation_context
         self._identity_resolver = identity_resolver
         self._dependency_resolver = dependency_resolver
         self._metric_calculation_resolver = metric_calculation_resolver
@@ -62,15 +59,12 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
         item: object,
         context: WorkflowRunContext,
     ) -> list[StepDef]:
-        item_context = replace(
-            context,
-            item=ResolvedWorkflowContextValue(present=True, value=item),
+        invocation = self._invocation_context.build(
+            group,
+            iteration_index,
+            self._invocation_context.scope(context, item),
         )
-        child_inputs = self._input_resolver.resolve(
-            group.input_bindings,
-            item_context,
-        )
-        instance_prefix = f"{group.alias}-{iteration_index + 1}"
+        instance_prefix = invocation.instance_id
         step_identities = IncludedWorkflowStepIdentities(
             entries=[
                 self._identity_resolver.resolve(
@@ -88,8 +82,8 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
             source_item=item,
             owner_instance_id=group.runtime_owner_instance_id,
             condition=group.condition,
-            condition_context=item_context,
-            inputs=child_inputs,
+            condition_context=invocation.item_context,
+            inputs=invocation.inputs,
             steps=step_identities,
             rule_workflow=group.rule_workflow,
             for_each=group.for_each,

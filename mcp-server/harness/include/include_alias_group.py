@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from harness.condition.condition_declaration import ConditionDeclaration
+from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
 from harness.iteration.for_each_declaration import ForEachDeclaration
 from harness.rule.combined_rule_presentation import CombinedRulePresentation
 from harness.rule.included_rule_workflow import IncludedRuleWorkflow
@@ -39,6 +40,8 @@ class IncludeAliasGroup:
     combined_presentation: CombinedRulePresentation | None = None
     execution_declared: bool = False
     presentation_declared: bool = False
+    delegation: WorkflowDelegationTarget | None = None
+    member_aliases: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not self.authored_alias:

@@ -22,6 +22,8 @@ class RuleSetMemberSerializer(RuleSetMemberSerializing):
             "include": {"workflow": member.workflow_id},
             "as": member.alias,
         }
+        if runtime.delegate is not None:
+            result["delegate"] = runtime.delegate.value
         if runtime.execution_declared:
             result["execution"] = {"mode": runtime.execution.value}
         if runtime.presentation_declared:

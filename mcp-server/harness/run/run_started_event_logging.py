@@ -11,4 +11,10 @@ from typing import Protocol
 
 
 class RunStartedEventLogging(Protocol):
-    def record(self, events_path: str, run_id: str, flow_name: str) -> None: ...
+    def record(
+        self,
+        events_path: str,
+        run_id: str,
+        flow_name: str,
+        delegation_id: str | None = None,
+    ) -> None: ...

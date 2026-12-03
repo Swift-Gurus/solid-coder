@@ -1,7 +1,11 @@
 """Creates production flow-run orchestration services."""
 
+from os import environ
 from pathlib import Path
 
+from harness.delegation.subagent.subagent_host_capability_reader import (
+    SubagentHostCapabilityReader,
+)
 from harness.project_context import (
     McpRequestContextProjectDirectoryReader,
 )
@@ -63,7 +67,18 @@ class FlowRunCreator(FlowRunCreating):
             submission_format=config.feature_flags.flow_submission_format,
             project_directory=project_directory_reader,
             session_reader=session_reader,
+            subagent_capabilities=SubagentHostCapabilityReader(transport, environ).read,
             session_delegate_max_workers=(flow_engine_config.max_parallel_sessions),
+            session_capacity_limit=lambda: (
+                self._config_loader.load(
+                    cwd=project_directory_reader.read()
+                ).flow_engine.max_parallel_sessions
+            ),
+            parallel_delegate=lambda: (
+                self._config_loader.load(
+                    cwd=project_directory_reader.read()
+                ).flow_engine.parallel_delegate
+            ),
             operation_registrations=[
                 *SourceOperationRegistrationsFactory(
                     project_directory=project_directory_reader,

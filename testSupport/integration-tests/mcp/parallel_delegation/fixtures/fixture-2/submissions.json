@@ -1,0 +1,17 @@
+{
+  "prepare_batch": {
+    "purchase": {"quantity": 3, "unit_price": 250},
+    "destinations": ["North", "West"],
+    "ship": true
+  },
+  "acknowledge_batch": {"acknowledged": true},
+  "calculate_amount": {"cents": 750},
+  "assign_carrier": {"carrier": "Rail"},
+  "build_routes": {
+    "routes": [
+      {"destination": "North", "carrier": "Rail"},
+      {"destination": "West", "carrier": "Rail"}
+    ]
+  },
+  "close_batch": {"closed": true}
+}

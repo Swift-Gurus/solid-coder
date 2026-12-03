@@ -47,10 +47,18 @@ class DynamicWorkflowStepsResolver(DynamicWorkflowStepsResolving):
             if step.id not in materialization.authored_member_ids
         ]
         resolved_steps.extend(materialization.steps)
+        pending_aliases = {
+            invocation.include_coordinate for invocation in materialization.invocations
+        } | (run_state.delegations.expanded - run_state.delegations.completed)
         return DynamicWorkflowMaterialization(
+            invocations=materialization.invocations,
             steps=self._group_dependency_expander.expand(
                 resolved_steps,
-                materialization.groups,
+                [
+                    group
+                    for group in materialization.groups
+                    if group.alias not in pending_aliases
+                ],
             ),
             groups=[
                 group

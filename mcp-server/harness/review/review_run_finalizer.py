@@ -5,6 +5,7 @@ from pathlib import Path
 from harness.flow.flow_def import FlowDef
 from harness.review.review_result_building import ReviewResultBuilding
 from harness.review.review_result_persisting import ReviewResultPersisting
+from harness.rule.finalized_rule_result_publisher import FinalizedRuleResultPublishing
 from harness.rule.rule_execution_finalizing import RuleExecutionFinalizing
 from harness.rule.rule_execution_instances_resolving import (
     RuleExecutionInstancesResolving,
@@ -27,11 +28,13 @@ class ReviewRunFinalizer(RunCompletionFinalizing):
         rule_finalizer: RuleExecutionFinalizing,
         result_builder: ReviewResultBuilding,
         result_persister: ReviewResultPersisting,
+        publication: FinalizedRuleResultPublishing,
     ) -> None:
         self._instances_resolver = instances_resolver
         self._rule_finalizer = rule_finalizer
         self._result_builder = result_builder
         self._result_persister = result_persister
+        self._publication = publication
 
     def finalize(
         self,
@@ -43,10 +46,8 @@ class ReviewRunFinalizer(RunCompletionFinalizing):
         instances = self._instances_resolver.resolve(
             flow_def,
             run_state,
-            run_directory.name,
+            run_state.run_id or run_directory.name,
         )
-        if not instances:
-            return
         results = [
             self._rule_finalizer.finalize(
                 run_directory,
@@ -56,6 +57,11 @@ class ReviewRunFinalizer(RunCompletionFinalizing):
             )
             for instance in instances
         ]
+        for result in run_state.delegations.reviews:
+            self._publication.publish(run_directory, events_path, result)
+            results.append(result)
+        if not results:
+            return
         self._result_persister.persist(
             run_directory,
             self._result_builder.build(flow_def.workflow_id, results),

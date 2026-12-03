@@ -42,6 +42,7 @@ class CodexRunnerStrategy(RunnerStrategyBase):
         cwd: str = "",
         *,
         run_id: str | None = None,
+        native_subagent_limit: int | None = None,
     ) -> ClaudeRunning:
         arguments = {
             "model": self._model,
@@ -53,7 +54,12 @@ class CodexRunnerStrategy(RunnerStrategyBase):
         }
         if run_id is not None:
             arguments["run_id"] = run_id
+        if native_subagent_limit is not None:
+            arguments["native_subagent_limit"] = native_subagent_limit
         return self._runner_factory(**arguments)
 
     def make_workflow_runner(self, *, run_id: str, **arguments) -> ClaudeRunning:
+        return self.make_runner(run_id=run_id, **arguments)
+
+    def make_linked_runner(self, *, run_id: str, **arguments) -> ClaudeRunning:
         return self.make_runner(run_id=run_id, **arguments)

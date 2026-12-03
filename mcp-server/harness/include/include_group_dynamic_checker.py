@@ -20,6 +20,7 @@ class IncludeGroupDynamicChecker(IncludeGroupDynamicChecking):
             or group.for_each is not None
             or group.input_bindings
             or group.condition is not None
+            or group.delegation is not None
             or group.rule_workflow is not None
             or group.outputs
             or group.execution is not WorkflowExecutionMode.GRANULAR

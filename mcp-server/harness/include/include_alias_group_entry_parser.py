@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from harness.condition.condition_parsing import ConditionParsing
+from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
 from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.include.include_alias_group_entry_parsing import (
@@ -58,6 +59,7 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         ],
         output_parser: WorkflowOutputDeclarationParser,
         error_factory: FlowValidationErrorCreating,
+        delegation_decoder: StructuredModelDecoding[WorkflowDelegationTarget],
     ) -> None:
         self._binding_parser = binding_parser
         self._condition_parser = condition_parser
@@ -68,6 +70,7 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         self._presentation_resolver = presentation_resolver
         self._output_parser = output_parser
         self._error_factory = error_factory
+        self._delegation_decoder = delegation_decoder
 
     def parse(self, raw: object) -> IncludeAliasGroup:
         if not isinstance(raw, Mapping):
@@ -80,6 +83,7 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         runtime_owner_instance_id = raw.get("runtime_owner_instance_id")
         member_ids = raw.get("member_ids")
         depends_on = raw.get("depends_on") or []
+        member_aliases = raw.get("member_aliases", [])
         bindings = raw.get("input_bindings") or []
         if not isinstance(alias, str) or not alias:
             raise self._error_factory.create(
@@ -114,6 +118,12 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
             raise self._error_factory.create(
                 f"Workflow snapshot alias group '{alias}' has invalid dependencies"
             )
+        if not isinstance(member_aliases, list) or not all(
+            isinstance(member, str) for member in member_aliases
+        ):
+            raise self._error_factory.create(
+                f"Workflow snapshot alias group '{alias}' has invalid member aliases"
+            )
         if not isinstance(bindings, list):
             raise self._error_factory.create(
                 f"Workflow snapshot alias group '{alias}' has invalid input bindings"
@@ -123,6 +133,15 @@ class IncludeAliasGroupEntryParser(IncludeAliasGroupEntryParsing):
         return IncludeAliasGroup(
             alias=alias,
             member_ids=member_ids,
+            member_aliases=member_aliases,
+            delegation=(
+                self._delegation_decoder.decode(
+                    raw["delegation"],
+                    f"workflow snapshot alias group '{alias}' delegation",
+                )
+                if raw.get("delegation") is not None
+                else None
+            ),
             authored_alias=authored_alias,
             owner_alias=owner_alias,
             runtime_owner_instance_id=runtime_owner_instance_id,

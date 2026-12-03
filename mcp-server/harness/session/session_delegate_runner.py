@@ -28,7 +28,7 @@ from hc_checker import ClaudeRunning
 from hc_runner_factory import make_llm_runner
 
 RunnerFactory = Callable[..., ClaudeRunning]
-_FLOW_TOOLS = (
+WORKFLOW_MCP_TOOLS = (
     "mcp__solid-coder-flow-engine__flow_start,mcp__solid-coder-flow-engine__flow_next"
 )
 
@@ -59,7 +59,7 @@ class SessionDelegateRunner(SessionDelegateRunning):
     def run(self, prompt: str) -> StepRunOutcome:
         runner = self._runner_factory(
             mcp_config=self._mcp_config,
-            allowed_tools=_FLOW_TOOLS,
+            allowed_tools=WORKFLOW_MCP_TOOLS,
             cwd=str(self._cwd_resolver()),
         )
         result = runner.run(prompt, self._timeout)

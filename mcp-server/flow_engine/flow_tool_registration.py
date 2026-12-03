@@ -1,4 +1,5 @@
 from common.mcp_meta import COMPLETE_FLOW_OUTPUT
+from flow_engine.delegation_failure_schema import DELEGATION_FAILURES_SCHEMA
 from flow_engine.workflow_tools_registering import WorkflowToolsRegistering
 from pipeline.tool_callables_building import ToolCallablesBuilding
 from tool.registration.tool_registering import ToolRegistering
@@ -24,6 +25,7 @@ class FlowToolRegistration(WorkflowToolsRegistering):
             "Start a named workflow and return its first ready step. Continue it with flow_next.",
             {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "flow": {
                         "type": "string",
@@ -32,6 +34,10 @@ class FlowToolRegistration(WorkflowToolsRegistering):
                     "params": {
                         "type": "object",
                         "description": "Workflow inputs referenced as params by its steps.",
+                    },
+                    "delegation_id": {
+                        "type": "string",
+                        "description": "Opaque ID from an issued linked workflow start instruction.",
                     },
                     "isolated": {
                         "type": "boolean",
@@ -45,11 +51,12 @@ class FlowToolRegistration(WorkflowToolsRegistering):
         )
         self._registry.register(
             "flow_next",
-            "Submit the current step output and return the next ready step or terminal result.",
+            "Advance the current workflow by submitting parent outputs, reporting an issued dispatch failure, or polling without outputs.",
             {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
+                    "delegation_failures": DELEGATION_FAILURES_SCHEMA,
                     "outputs": {
                         "type": "object",
                         "description": "Output object matching the submission shape returned by the current flow instruction. Use its exact assignment IDs and named-output schemas.",

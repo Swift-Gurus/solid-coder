@@ -42,7 +42,7 @@ class WorkflowResultsContextBuilder(WorkflowResultsContextBuilding):
     ) -> WorkflowContextValues[WorkflowAliasResults]:
         aliases: list[WorkflowContextValue[WorkflowAliasResults]] = []
         for group in flow.alias_groups:
-            results = []
+            results = list(run_state.delegations.results.get(group.alias, []))
             for instance in self._instances_resolver.resolve(flow, group.alias):
                 envelope = self._envelope_builder.build(
                     instance,

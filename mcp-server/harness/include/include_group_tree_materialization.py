@@ -1,7 +1,8 @@
 """Carries steps and runtime groups from one expanded include-group tree."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from harness.delegation.workflow_invocation import WorkflowInvocation
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.models import StepDef
 
@@ -17,3 +18,4 @@ solid-description: Carries materialized steps and runtime groups produced by one
 class IncludeGroupTreeMaterialization:
     steps: list[StepDef]
     groups: list[IncludeAliasGroup]
+    invocations: list[WorkflowInvocation] = field(default_factory=list)

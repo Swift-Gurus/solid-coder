@@ -24,6 +24,8 @@ class StepDependencyChecker(StepDependencyChecking):
     ) -> bool:
         dependency_ids = cast(list[str], entry.depends_on or [])
         return all(
-            dependency in run_state.completed or dependency in run_state.skipped
+            dependency in run_state.completed
+            or dependency in run_state.skipped
+            or dependency in run_state.delegations.completed
             for dependency in dependency_ids
         )

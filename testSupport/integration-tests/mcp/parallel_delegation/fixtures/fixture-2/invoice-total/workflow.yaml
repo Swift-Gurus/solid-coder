@@ -1,0 +1,15 @@
+id: invoice-total
+name: Invoice total
+max_turns: 2
+steps:
+  - id: calculate_amount
+    prompt: "Multiply {{params.purchase.quantity}} units by {{params.purchase.unit_price}} cents."
+    outputs:
+      - name: cents
+        type: data
+        schema: {type: integer}
+outputs:
+  - name: cents
+    type: data
+    schema: {type: integer}
+    value: "{{steps.calculate_amount.outputs.cents}}"

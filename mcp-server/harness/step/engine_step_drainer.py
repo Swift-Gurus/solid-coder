@@ -48,6 +48,12 @@ class EngineStepDrainer(StepExecutionCoordinating):
                 flow_def,
                 params,
             )
+            if (
+                snapshot.run_state.delegations.closure is not None
+                or snapshot.run_state.status
+                in {"done", "timed_out", "failed", "cancelled"}
+            ):
+                return None
             workflow_condition = self._workflow_condition_gate.advance(
                 events_path,
                 flow_def,

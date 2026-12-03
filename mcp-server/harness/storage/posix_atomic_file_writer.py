@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 class POSIXAtomicFileWriter:
@@ -18,3 +19,14 @@ class POSIXAtomicFileWriter:
             os.write(fd, content)
         finally:
             os.close(fd)
+
+    def write_replace(self, path: Path, content: bytes) -> None:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+            staged = Path(temp.name)
+            try:
+                temp.write(content)
+                temp.flush()
+                os.fsync(temp.fileno())
+                os.replace(staged, path)
+            finally:
+                staged.unlink(missing_ok=True)

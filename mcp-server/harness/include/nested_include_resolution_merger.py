@@ -11,6 +11,7 @@ from harness.include.nested_include_resolution_merging import (
     NestedIncludeResolutionMerging,
 )
 from harness.validation.ordered_string_collecting import OrderedStringCollecting
+from harness.workflow.workflow_execution_mode import WorkflowExecutionMode
 
 """
 solid-name: NestedIncludeResolutionMerger
@@ -53,6 +54,7 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
                 or group.for_each is not None
                 or group.input_bindings
                 or group.condition is not None
+                or group.delegation is not None
                 or group.rule_workflow is not None
                 or group.outputs
                 or group.execution_declared
@@ -73,6 +75,10 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
         owned_member_ids = {
             member_id for group in owned_groups for member_id in group.member_ids
         }
+        parallel_policy = (
+            source.source_path is None
+            and source.runtime.execution is WorkflowExecutionMode.PARALLEL
+        )
         source_group = IncludeAliasGroup(
             alias=source.alias,
             member_ids=[
@@ -80,15 +86,29 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
                 for step in nested.steps
                 if step["id"] not in owned_member_ids
             ],
+            member_aliases=[
+                member
+                for group in nested.alias_groups
+                if group.owner_alias is None
+                for member in (
+                    [group.alias]
+                    if group.delegation is not None
+                    else group.member_aliases
+                )
+            ],
+            delegation=source.delegation,
             depends_on=source.runtime.depends_on,
             for_each=source.runtime.for_each,
             input_bindings=source.runtime.input_bindings,
             condition=source.runtime.condition,
-            rule_workflow=source.rule_workflow,
+            rule_workflow=source.rule_workflow if source.delegation is None else None,
             outputs=source.outputs,
-            execution=source.runtime.execution,
+            execution=WorkflowExecutionMode.GRANULAR
+            if parallel_policy
+            else source.runtime.execution,
             presentation=source.runtime.presentation,
-            execution_declared=source.runtime.execution_declared,
+            execution_declared=source.runtime.execution_declared
+            and not parallel_policy,
             presentation_declared=source.runtime.presentation_declared,
         )
         alias_groups = [

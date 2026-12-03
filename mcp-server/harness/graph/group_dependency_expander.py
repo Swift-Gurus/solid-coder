@@ -36,7 +36,11 @@ class GroupDependencyExpander(GroupDependencyExpanding):
             new_deps: list[str] = []
             for dep in deps:
                 group = self._alias_group_finder.find(dep, alias_groups)
-                new_deps.extend(group.member_ids if group is not None else [dep])
+                new_deps.extend(
+                    [*group.member_ids, *group.member_aliases]
+                    if group is not None
+                    else [dep]
+                )
             if new_deps == deps:
                 expanded.append(step)
             else:

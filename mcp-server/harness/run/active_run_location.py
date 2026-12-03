@@ -18,3 +18,4 @@ class ActiveRunLocation:
     run_dir: Path
     events_path: str
     workflow_path: str
+    linked: bool = False

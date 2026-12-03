@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from harness.attempt.attempt_exhaustion_evaluating import AttemptExhaustionEvaluating
 from harness.attempt.attempt_exhaustion_message_building import (
     AttemptExhaustionMessageBuilding,
 )
+from harness.delegation.delegation_state_reader import DelegationStateReading
 from harness.flow.flow_next_result import FlowNextResult
 from harness.models import FlowDef, RunState
 from harness.run.active_run_pointer_storing import ActiveRunPointerStoring
@@ -33,6 +35,7 @@ class RunCompletionChecker(RunCompletionChecking):
         exhaustion_message_builder: AttemptExhaustionMessageBuilding,
         timeout_message_builder: RunTimeoutMessageBuilding,
         finalizer: RunCompletionFinalizing,
+        delegations: DelegationStateReading | None = None,
     ) -> None:
         self._event_appender = event_appender
         self._active_run = active_run
@@ -40,6 +43,7 @@ class RunCompletionChecker(RunCompletionChecking):
         self._exhaustion_message_builder = exhaustion_message_builder
         self._timeout_message_builder = timeout_message_builder
         self._finalizer = finalizer
+        self._delegations = delegations
 
     def check(
         self,
@@ -49,6 +53,48 @@ class RunCompletionChecker(RunCompletionChecking):
         flow_def: FlowDef,
         run_state: RunState,
     ) -> FlowNextResult | None:
+        if run_state.status in {"done", "failed", "timed_out", "cancelled"}:
+            return FlowNextResult(
+                status=run_state.status, error=run_state.terminal_reason
+            )
+        linked = run_state.delegation_id is not None
+        run_dir = Path(events_path).parent if linked else base_dir / run_id
+        delegated = (
+            self._delegations.read(run_id)
+            if self._delegations is not None
+            else run_state.delegations
+        )
+        if delegated.outstanding:
+            return None
+        if delegated.closure is not None:
+            outcome = delegated.closure
+            self._event_appender.append(
+                events_path,
+                f"run_{outcome.status}",
+                {"run_id": run_id, "reason": outcome.reason},
+            )
+            if not linked:
+                self._active_run.delete(base_dir)
+            return FlowNextResult(status=outcome.status, error=outcome.reason)
+        if delegated.failure is not None:
+            failed = delegated.failure
+            reason = (
+                f"Delegated workflow '{failed.assignment.invocation.flow}' "
+                f"({failed.assignment.invocation.instance_id}) exhausted its attempts: "
+                f"{failed.attempt.failure}"
+            )
+            self._event_appender.append(
+                events_path,
+                "run_failed",
+                {
+                    "run_id": run_id,
+                    "assignment_id": failed.assignment.assignment_id,
+                    "reason": reason,
+                },
+            )
+            if not linked:
+                self._active_run.delete(base_dir)
+            return FlowNextResult(status="failed", error=reason)
         all_step_ids = {s.id for s in flow_def.steps}
         terminal_step_ids = set(run_state.completed).union(run_state.skipped)
         workflow_condition = run_state.workflow_condition_decision
@@ -57,15 +103,16 @@ class RunCompletionChecker(RunCompletionChecking):
         )
         if workflow_skipped or all_step_ids.issubset(terminal_step_ids):
             self._finalizer.finalize(
-                base_dir / run_id,
+                run_dir,
                 events_path,
                 flow_def,
-                run_state,
+                replace(run_state, delegations=delegated),
             )
             self._event_appender.append(
                 events_path, "run_completed", {"run_id": run_id}
             )
-            self._active_run.delete(base_dir)
+            if not linked:
+                self._active_run.delete(base_dir)
             return FlowNextResult(status="done")
 
         exhausted = self._exhaustion_evaluator.evaluate(flow_def, run_state)
@@ -79,7 +126,8 @@ class RunCompletionChecker(RunCompletionChecking):
                     "attempt_id": exhausted.attempt_id,
                 },
             )
-            self._active_run.delete(base_dir)
+            if not linked:
+                self._active_run.delete(base_dir)
             return FlowNextResult(
                 status="failed",
                 error=self._exhaustion_message_builder.build(
@@ -93,7 +141,8 @@ class RunCompletionChecker(RunCompletionChecking):
             self._event_appender.append(
                 events_path, "run_timed_out", {"run_id": run_id}
             )
-            self._active_run.delete(base_dir)
+            if not linked:
+                self._active_run.delete(base_dir)
             return FlowNextResult(
                 status="timed_out",
                 error=self._timeout_message_builder.build(

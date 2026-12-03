@@ -40,11 +40,12 @@ class McpConfigBuilder:
         self._serializer = serializer
         self._executable = executable
 
-    def build(self) -> str:
+    def build(self, worker_environment: dict[str, str] | None = None) -> str:
         if self._profile is McpConfigProfile.GATE_FLOW:
             servers = {
                 "solid-coder-flow-engine": {
                     "command": self._executable,
+                    **({"env": worker_environment} if worker_environment else {}),
                     "args": [
                         str(
                             self._project_root

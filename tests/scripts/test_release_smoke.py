@@ -69,6 +69,19 @@ def test_public_package_loads_workflows_without_development_assets(
         loader.load(str(workflow), [str(package / "workflows")])
 
 
+def test_copied_parallel_bundle_supports_a_linked_workflow(tmp_path: Path) -> None:
+    package = tmp_path / "installed plugin"
+    project = tmp_path / "unrelated project"
+    home = tmp_path / "home"
+    project.mkdir()
+    home.mkdir()
+    SMOKE.copy_package(Path(__file__).resolve().parents[2], package)
+    executable = Path(sys.executable)
+    environment = SMOKE.clean_environment(home, executable.parent, package, project)
+
+    SMOKE.check_linked_workflow_bundle(executable, package, project, environment)
+
+
 def test_clean_environment_does_not_inherit_development_python(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

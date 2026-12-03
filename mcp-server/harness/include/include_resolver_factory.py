@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from harness.collection.collection_source_reference_parser import (
     CollectionSourceReferenceParser,
 )
 from harness.condition.condition_conjoiner import ConditionConjoiner
 from harness.condition.condition_serializer_factory import make_condition_serializer
 from harness.condition.step_condition_qualifier import StepConditionQualifying
+from harness.delegation.delegation_ancestry import DelegationAncestry
+from harness.delegation.worker_mode import WorkerMode
 from harness.expression.inline_group_source_resolver import InlineGroupSourceResolver
 from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 from harness.identity.local_nested_identity_qualifier import (
@@ -42,6 +46,9 @@ from harness.include.path_include_entry_reader import PathIncludeEntryReader
 from harness.include.path_include_source_resolver import PathIncludeSourceResolver
 from harness.include.runtime_include_group_dynamic_checker import (
     RuntimeIncludeGroupDynamicChecker,
+)
+from harness.include.workflow_include_policy_resolver import (
+    WorkflowIncludePolicyResolver,
 )
 from harness.include.workflow_include_runtime_parsing import (
     WorkflowIncludeRuntimeParsing,
@@ -113,7 +120,9 @@ class IncludeResolverFactory:
         output_parser: WorkflowOutputDeclarationParser,
         error_factory: FlowValidationErrorCreating,
         condition_qualifier: StepConditionQualifying,
+        parallel_delegate: Callable[[], WorkerMode],
         review_policy_loader: ReviewPolicyLoading | None = None,
+        ancestry: DelegationAncestry | None = None,
     ) -> None:
         self._file_loader = file_loader
         self._resource_loader = resource_loader
@@ -126,6 +135,8 @@ class IncludeResolverFactory:
         self._error_factory = error_factory
         self._condition_qualifier = condition_qualifier
         self._review_policy_loader = review_policy_loader
+        self._parallel_delegate = parallel_delegate
+        self._ancestry = ancestry
 
     def make(self) -> IncludeResolver:
         condition_conjoiner = ConditionConjoiner()
@@ -163,6 +174,7 @@ class IncludeResolverFactory:
         )
         return IncludeResolver(
             path_canonicalizer=PathCanonicalizer(self._path_builder),
+            ancestry=self._ancestry,
             traverser=IncludeTraverser(
                 source_resolver=IncludeSourceResolver(
                     resolvers=[
@@ -207,7 +219,8 @@ class IncludeResolverFactory:
                     error_factory=self._error_factory,
                 ),
                 expansion_preparer=IncludeSourceExpansionPreparer(
-                    IncludeCycleGuard(self._error_factory)
+                    IncludeCycleGuard(self._error_factory),
+                    WorkflowIncludePolicyResolver(self._parallel_delegate),
                 ),
                 nested_qualifier=NestedIncludeQualifier(
                     step_qualifier=StepQualifier(

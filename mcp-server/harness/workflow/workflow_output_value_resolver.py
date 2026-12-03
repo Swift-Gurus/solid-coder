@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from harness.include.included_workflow_instance import IncludedWorkflowInstance
 from harness.interpolation.interpolation_error import InterpolationError
 from harness.schema.schema_validator import SchemaValidator
 from harness.workflow.workflow_output_declaration import WorkflowOutputDeclaration
@@ -26,17 +25,17 @@ class WorkflowOutputValueResolver(WorkflowOutputValueResolving):
 
     def resolve(
         self,
-        instance: IncludedWorkflowInstance,
+        scope: str,
+        step_id: str,
         output: WorkflowOutputDeclaration,
         context: WorkflowRunContext,
     ) -> WorkflowOutputValue:
-        identity = instance.steps.require_local(output.reference.step_id)
-        completed = context.completed_steps.find(identity.execution_step_id)
-        skipped = context.skipped_steps.find(identity.execution_step_id)
+        completed = context.completed_steps.find(step_id)
+        skipped = context.skipped_steps.find(step_id)
         if completed.present and completed.value is not None:
             if not completed.value.contains(output.reference.output_name):
                 raise InterpolationError(
-                    f"Workflow instance '{instance.instance_id}' output "
+                    f"Workflow instance '{scope}' output "
                     f"'{output.specification.name}' references a missing value"
                 )
             value = completed.value.get(output.reference.output_name)
@@ -48,7 +47,7 @@ class WorkflowOutputValueResolver(WorkflowOutputValueResolving):
             value = []
         else:
             raise InterpolationError(
-                f"Workflow instance '{instance.instance_id}' did not complete "
+                f"Workflow instance '{scope}' did not complete "
                 f"output step '{output.reference.step_id}'"
             )
         validation = self._schema_validator.validate(
@@ -57,7 +56,7 @@ class WorkflowOutputValueResolver(WorkflowOutputValueResolving):
         )
         if not validation.ok:
             raise InterpolationError(
-                f"Workflow instance '{instance.instance_id}' output "
+                f"Workflow instance '{scope}' output "
                 f"'{output.specification.name}' is invalid: "
                 + "; ".join(validation.errors)
             )

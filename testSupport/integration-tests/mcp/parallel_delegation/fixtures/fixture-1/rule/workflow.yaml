@@ -1,0 +1,33 @@
+id: acceptance-review-rule
+name: Acceptance review rule
+max_turns: 4
+steps:
+  - id: inspect
+    prompt: |
+      Inspect {{params.review_unit.symbol}}.
+      Assigned unit
+      {{params.review_unit}}
+      Prepared file
+      {{params.review_file}}
+      Prepared source context
+      {{params.source_context}}
+    outputs:
+      - name: finding
+        type: data
+        schema: {type: string}
+  - id: publish
+    depends_on: [inspect]
+    prompt: Validate the finding {{steps.inspect.outputs.finding}}.
+    outputs:
+      - name: accepted
+        type: data
+        schema: {type: boolean}
+outputs:
+  - name: finding
+    type: data
+    schema: {type: string}
+    value: "{{steps.inspect.outputs.finding}}"
+  - name: accepted
+    type: data
+    schema: {type: boolean}
+    value: "{{steps.publish.outputs.accepted}}"

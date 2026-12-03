@@ -5,6 +5,7 @@ from harness.condition.condition_serializer_factory import make_condition_serial
 from harness.rule.rule_step_snapshot_rewriter import RuleStepSnapshotRewriter
 from harness.serialization.safe_yaml_dumper import SafeYamlDumper
 from harness.step.operation_step_snapshot_rewriter import OperationStepSnapshotRewriter
+from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
 from harness.workflow.dataclass_workflow_snapshot_converter import (
     DataclassWorkflowSnapshotConverter,
 )
@@ -29,6 +30,7 @@ class WorkflowPersisterFactory:
         condition_serializer = make_condition_serializer()
         expression_serializer = WorkflowExpressionSerializer()
         return YamlWorkflowPersister(
+            files=POSIXAtomicFileWriter(),
             workflow_serializer=WorkflowYamlSerializer(
                 snapshot_converter=DataclassWorkflowSnapshotConverter(),
                 condition_field_rewriter=ConditionFieldRewriter(
@@ -43,5 +45,5 @@ class WorkflowPersisterFactory:
                 ],
                 output_serializer=WorkflowOutputSnapshotSerializer(),
                 yaml_dumper=SafeYamlDumper(),
-            )
+            ),
         )

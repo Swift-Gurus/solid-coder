@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from harness.condition.condition_serializing import ConditionSerializing
+from harness.delegation.delegation_settlement import DelegationSettling
 from harness.flow.flow_loading import FlowLoading
 from harness.flow.flow_status_reading import FlowStatusReading
 from harness.flow.flow_status_result import FlowStatusResult
@@ -29,12 +30,14 @@ class FlowStatusReader(FlowStatusReading):
         flow_loader: FlowLoading,
         run_snapshot_resolver: RunSnapshotResolving,
         condition_serializer: ConditionSerializing,
+        settlement: DelegationSettling | None = None,
     ) -> None:
         self._run_locator = run_locator
         self._metadata_store = metadata_store
         self._flow_loader = flow_loader
         self._run_snapshot_resolver = run_snapshot_resolver
         self._condition_serializer = condition_serializer
+        self._settlement = settlement
 
     def flow_status(self, run_id: str | None = None) -> FlowStatusResult:
         try:
@@ -52,6 +55,12 @@ class FlowStatusReader(FlowStatusReading):
             )
 
         flow_def = self._flow_loader.load(location.workflow_path, [])
+        if self._settlement is not None:
+            self._settlement.reconcile(
+                location.run_id,
+                location.events_path,
+                any(group.delegation is not None for group in flow_def.alias_groups),
+            )
         metadata = self._metadata_store.read(location.run_dir)
 
         try:
@@ -95,7 +104,11 @@ class FlowStatusReader(FlowStatusReading):
         return FlowStatusResult(
             flow=flow_def.name,
             run_id=location.run_id,
-            status=snapshot.run_state.status,
+            status=(
+                snapshot.run_state.delegations.closure.status
+                if snapshot.run_state.delegations.closure is not None
+                else snapshot.run_state.status
+            ),
             turn_count=snapshot.run_state.turn_count,
             max_turns=flow_def.max_turns,
             completed=list(snapshot.run_state.completed.keys()),
@@ -117,4 +130,9 @@ class FlowStatusReader(FlowStatusReading):
                 for skip in snapshot.run_state.skipped_instances.values()
             ],
             workflow_condition=workflow_condition,
+            error=(
+                snapshot.run_state.delegations.closure.reason
+                if snapshot.run_state.delegations.closure is not None
+                else snapshot.run_state.terminal_reason
+            ),
         )

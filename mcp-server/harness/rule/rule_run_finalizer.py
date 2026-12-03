@@ -2,13 +2,12 @@
 
 from pathlib import Path
 
+from harness.rule.finalized_rule_result_publisher import FinalizedRuleResultPublishing
 from harness.rule.rule_execution_finalizing import RuleExecutionFinalizing
 from harness.rule.rule_execution_instance import RuleExecutionInstance
 from harness.rule.rule_observation_collecting import RuleObservationCollecting
-from harness.rule.rule_result_event_publishing import RuleResultEventPublishing
 from harness.rule.rule_review_result import RuleReviewResult
 from harness.rule.rule_review_result_building import RuleReviewResultBuilding
-from harness.rule.rule_review_result_persisting import RuleReviewResultPersisting
 from harness.run.run_state import RunState
 
 """
@@ -24,13 +23,11 @@ class RuleRunFinalizer(RuleExecutionFinalizing):
         self,
         observation_collector: RuleObservationCollecting,
         result_builder: RuleReviewResultBuilding,
-        result_persister: RuleReviewResultPersisting,
-        event_publisher: RuleResultEventPublishing,
+        publication: FinalizedRuleResultPublishing,
     ) -> None:
         self._observation_collector = observation_collector
         self._result_builder = result_builder
-        self._result_persister = result_persister
-        self._event_publisher = event_publisher
+        self._publication = publication
 
     def finalize(
         self,
@@ -46,6 +43,5 @@ class RuleRunFinalizer(RuleExecutionFinalizing):
             instance.provenance,
             observations,
         )
-        self._result_persister.persist(run_directory, result)
-        self._event_publisher.publish(events_path, result)
+        self._publication.publish(run_directory, events_path, result)
         return result

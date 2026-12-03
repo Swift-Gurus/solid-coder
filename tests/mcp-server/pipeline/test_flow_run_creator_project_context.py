@@ -13,6 +13,7 @@ for _directory in (_MCP_SERVER_DIRECTORY, _HEALTH_CONFIG_DIRECTORY):
         sys.path.insert(0, str(_directory))
 
 from flow_engine_config import FlowEngineConfig
+from harness.delegation.worker_mode import WorkerMode
 from health.config.solid_coder_config_loader import SolidCoderConfigLoading
 from pipeline.flow_run_creator import FlowRunCreator
 from session.project_context import DEFAULT_SESSION_ROOT
@@ -63,6 +64,28 @@ class TestFlowRunCreatorProjectContext(unittest.TestCase):
         project_directory = project_reader_type.return_value
         self.assertIs(factory.call_args.kwargs["project_directory"], project_directory)
         source_operations.assert_called_once_with(project_directory=project_directory)
+
+    def test_reads_parallel_worker_mode_from_the_current_project(self) -> None:
+        project = Path("/current-project")
+        loader = Mock(spec=SolidCoderConfigLoading)
+        startup = SolidCoderConfig(flow_engine=FlowEngineConfig())
+        project_config = SolidCoderConfig(
+            flow_engine=FlowEngineConfig(parallel_delegate=WorkerMode.SUBAGENT)
+        )
+        loader.load.side_effect = [startup, project_config]
+        with (
+            patch("pipeline.flow_run_creator.FlowRunOrchestratorFactory") as factory,
+            patch(
+                "pipeline.flow_run_creator.McpRequestContextProjectDirectoryReader"
+            ) as project_reader_type,
+        ):
+            project_reader_type.return_value.read.return_value = project
+            FlowRunCreator(Path("/plugin"), loader).create(object())
+
+            mode = factory.call_args.kwargs["parallel_delegate"]()
+
+        self.assertEqual(mode, WorkerMode.SUBAGENT)
+        loader.load.assert_called_with(cwd=project)
 
 
 if __name__ == "__main__":

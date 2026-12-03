@@ -7,6 +7,7 @@ from harness.condition.condition_parser import ConditionParser
 from harness.execution.turn_counted_transition import TurnCountedTransition
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.operation.comparison_operation_parser import ComparisonOperationParser
+from harness.run.run_started_transition import RunStartedTransition
 from harness.run.run_state_builder import RunStateBuilder
 from harness.run.run_state_event_router import RunStateEventRouter
 from harness.run.run_state_reconstructor import RunStateReconstructor
@@ -39,6 +40,7 @@ def make_run_state_reconstructor() -> RunStateReconstructor:
         state_builder=RunStateBuilder(),
         event_router=RunStateEventRouter(
             transitions={
+                "run_started": RunStartedTransition(),
                 "step_started": StepStartedTransition(),
                 "step_completed": StepCompletedTransition(
                     event_decoder=PydanticModelDecoder(
@@ -56,6 +58,7 @@ def make_run_state_reconstructor() -> RunStateReconstructor:
                 "turn_counted": TurnCountedTransition(),
                 "run_completed": RunStatusTransition(status="done"),
                 "run_timed_out": RunStatusTransition(status="timed_out"),
+                "run_cancelled": RunStatusTransition(status="cancelled"),
                 "step_attempt_failed": attempt_failed,
                 "step_rejected": StepRejectedTransition(
                     attempt_transition=attempt_failed

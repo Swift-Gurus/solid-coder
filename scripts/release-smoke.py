@@ -128,6 +128,130 @@ def check_mcp(
         )
 
 
+def check_linked_workflow_bundle(
+    interpreter: Path, plugin: Path, project: Path, environment: dict[str, str]
+) -> None:
+    discovery = """
+from pathlib import Path
+import sys
+package = Path(sys.argv[1])
+sys.path.insert(0, str(package / "mcp-server"))
+from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
+
+bundle = WorkflowCatalogFactory().make().resolve(
+    "solid-file-review-parallel", [str(package / "workflows")]
+)
+expected = package / "workflows/review/bundles/solid-file-review-parallel/workflow.yaml"
+if bundle is None or bundle.entry_path != expected.resolve():
+    raise RuntimeError("The installed parallel review bundle is not discoverable by ID")
+"""
+    found = run_process(
+        [str(interpreter), "-I", "-c", discovery, str(plugin)], "", project, environment
+    )
+    if found.returncode:
+        raise RuntimeError(found.stderr or found.stdout)
+    supervisor = run_process(
+        [
+            str(interpreter),
+            str(
+                plugin
+                / "mcp-server/harness/delegation/session/session_supervisor_process.py"
+            ),
+            "--help",
+        ],
+        "",
+        project,
+        environment,
+    )
+    if supervisor.returncode:
+        raise RuntimeError(supervisor.stderr or supervisor.stdout)
+    config = project / ".solid-coder"
+    config.mkdir(exist_ok=True)
+    (config / "config.toml").write_text(
+        "[feature_flags]\nflow_plain_text_response = false\n", encoding="utf-8"
+    )
+    work = config / "workflows"
+    documents = {
+        "release-smoke-worker": [
+            {"id": "verify", "prompt": "Verify the copied runtime."}
+        ],
+        "release-smoke-parent": [
+            {
+                "include": {"workflow": "release-smoke-worker"},
+                "as": "worker",
+                "delegate": "subagent",
+            }
+        ],
+    }
+    for name, steps in documents.items():
+        package = work / name
+        package.mkdir(parents=True)
+        (package / "workflow.yaml").write_text(
+            json.dumps({"id": name, "name": name, "max_turns": 4, "steps": steps}),
+            encoding="utf-8",
+        )
+    command = [str(interpreter), str(plugin / "mcp-server/flow_engine/server.py")]
+    parent = call_workflow_tool(
+        command,
+        project,
+        environment,
+        "flow_start",
+        {"flow": "release-smoke-parent", "isolated": True},
+    )
+    if parent.get("status") != "waiting" or len(parent.get("delegations", [])) != 1:
+        raise RuntimeError(
+            f"Installed parent did not offer one linked worker: {parent}"
+        )
+    offer = parent["delegations"][0]
+    child = call_workflow_tool(
+        command, project, environment, offer["tool"], offer["arguments"]
+    )
+    completed = call_workflow_tool(
+        command,
+        project,
+        environment,
+        "flow_next",
+        {"run_id": child["run_id"], "outputs": {child["steps"][0]["instance_id"]: {}}},
+    )
+    joined = call_workflow_tool(
+        command, project, environment, "flow_next", {"run_id": parent["run_id"]}
+    )
+    if [completed.get("status"), joined.get("status")] != ["done", "done"]:
+        raise RuntimeError(
+            f"Installed linked workflow did not settle: {completed}, {joined}"
+        )
+
+
+def call_workflow_tool(
+    command: list[str],
+    project: Path,
+    environment: dict[str, str],
+    tool: str,
+    arguments: dict[str, Any],
+) -> dict[str, Any]:
+    result = run_process(
+        command,
+        json.dumps(
+            {
+                "id": 1,
+                "jsonrpc": "2.0",
+                "method": "tools/call",
+                "params": {"name": tool, "arguments": arguments},
+            }
+        )
+        + "\n",
+        project,
+        environment,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr or result.stdout)
+    response = json.loads(result.stdout)
+    payload = response.get("result", {})
+    if not payload.get("content") or payload.get("isError"):
+        raise RuntimeError(f"Installed workflow tool returned an error: {response}")
+    return json.loads(payload["content"][0]["text"])
+
+
 def check_hook(
     command: str, project: Path, environment: dict[str, str], *, invalid_config: bool
 ) -> None:
@@ -258,6 +382,21 @@ def smoke(root: Path, interpreter: Path) -> list[str]:
             print("PASS write gate invalid-config denial", flush=True)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             failures.append(f"write gate invalid-config denial: {error}")
+        try:
+            check_linked_workflow_bundle(interpreter, plugin, project, environment)
+            print(
+                "PASS installed parallel workflow discovery and linked execution",
+                flush=True,
+            )
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            KeyError,
+            IndexError,
+            subprocess.SubprocessError,
+        ) as error:
+            failures.append(f"installed parallel workflow: {error}")
     return failures
 
 
@@ -290,7 +429,7 @@ def main() -> int:
     if failures:
         return 1
     print(
-        "Release smoke passed: copied package, Desktop Python, both hosts, all hook startups and config-error denial"
+        "Release smoke passed: copied package, Desktop Python, both hosts, all hook startups, config-error denial, and linked workflows"
     )
     return 0
 

@@ -197,6 +197,12 @@ def run_claude_bare(
     runner: SubprocessJsonRunning = _default_subprocess_runner,
     event_parser: EventParsing = _default_event_parser,
     tool_output_token_limit: int | None = None,
+    strict_mcp_config: bool = False,
+    built_in_tools: str | None = None,
+    bare_session: bool = True,
+    session_settings: str | None = None,
+    session_agents: str | None = None,
+    session_agent: str | None = None,
 ) -> str | None:
     """Run claude -p in bare JSON mode and return the final result string.
 
@@ -206,13 +212,27 @@ def run_claude_bare(
     model is used. When cwd is non-empty the subprocess runs in that directory
     so its session transcript lands in the correct project folder.
     """
-    cmd = ["claude", "-p", prompt, "--output-format", "json", "--bare"]
+    cmd = ["claude", "-p", prompt, "--output-format", "json"]
+    if bare_session:
+        cmd.append("--bare")
+    else:
+        cmd += ["--setting-sources", "", "--permission-mode", "dontAsk"]
+    if session_settings is not None:
+        cmd += ["--settings", session_settings]
+    if session_agents is not None:
+        cmd += ["--agents", session_agents]
+    if session_agent is not None:
+        cmd += ["--agent", session_agent]
     if model:
         cmd += ["--model", model]
     if session_id:
         cmd += ["--session-id", session_id]
     if mcp_config:
         cmd += ["--mcp-config", mcp_config]
+    if strict_mcp_config:
+        cmd.append("--strict-mcp-config")
+    if built_in_tools is not None:
+        cmd += ["--tools", built_in_tools]
     if allowed_tools:
         cmd += ["--allowedTools", allowed_tools]
     if tool_output_token_limit is not None:

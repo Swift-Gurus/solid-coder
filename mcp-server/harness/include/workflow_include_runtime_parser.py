@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from harness.condition.condition_parsing import ConditionParsing
+from harness.delegation.worker_mode import WorkerMode
 from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 from harness.include.workflow_include_runtime import WorkflowIncludeRuntime
 from harness.include.workflow_include_runtime_parsing import (
@@ -91,6 +92,12 @@ class WorkflowIncludeRuntimeParser(WorkflowIncludeRuntimeParsing):
             if raw_condition is not None
             else None
         )
+        try:
+            delegate = WorkerMode(raw["delegate"]) if "delegate" in raw else None
+        except ValueError as error:
+            raise self._error_factory.create(
+                "Workflow include 'delegate' must be session or subagent"
+            ) from error
         defaults = WorkflowIncludeRuntime()
         if policy_source is not None:
             defaults = WorkflowIncludeRuntime(
@@ -118,6 +125,7 @@ class WorkflowIncludeRuntimeParser(WorkflowIncludeRuntimeParsing):
                 for name, expression in raw_bindings.items()
             ],
             condition=condition,
+            delegate=delegate,
             execution=self._execution_resolver.resolve(raw, defaults.execution),
             presentation=self._presentation_resolver.resolve(
                 raw,

@@ -24,6 +24,9 @@ from harness.step.step_source_annotating import StepSourceAnnotating
 from harness.step.step_source_collecting import StepSourceCollecting
 from harness.workflow.workflow_execution_declaration import WorkflowExecutionDeclaration
 from harness.workflow.workflow_execution_mode import WorkflowExecutionMode
+from harness.workflow.workflow_output_declaration_parser import (
+    WorkflowOutputDeclarationParser,
+)
 from harness.workflow.workflow_presentation_declaration import (
     WorkflowPresentationDeclaration,
 )
@@ -55,6 +58,7 @@ class FlowDefinitionResolver:
         step_mapper: StepDeclarationMapping,
         metric_normalizer: CoLocatedMetricNormalizing,
         rule_decoder: StructuredModelDecoding[RuleDeclaration],
+        output_parser: WorkflowOutputDeclarationParser,
         execution_resolver: StructuredModeResolver[
             WorkflowExecutionDeclaration,
             WorkflowExecutionMode,
@@ -79,6 +83,7 @@ class FlowDefinitionResolver:
         self._step_mapper = step_mapper
         self._metric_normalizer = metric_normalizer
         self._rule_decoder = rule_decoder
+        self._output_parser = output_parser
         self._execution_resolver = execution_resolver
         self._presentation_resolver = presentation_resolver
 
@@ -159,6 +164,7 @@ class FlowDefinitionResolver:
             source_path=source_path,
             sources=sources,
             workflow_ids=[workflow_id, *inclusion.workflow_ids],
+            outputs=self._output_parser.parse(raw.get("outputs"), source_path),
             rule=(
                 self._rule_decoder.decode(raw["rule"], "workflow rule declaration")
                 if raw.get("rule") is not None

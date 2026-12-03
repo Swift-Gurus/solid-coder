@@ -1,0 +1,43 @@
+id: acceptance-review-parent
+name: Acceptance review parent
+max_turns: 12
+steps:
+  - id: prepare
+    prompt: Prepare the supplied prospective review.
+    outputs:
+      - name: units
+        type: data
+        schema: {type: array, items: {type: object}}
+      - name: review_file
+        type: data
+        schema: {type: object}
+      - name: source_context
+        type: data
+        schema: {type: array, items: {type: object}}
+  - include: {workflow: acceptance-review-rule}
+    as: reviews
+    depends_on: [prepare]
+    for_each: "{{steps.prepare.outputs.units}}"
+    when:
+      ref: "{{item.enabled}}"
+      equals: true
+    with:
+      review_unit: "{{item}}"
+      review_file: "{{steps.prepare.outputs.review_file}}"
+      source_context: "{{steps.prepare.outputs.source_context}}"
+  - id: prepare_summary
+    depends_on: [prepare]
+    prompt: Prepare a report heading independently.
+    outputs:
+      - name: heading
+        type: data
+        schema: {type: string}
+  - id: summarize
+    depends_on: [reviews, prepare_summary]
+    prompt: |
+      Published results
+      {{workflows.reviews.results}}
+    outputs:
+      - name: report_ready
+        type: data
+        schema: {type: boolean}
