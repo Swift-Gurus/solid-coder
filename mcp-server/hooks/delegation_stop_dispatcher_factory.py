@@ -2,6 +2,8 @@
 
 from delegation_stop_dispatcher import DelegationStopDispatcher, StopDispatching
 from harness.delegation.delegation_attempt_policy import DELEGATION_MAX_ATTEMPTS
+from harness.delegation.delegation_database import DelegationDatabase
+from harness.delegation.delegation_driver_store import DelegationDriverStore
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_run_paths import DelegationRunPaths
 from harness.delegation.delegation_state_reader import DelegationStateReader
@@ -53,5 +55,6 @@ class DelegationStopDispatcherFactory:
             delegate,
             locator,
             DelegationStateReader(root, journal, journal, DELEGATION_MAX_ATTEMPTS),
+            DelegationDriverStore(root, DelegationDatabase(), session),
             run_id,
         )

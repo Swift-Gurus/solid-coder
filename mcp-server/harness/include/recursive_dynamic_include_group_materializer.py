@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from harness.condition.condition_decision_evaluating import ConditionDecisionEvaluating
 from harness.delegation.workflow_invocation_planner import WorkflowInvocationPlanning
 from harness.include.dynamic_include_group_materializing import (
     DynamicIncludeGroupMaterializing,
@@ -41,7 +42,7 @@ from harness.workflow.workflow_step_context_resolving import (
 solid-name: RecursiveDynamicIncludeGroupMaterializer
 solid-category: service
 solid-spec: [SPEC-037]
-solid-description: Materializes one dynamic include group and recursively expands descendants for each parent instance.
+solid-description: Produces the executable scopes and dependencies for a dynamic include hierarchy.
 """
 
 
@@ -57,6 +58,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         instance_collector: MaterializedWorkflowInstancesCollecting,
         dependency_rebaser: OwnedIncludeDependenciesRebasing,
         invocation_planner: WorkflowInvocationPlanning,
+        conditions: ConditionDecisionEvaluating,
     ) -> None:
         self._readiness_checker = readiness_checker
         self._items_resolver = items_resolver
@@ -67,6 +69,7 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
         self._instance_collector = instance_collector
         self._dependency_rebaser = dependency_rebaser
         self._invocation_planner = invocation_planner
+        self._conditions = conditions
 
     def materialize(
         self,
@@ -90,7 +93,13 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             else IncludeGroupRuntime(group=group, templates=templates)
         )
         if not self._readiness_checker.is_ready(runtime.group, run_state):
-            return IncludeGroupTreeMaterialization(steps=[], groups=[])
+            return IncludeGroupTreeMaterialization(
+                steps=[],
+                groups=[],
+                delegation_dependencies=[runtime.group.alias]
+                if group.delegation is not None or group.member_aliases
+                else [],
+            )
         binding_context = (
             self._context_resolver.resolve(
                 context,
@@ -110,14 +119,24 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             else [None]
         )
         if runtime.group.delegation is not None:
-            if runtime.group.alias in run_state.delegations.expanded:
-                return IncludeGroupTreeMaterialization(steps=[], groups=[runtime.group])
+            invocations = (
+                self._invocation_planner.plan(
+                    runtime.group.delegation, runtime.group, items, binding_context
+                )
+                if runtime.group.alias not in run_state.delegations.expanded
+                else []
+            )
+            outstanding = (
+                runtime.group.alias in run_state.delegations.expanded
+                and runtime.group.alias not in run_state.delegations.completed
+            )
             return IncludeGroupTreeMaterialization(
                 steps=[],
                 groups=[runtime.group],
-                invocations=self._invocation_planner.plan(
-                    runtime.group.delegation, runtime.group, items, binding_context
-                ),
+                delegation_dependencies=[runtime.group.alias]
+                if invocations or outstanding
+                else [],
+                invocations=invocations,
             )
         instance_steps = [
             self._included_steps_resolver.resolve(
@@ -155,6 +174,22 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
             else step
             for step in steps
         ]
+        owners = self._instance_collector.collect(steps)
+        if child_groups and not runtime.templates:
+            owners = [
+                owner
+                for iteration_index, item in enumerate(items)
+                if (
+                    owner := self._included_steps_resolver.resolve_owner(
+                        runtime.group,
+                        iteration_index,
+                        item,
+                        binding_context,
+                        self._conditions,
+                    )
+                )
+                is not None
+            ]
         nested_results = [
             self.materialize(
                 group=child_group,
@@ -166,9 +201,20 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
                 context=context,
             )
             for child_group in child_groups
-            for instance in self._instance_collector.collect(steps)
+            for instance in owners
+            if instance.condition is None
+            or not runtime.templates
+            or self._conditions.evaluate(
+                instance.condition, instance.condition_context
+            ).matched
+        ]
+        dependencies = [
+            alias
+            for result in nested_results
+            for alias in result.delegation_dependencies
         ]
         return IncludeGroupTreeMaterialization(
+            delegation_dependencies=dependencies,
             invocations=[
                 invocation
                 for result in nested_results
@@ -183,7 +229,11 @@ class RecursiveDynamicIncludeGroupMaterializer(DynamicIncludeGroupMaterializing)
                 ],
             ],
             groups=[
-                replace(runtime.group, member_ids=[step.id for step in steps]),
+                replace(
+                    runtime.group,
+                    member_ids=[step.id for step in steps],
+                    member_aliases=dependencies,
+                ),
                 *[
                     nested_group
                     for result in nested_results

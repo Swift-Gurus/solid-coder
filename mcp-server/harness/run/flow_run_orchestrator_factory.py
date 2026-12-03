@@ -39,6 +39,7 @@ from harness.delegation.delegation_attempt_policy import (
 )
 from harness.delegation.delegation_audit_projector import DelegationAuditProjector
 from harness.delegation.delegation_database import DelegationDatabase
+from harness.delegation.delegation_driver_store import DelegationDriverStore
 from harness.delegation.delegation_frontier import DelegationFrontier
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_owner_canceller import DelegationOwnerCanceller
@@ -71,12 +72,18 @@ from harness.delegation.session.session_capacity_controller import (
 from harness.delegation.session.session_lease_store import SessionLeaseStore
 from harness.delegation.session.session_supervisor_loop import SessionSupervisorLoop
 from harness.delegation.session.session_work_supervisor import SessionWorkSupervisor
+from harness.delegation.session_tracking_delegation_admission import (
+    SessionTrackingDelegationAdmission,
+)
 from harness.delegation.subagent.subagent_dispatch_presenter import (
     SubagentDispatchPresenter,
 )
 from harness.delegation.subagent.subagent_host_capability import SubagentHostCapability
 from harness.delegation.subagent.subagent_launch_failure_recorder import (
     SubagentLaunchFailureRecorder,
+)
+from harness.delegation.turn_limited_delegation_frontier import (
+    TurnLimitedDelegationFrontier,
 )
 from harness.delegation.worker_mode import WorkerMode
 from harness.environment.startup_context_resolver import StartupContextResolver
@@ -441,13 +448,14 @@ class FlowRunOrchestratorFactory:
                 ),
             ),
         )
+        timeout_messages = RunTimeoutMessageBuilder()
         completion_checker = RunCompletionChecker(
             delegations=delegation_state,
             event_appender=assembly.event_appender,
             active_run=active_run,
             exhaustion_evaluator=step_attempts,
             exhaustion_message_builder=AttemptExhaustionMessageBuilder(),
-            timeout_message_builder=RunTimeoutMessageBuilder(),
+            timeout_message_builder=timeout_messages,
             finalizer=rule_finalizer.build(assembly.event_appender),
         )
         attempt_failure_handler = AttemptFailureHandler(
@@ -574,6 +582,30 @@ class FlowRunOrchestratorFactory:
             ),
         )
         interpolation_guard = InterpolationGuard()
+        delegation_frontier = DelegationFrontier(
+            root=self._base_dir_resolver,
+            project=self._project_directory,
+            admissions=SessionTrackingDelegationAdmission(
+                journal,
+                DelegationDriverStore(
+                    self._base_dir_resolver, DelegationDatabase(), self._session_reader
+                ),
+                delegation_state,
+            ),
+            history=journal,
+            subagents=SubagentDispatchPresenter(
+                self._subagent_capabilities, journal, starts
+            ),
+            state=delegation_state,
+            sessions=session_dispatch,
+            locks=run_locks,
+            audit=DelegationAuditProjector(
+                delegation_paths,
+                assembly.event_appender,
+                parser,
+                WorkflowResultEnvelopeSerializer(),
+            ),
+        )
         execution_and_readiness_coordinator = ExecutionAndReadinessCoordinator(
             settlement=settlement,
             capacity=session_capacity,
@@ -582,23 +614,12 @@ class FlowRunOrchestratorFactory:
             interpolation_guard=interpolation_guard,
             run_snapshot_resolver=run_snapshot_resolver,
             completion_checker=completion_checker,
-            delegations=DelegationFrontier(
-                root=self._base_dir_resolver,
-                project=self._project_directory,
-                admissions=journal,
-                history=journal,
-                subagents=SubagentDispatchPresenter(
-                    self._subagent_capabilities, journal, starts
-                ),
-                state=delegation_state,
-                sessions=session_dispatch,
-                locks=run_locks,
-                audit=DelegationAuditProjector(
-                    delegation_paths,
-                    assembly.event_appender,
-                    parser,
-                    WorkflowResultEnvelopeSerializer(),
-                ),
+            delegations=TurnLimitedDelegationFrontier(
+                delegation_frontier,
+                self._base_dir_resolver,
+                journal,
+                delegation_state,
+                timeout_messages,
             ),
             phase_audit=AggregatePhaseAuditRecorder(
                 reader=PlainTextFileReader(),

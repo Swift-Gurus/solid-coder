@@ -75,9 +75,13 @@ class TestDelegationOwnerBoundaries:
             self.parent.next(run_id, self.batch.submissions(joined))["status"] == "done"
         )
 
-    def test_final_model_turn_prevents_new_admissions(self):
+    @pytest.mark.parametrize(
+        "step_count", (2, 4), ids=("without-consumer", "with-consumer")
+    )
+    def test_final_model_turn_prevents_new_admissions(self, step_count):
         parent = yaml.safe_load(self.parent_yaml.read_text())
         parent["max_turns"] = 1
+        parent["steps"] = parent["steps"][:step_count]
         self.parent_yaml.write_text(yaml.safe_dump(parent))
 
         run_id, closed = self._submit_preparation()

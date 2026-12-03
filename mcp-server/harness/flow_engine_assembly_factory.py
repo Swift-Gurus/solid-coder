@@ -1018,6 +1018,7 @@ class FlowEngineAssemblyFactory:
                         invocation_planner=WorkflowInvocationPlanner(
                             invocation_context, condition_evaluator
                         ),
+                        conditions=condition_evaluator,
                     )
                 ),
                 result_builder=DynamicWorkflowMaterializationBuilder(),

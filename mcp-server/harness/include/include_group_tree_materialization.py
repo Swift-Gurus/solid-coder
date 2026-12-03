@@ -19,3 +19,4 @@ class IncludeGroupTreeMaterialization:
     steps: list[StepDef]
     groups: list[IncludeAliasGroup]
     invocations: list[WorkflowInvocation] = field(default_factory=list)
+    delegation_dependencies: list[str] = field(default_factory=list)

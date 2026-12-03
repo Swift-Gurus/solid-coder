@@ -40,7 +40,7 @@ class DelegationFrontierAdvancing(Protocol):
 solid-name: DelegationFrontier
 solid-category: service
 solid-spec: [SPEC-080]
-solid-description: Records admitted expansions before handoff and rebuilds their audit projection before each offer.
+solid-description: Advances a run's ready delegations and exposes pending worker calls.
 """
 
 

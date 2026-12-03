@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from harness.condition.condition_decision_evaluating import ConditionDecisionEvaluating
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.include.included_workflow_dependencies_resolving import (
     IncludedWorkflowDependenciesResolving,
@@ -59,38 +60,14 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
         item: object,
         context: WorkflowRunContext,
     ) -> list[StepDef]:
-        invocation = self._invocation_context.build(
+        workflow_instance = self._resolve_instance(
             group,
+            templates,
             iteration_index,
+            item,
             self._invocation_context.scope(context, item),
         )
-        instance_prefix = invocation.instance_id
-        step_identities = IncludedWorkflowStepIdentities(
-            entries=[
-                self._identity_resolver.resolve(
-                    template.id,
-                    group.alias,
-                    instance_prefix,
-                )
-                for template in templates
-            ]
-        )
-        workflow_instance = IncludedWorkflowInstance(
-            alias=group.alias,
-            instance_id=instance_prefix,
-            source_index=iteration_index,
-            source_item=item,
-            owner_instance_id=group.runtime_owner_instance_id,
-            condition=group.condition,
-            condition_context=invocation.item_context,
-            inputs=invocation.inputs,
-            steps=step_identities,
-            rule_workflow=group.rule_workflow,
-            for_each=group.for_each,
-            execution=group.execution,
-            presentation=group.presentation,
-            combined_presentation=group.combined_presentation,
-        )
+        step_identities = workflow_instance.steps
         condition_identities = {
             entry.declaration_id: entry.local_step_id
             for entry in step_identities.entries
@@ -119,3 +96,54 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
             )
             for template in templates
         ]
+
+    def resolve_owner(
+        self,
+        group: IncludeAliasGroup,
+        iteration_index: int,
+        item: object,
+        context: WorkflowRunContext,
+        conditions: ConditionDecisionEvaluating,
+    ) -> IncludedWorkflowInstance | None:
+        item_context = self._invocation_context.scope(context, item)
+        if (
+            group.condition is not None
+            and not conditions.evaluate(group.condition, item_context).matched
+        ):
+            return None
+        return self._resolve_instance(group, [], iteration_index, item, item_context)
+
+    def _resolve_instance(
+        self,
+        group: IncludeAliasGroup,
+        templates: list[StepDef],
+        iteration_index: int,
+        item: object,
+        item_context: WorkflowRunContext,
+    ) -> IncludedWorkflowInstance:
+        invocation = self._invocation_context.build(
+            group, iteration_index, item_context
+        )
+        return IncludedWorkflowInstance(
+            alias=group.alias,
+            instance_id=invocation.instance_id,
+            source_index=iteration_index,
+            source_item=item,
+            owner_instance_id=group.runtime_owner_instance_id,
+            condition=group.condition,
+            condition_context=invocation.item_context,
+            inputs=invocation.inputs,
+            steps=IncludedWorkflowStepIdentities(
+                entries=[
+                    self._identity_resolver.resolve(
+                        template.id, group.alias, invocation.instance_id
+                    )
+                    for template in templates
+                ]
+            ),
+            rule_workflow=group.rule_workflow,
+            for_each=group.for_each,
+            execution=group.execution,
+            presentation=group.presentation,
+            combined_presentation=group.combined_presentation,
+        )
