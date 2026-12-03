@@ -109,6 +109,24 @@ needed the same synthetic state directory as the MCP subprocess. A short
 configured probe passed after both fixes before the three cases were rerun.
 [Probe metrics](../../../../../.solid-coder/.artifacts/test/live-cases/33998634a40c41d5aed15325d4446dab/case-metrics.json)
 
+## Version 1.7.28 follow-up review
+
+The review covered all 208 Python files in the original SPEC-080 change. Regression cases reproduced and then verified nested include ownership, admission at the model-turn limit, and Stop protection for an isolated run driven by an unbound session. Additional checks covered recovery after a supervisor exits between failure and retry, early flat retry, terminal driver retirement, and the ten-second worker registration deadline.
+
+The journal now exposes narrow roles for admission, reads, attempts, publication, and worker selection. Production composition supplies each caller's role. The aggregate SOLID review first reported severe OCP, then severe DRY on an intermediate forwarding façade. The final typed bundle was compliant overall, including OCP, DRY, and LSP. Independent re-review confirmed the production and test-support findings were resolved. [Final journal result](../../../../../.solid-coder/.artifacts/review/spec-080-followup/journal-after/2fb4d7823d4d45f892112d2e7f6b4d17/results/review/result.json)
+
+The final configured Codex run at `b4f8ae07` passed all three cases in 146.37 seconds. A test-only rendezvous proves that both workflows are running before either can finish. Native traces identify each worker and its own `flow_next` submissions.
+
+| Mode | Elapsed | Model turns | Evidence |
+| --- | ---: | ---: | --- |
+| Sessions | 33.41 s | 14 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/637dbe3d391142529ebeb417554af9e6/case-metrics.json) |
+| Subagents | 53.01 s | 21 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/ba146890ec65463d91de8401b9623fbe/case-metrics.json) |
+| Session with nested subagents | 59.93 s | 30 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/f14a5cba29424288b42c854f1a0ba559/case-metrics.json) · [Stop decisions](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/nested/20261203T165828Z-6ae8ec0b/active-stop.json) |
+
+The Python shell-write guard was verified with raw `exec_command` and normalized `Bash` payloads through the packaged hook. The YAML loader was checked by running both the flow and block forms of `execution.mode` through production MCP. Both forms yielded the same two workflow offers and the same independent parent step.
+
+The final `mise run release:check` passed in 324.09 seconds, including release lint, all five non-live test groups, and the installed-package check. Ruff lint and formatting passed for the changed paths. The separate repository-wide formatting check reported the same 42 baseline files, none in the release diff.
+
 ### Planning baseline
 
 - The original delegation suite had 3 passing and 8 failing cases. The failures
