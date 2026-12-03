@@ -23,22 +23,18 @@ steps:
       declared by the supplied unit.
 
       1. For each method, identify its primary externally meaningful action.
-      2. Represent `action` as a single action verb, not a description,
-         sentence, or method name.
-      3. Set `is_lifecycle` to true when the method is an initializer,
-         deinitializer, or factory method. Otherwise set it to false.
-      4. Include another action for the same method only when it performs
+      2. Include another action for the same method only when it performs
          another independently changeable responsibility.
-      5. Do not create separate actions for calls, branches, fallbacks,
+      3. Do not create separate actions for calls, branches, fallbacks,
          collection operations, cache operations, formatting primitives, or
          storage primitives that merely implement another action.
-      6. Include nonempty reasoning and direct source evidence for every action.
-      7. Produce one complete `actions` array after classifying every method.
+      4. Record distinct primary actions from different methods separately, even when their verbs are synonyms.
     outputs:
       - name: actions
         type: data
         schema:
           type: array
+          description: The complete set of classified actions, including lifecycle actions.
           items:
             type: object
             additionalProperties: false
@@ -52,21 +48,30 @@ steps:
               method:
                 type: string
                 minLength: 1
+                description: &method_name The name of the method as declared in the supplied unit.
 
               action:
                 type: string
                 minLength: 1
+                description: >-
+                  A single action verb expressing the externally meaningful operation.
+                  Do not give a description, sentence, or method identifier.
 
               is_lifecycle:
                 type: boolean
+                description: &lifecycle >-
+                  True for an initializer, deinitializer, or factory method.
+                  False for all other methods.
 
               reasoning:
                 type: string
                 minLength: 1
+                description: Explain why the action is externally meaningful for this method.
 
               evidence:
                 type: string
                 minLength: 1
+                description: Direct source evidence showing that the method performs this action.
 
     metrics:
       - id: verb_count
@@ -104,23 +109,14 @@ steps:
       Classify the instance-variable usage of every method declared by the
       supplied unit.
 
-      1. For every method, identify every instance variable it directly uses.
-         Use the variable names declared in the source.
-      2. Set `is_lifecycle` to true when the method is an initializer,
-         deinitializer, or factory method. Otherwise set it to false.
-      3. Set `is_orchestrator` to true only when the method coordinates
-         independently meaningful operations rather than using the variables
-         together to produce one cohesive outcome.
-      4. A method that uses variables from multiple areas to produce one cohesive
-         result is not an orchestrator.
-      5. Include nonempty reasoning and direct source evidence for every method.
-      6. Produce one complete `method_variable_usage` array after classifying
-         every method.
+      Inspect each method body to determine how its instance-variable uses
+      contribute to the operations it performs.
     outputs:
       - name: method_variable_usage
         type: data
         schema:
           type: array
+          description: One record per declared method, including methods that use no instance variables.
           items:
             type: object
             additionalProperties: false
@@ -135,27 +131,38 @@ steps:
               method:
                 type: string
                 minLength: 1
+                description: *method_name
 
               variables:
                 type: array
                 uniqueItems: true
+                description: >-
+                  Every instance variable the method directly uses, written with
+                  the name declared in the source. Use an empty array if none are used.
                 items:
                   type: string
                   minLength: 1
 
               is_lifecycle:
                 type: boolean
+                description: *lifecycle
 
               is_orchestrator:
                 type: boolean
+                description: >-
+                  True only if the method coordinates independently meaningful operations.
+                  False when it uses variables together to produce one cohesive outcome,
+                  even if the variables come from multiple areas.
 
               reasoning:
                 type: string
                 minLength: 1
+                description: Explain how the method uses its variables and why that usage supports the classification.
 
               evidence:
                 type: string
                 minLength: 1
+                description: Direct source evidence for the method's variable usage and classification.
 
     metrics:
       - id: cohesion_groups
@@ -216,14 +223,12 @@ steps:
          stakeholder only when the unit contains independently changeable
          behavior for that concern.
       6. Do not infer a stakeholder solely from a type or method name.
-      7. Include nonempty reasoning and direct source evidence for every
-         stakeholder.
-      8. Produce one complete `stakeholders` array after analyzing the unit.
     outputs:
       - name: stakeholders
         type: data
         schema:
           type: array
+          description: The complete set of stakeholder classifications for the supplied unit.
           items:
             type: object
             additionalProperties: false
@@ -236,10 +241,12 @@ steps:
               stakeholder:
                 type: string
                 minLength: 1
+                description: The stakeholder identified by the concern for which it can independently request changes.
 
               methods:
                 type: array
                 minItems: 1
+                description: Names of the methods implementing behavior that this stakeholder can require to change.
                 items:
                   type: string
                   minLength: 1
@@ -247,10 +254,12 @@ steps:
               reasoning:
                 type: string
                 minLength: 1
+                description: Explain why the stakeholder has an independent reason to request changes to these methods.
 
               evidence:
                 type: string
                 minLength: 1
+                description: Direct source evidence of the behavior that supports this stakeholder classification.
 
     metrics:
       - id: stakeholder_count
@@ -274,9 +283,11 @@ steps:
       - cohesion_groups
       - stakeholder_count
 
+    presentation:
+      context: "Reviewed unit: {{params.review_unit.target.name}}"
     prompt: |
-      Analyze whether unit `{{params.review_unit.target.name}}` is an SRP
-      facade or coordinator exception.
+      Use the assigned unit's source to determine whether it qualifies as an
+      SRP facade or coordinator exception.
 
       A class that only coordinates protocol-typed subsystems has one
       responsibility: coordination.
@@ -288,6 +299,3 @@ steps:
          branching on the unit's own mutable state.
       3. The unit creates no collaborators internally; every dependency is
          injected through its initializer.
-
-      Include nonempty reasoning and direct source evidence supporting the
-      classification.

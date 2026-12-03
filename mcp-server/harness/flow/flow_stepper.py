@@ -5,7 +5,6 @@ from __future__ import annotations
 from harness.execution.execution_and_readiness_coordinating import (
     ExecutionAndReadinessCoordinating,
 )
-from harness.flow.flat_retry_flow_next_result import FlatRetryFlowNextResult
 from harness.flow.flow_loading import FlowLoading
 from harness.flow.flow_next_result import FlowNextResult
 from harness.flow.flow_stepping import FlowStepping
@@ -17,6 +16,7 @@ from harness.run.run_snapshot_resolving import RunSnapshotResolving
 from harness.run.run_submission_assignment_annotator import (
     RunSubmissionAssignmentAnnotating,
 )
+from harness.submissions.flat_submission_recovery import FlatSubmissionRecovery
 
 """
 solid-name: FlowStepper
@@ -37,6 +37,7 @@ class FlowStepper(FlowStepping):
         execution_and_readiness_coordinator: ExecutionAndReadinessCoordinating,
         interpolation_guard: InterpolationGuarding,
         submission_assignments: RunSubmissionAssignmentAnnotating,
+        submission_recovery: FlatSubmissionRecovery,
     ) -> None:
         self._run_locator = run_locator
         self._metadata_store = metadata_store
@@ -46,6 +47,7 @@ class FlowStepper(FlowStepping):
         self._execution_and_readiness_coordinator = execution_and_readiness_coordinator
         self._interpolation_guard = interpolation_guard
         self._submission_assignments = submission_assignments
+        self._submission_recovery = submission_recovery
 
     def flow_next(
         self, outputs: dict | None = None, run_id: str | None = None
@@ -56,22 +58,40 @@ class FlowStepper(FlowStepping):
 
         snapshot, error = self._interpolation_guard.guard(
             lambda: self._run_snapshot_resolver.resolve(
-                location.events_path, flow_def, metadata.params
+                location.events_path,
+                flow_def,
+                metadata.params,
+                step_ids=metadata.presented_step_ids,
             )
         )
         if error is not None:
             return FlowNextResult(status="ready", error=error)
 
+        metadata, ready = self._submission_assignments.restore(
+            location.run_dir, metadata, snapshot.ready, snapshot.flow_def
+        )
         outcome = self._submission_advancer.submit(
             location.events_path,
             location.base_dir,
             location.run_id,
-            self._submission_assignments.annotate(location.run_dir, snapshot.ready),
+            ready,
             outputs or {},
             snapshot.flow_def,
         )
         if outcome.terminal is not None:
             return outcome.terminal
+
+        presented = metadata.presented_targets
+        if presented:
+            retry = self._submission_recovery.retry(
+                location,
+                snapshot,
+                ready,
+                presented,
+                include_instructions=not (outputs or {}).get("submissions"),
+            )
+            if retry is not None:
+                return retry
 
         execution = self._execution_and_readiness_coordinator.coordinate(
             location.base_dir,
@@ -85,10 +105,4 @@ class FlowStepper(FlowStepping):
         if execution.terminal is not None:
             return execution.terminal
         steps = self._submission_assignments.annotate(location.run_dir, execution.steps)
-        if outcome.previous_submission_ids is not None and steps:
-            return FlatRetryFlowNextResult(
-                status="ready",
-                steps=steps,
-                previous_ids=outcome.previous_submission_ids,
-            )
         return FlowNextResult(status="ready", steps=steps)

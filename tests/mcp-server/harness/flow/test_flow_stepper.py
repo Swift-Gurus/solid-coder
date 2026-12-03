@@ -70,7 +70,14 @@ class StubRunSnapshotResolver:
         self._snapshots = list(snapshots)
         self.call_count = 0
 
-    def resolve(self, events_path: str, flow_def: FlowDef, params: dict) -> RunSnapshot:
+    def resolve(
+        self,
+        events_path: str,
+        flow_def: FlowDef,
+        params: dict,
+        *,
+        step_ids: set[str] | None = None,
+    ) -> RunSnapshot:
         outcome = self._snapshots[self.call_count]
         self.call_count += 1
         if isinstance(outcome, Exception):
@@ -151,7 +158,11 @@ class FlowStepperFactory:
             submission_advancer=self.submission_advancer,
             execution_and_readiness_coordinator=self.execution_and_readiness_coordinator,
             interpolation_guard=self.interpolation_guard,
-            submission_assignments=Mock(annotate=lambda run_dir, steps: steps),
+            submission_assignments=Mock(
+                annotate=lambda run_dir, steps: steps,
+                restore=lambda run_dir, metadata, steps, flow_def: (metadata, steps),
+            ),
+            submission_recovery=Mock(),
         )
 
 

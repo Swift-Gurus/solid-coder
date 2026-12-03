@@ -47,19 +47,18 @@ class FlatSubmissionStepRenderer(BatchStepRendering):
             and step.authored_step.shared_prompt is not None
             for step in steps
         )
-        groups = self._grouping.group(steps, shared)
+        groups = self._grouping.group(steps)
         if shared and len(
             {(group.step.workflow_id, group.step.step_id) for group in groups}
         ) != len(groups):
             shared = False
-            groups = self._grouping.group(steps, shared)
         sections = []
         workflows: dict[str, list[str]] = {}
         indexes = {}
         assignments = []
         for number, group in enumerate(groups, start=1):
             section = (
-                self._shared_sections.render(group.step)
+                f"Step: {group.step.step_id}\n{self._shared_sections.render(group.step)}"
                 if shared
                 else self._sections.render(group.step, number)
             )
@@ -76,7 +75,7 @@ class FlatSubmissionStepRenderer(BatchStepRendering):
             "Each result must match its instruction's result schema. Use each ID at most once. "
             "Accepted assignments are already saved; do not resend them. "
             "For a rejected or omitted assignment, send its complete result, not a field-level patch. "
-            "You may submit a subset; all remaining assignments stay pending."
+            "You may submit a subset. The workflow advances after all results in the current batch are accepted."
         )
         if shared:
             workflow_text = "\n\n".join(

@@ -51,6 +51,9 @@ from testSupport.workflows.review.rules.dry.dry_reuse_classification import (
 from testSupport.workflows.review.validation.rule_instruction_block_reader import (
     RuleInstructionBlockReader,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 
@@ -112,6 +115,7 @@ class TestDryValidationFlow(unittest.TestCase):
 
         self.assertEqual(len(selection.steps), 1)
         selection_prompt = selection.steps[0].prompt
+        self.assertIn("Reviewed target name: PayrollLedger", selection_prompt)
         self.assertIn("SharedTaxFormatter", selection_prompt)
         self.assertNotIn("struct SharedTaxFormatter", selection_prompt)
         inspection = self.engine.flow_next(
@@ -145,6 +149,7 @@ class TestDryValidationFlow(unittest.TestCase):
             [step.step_id for step in target_analysis.steps],
             ["analyze_target_patterns"],
         )
+        self.assertIn("Reviewed unit: PayrollLedger", target_analysis.steps[0].prompt)
         exception = self.engine.flow_next(
             {target_analysis.steps[0].instance_id: self._target_analysis_output()}
         )
@@ -152,6 +157,7 @@ class TestDryValidationFlow(unittest.TestCase):
             [step.step_id for step in exception.steps],
             ["classify_exception"],
         )
+        self.assertIn("Reviewed unit: PayrollLedger", exception.steps[0].prompt)
         completed = self.engine.flow_next(
             {exception.steps[0].instance_id: self._exception_output()}
         )
@@ -194,25 +200,38 @@ class TestDryValidationFlow(unittest.TestCase):
         rule = (_PROJECT_ROOT / "references/principles/DRY/rule.md").read_text()
         reader = RuleInstructionBlockReader()
 
-        self.assertIn(
-            "EXACT — existing code covers 100% of the need",
-            classified.steps[0].prompt,
+        schema_reader = RulePromptSchemaReader()
+        candidate_instructions, candidate_fields = schema_reader.read(
+            classified.steps[0].prompt
         )
+        exact_definition = "EXACT — existing code covers 100% of the need"
+        self.assertIn(
+            exact_definition, candidate_fields["assessment.reuse.classification"]
+        )
+        self.assertNotIn(exact_definition, candidate_instructions)
         duplicate_instructions = reader.detection(rule, "DRY-2", "Inlined Duplication")
         prompt = target_analysis.steps[0].prompt
-        for classification in (
-            "IDENTICAL — same logic, same types, different names only",
-            "SIMILAR — overlapping logic with meaningful differences (not a violation)",
-        ):
-            self.assertIn(classification, duplicate_instructions)
-            self.assertIn(classification, prompt)
+        instructions, fields = schema_reader.read(prompt)
+        identical_definition = (
+            "IDENTICAL — same logic, same types, different names only"
+        )
+        similar_definition = (
+            "SIMILAR — overlapping logic with meaningful differences (not a violation)"
+        )
+        self.assertIn(identical_definition, duplicate_instructions)
+        self.assertIn(
+            identical_definition, fields["within_unit_duplicates.classification"]
+        )
+        self.assertNotIn(identical_definition, instructions)
+        self.assertIn(similar_definition, duplicate_instructions)
+        self.assertIn(similar_definition, instructions)
         self.assertIn(
             "STRUCTURAL — same algorithm, different types (candidate for generics)",
             duplicate_instructions,
         )
         self.assertIn(
             "STRUCTURAL — same algorithm with different types or parameterizable values",
-            prompt,
+            fields["within_unit_duplicates.classification"],
         )
         for clarification in (
             "Compare the algorithm separately from its business-domain names.",
@@ -350,15 +369,17 @@ class TestDryValidationFlow(unittest.TestCase):
 
         self.assertEqual(len(classification.steps), 1)
         prompt = classification.steps[0].prompt
+        _, fields = RulePromptSchemaReader().read(prompt)
         self.assertTrue(classification.steps[0].step_id.endswith("classify_candidate"))
-        self.assertIn("NOT_SUITABLE", prompt)
+        reuse_classification = fields["assessment.reuse.classification"]
+        self.assertIn("NOT_SUITABLE", reuse_classification)
         self.assertIn(
             "PARTIAL — the implementations share a concrete portion of behavior that can be extracted into a common abstraction",
-            prompt,
+            reuse_classification,
         )
         self.assertIn(
             "Identify that shared portion and the differences, with source evidence.",
-            prompt,
+            reuse_classification,
         )
         self.assertNotIn(
             "some overlap but serves a genuinely different purpose", prompt

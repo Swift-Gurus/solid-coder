@@ -21,18 +21,20 @@ steps:
     prompt: |
       Read the selected file with your normal file-reading tool and inspect only the selected declaration identified in this task's context. Complete this inspection before classifying the candidate. Do not ask MCP to load it, search again, count findings, or decide severity.
 
-      Return concise reasoning about what the inspected declaration actually implements and evidence quoting or precisely citing its relevant executable statements. If it contains only declarations or signatures, state that explicitly in both reasoning and evidence. Evidence must identify the inspected candidate path.
+      If the inspected source contains only declarations or signatures, state that explicitly in both reasoning and evidence.
     outputs:
       - name: reasoning
         type: data
         schema:
           type: string
           minLength: 1
+          description: Concisely explain what the inspected declaration actually implements.
       - name: evidence
         type: data
         schema:
           type: string
           minLength: 1
+          description: Identify the inspected candidate path and quote or precisely cite relevant executable statements when present.
 
   - id: classify_candidate
     depends_on: [inspect_candidate]
@@ -47,23 +49,11 @@ steps:
 
       Make two independent classifications. A candidate may be directly reusable without duplicating any implemented logic.
 
-      Reuse classification — choose exactly one:
-      - EXACT — existing code covers 100% of the need, could be used directly.
-      - EXTENSIBLE — existing code covers the core need, could be extended (via protocol extension, overload, or configuration) to cover the rest.
-      - PARTIAL — the implementations share a concrete portion of behavior that can be extracted into a common abstraction, while their remaining behavior stays separate. Identify that shared portion and the differences, with source evidence.
-      - NOT_SUITABLE — source inspection establishes only coincidental similarity or behavior that must remain separate; the candidate is not suitable for reuse.
-
-      Implementation-duplication classification — choose exactly one:
-      - IDENTICAL — the same logic and concrete types appear with names or locations changed only.
-      - STRUCTURAL — the same algorithm or control flow appears with different concrete types.
-      - SIMILAR — there is overlap, but meaningful differences mean it is not a duplication violation.
-      - NOT_DUPLICATE — source inspection establishes no duplicated implemented logic.
-
       Choose IDENTICAL or STRUCTURAL only when the completed inspection cites executable statements from concrete implementation bodies in both the reviewed target and candidate. If either side has no implementation body, duplication MUST be NOT_DUPLICATE. Similar names, responsibilities, declarations, or signatures are never implementation duplication.
 
-      A conformer is not a reusable replacement for its protocol: when the reviewed target is a protocol or interface and the candidate merely implements that contract, classify reuse as NOT_SUITABLE. Classify a protocol/conformer relationship without duplicated implementation as NOT_DUPLICATE even when their contracts or responsibilities are equivalent. Do not let either classification determine the other. Supply separate reasoning and evidence for both decisions, grounded in the completed inspection.
+      A conformer is not a reusable replacement for its protocol: when the reviewed target is a protocol or interface and the candidate merely implements that contract, classify reuse as NOT_SUITABLE. Classify a protocol/conformer relationship without duplicated implementation as NOT_DUPLICATE even when their contracts or responsibilities are equivalent. Do not let either classification determine the other.
 
-      For each decision, set `is_exception` only when that specific apparent finding matches one of these authored DRY exceptions:
+      Evaluate each apparent finding against the authored DRY exceptions:
 
       1. Intentionally specialized behavior with genuinely different domain semantics.
       2. Configuration or constants that must remain independently changeable.

@@ -49,30 +49,41 @@ steps:
       solid-description describes what the type does, when to use it, and what
       problem it solves, so someone searching for related concepts can find it.
 
-      Classify as:
-      - CAPABILITY: describes the capability at the interface level. Would the
-        sentence still be true if the implementation changed entirely?
-      - IMPLEMENTATION_DETAIL: names concrete implementation types, variables,
-        APIs, values, colors, layout details, composition steps, or wiring.
-      - VAGUE: lacks substance, such as "A view", "A service", or "Handles data".
-
     outputs:
       - name: classification
         type: data
         schema:
           type: object
+          description: Classify the quality of the assigned declaration's solid-description.
           additionalProperties: false
           required: [declaration_id, classification, additional_info]
           properties:
-            declaration_id: {type: string, minLength: 1}
-            classification: {enum: [CAPABILITY, IMPLEMENTATION_DETAIL, VAGUE]}
+            declaration_id:
+              type: string
+              minLength: 1
+              description: Copy the declaration ID supplied in this task's context.
+            classification:
+              enum: [CAPABILITY, IMPLEMENTATION_DETAIL, VAGUE]
+              description: |
+                CAPABILITY: describes the capability at the interface level.
+                Would the sentence still be true if the implementation changed entirely?
+                IMPLEMENTATION_DETAIL: names concrete implementation types, variables,
+                APIs, values, colors, layout details, composition steps, or wiring.
+                VAGUE: lacks substance, such as "A view", "A service", or "Handles data".
             additional_info:
               type: object
+              description: Reasoning and evidence supporting the description-quality classification.
               additionalProperties: false
               required: [reasoning, evidence]
               properties:
-                reasoning: {type: string, minLength: 1}
-                evidence: {type: string, minLength: 1}
+                reasoning:
+                  type: string
+                  minLength: 1
+                  description: Explain how the supplied solid-description meets the selected criterion.
+                evidence:
+                  type: string
+                  minLength: 1
+                  description: Quote or identify the wording in the solid-description that supports your classification.
 
   - id: bind_descriptions
     type: operation

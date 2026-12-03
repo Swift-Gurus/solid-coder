@@ -28,6 +28,10 @@ class TestFlatArraySubmissionRecovery(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        self.deferred_branch = (
+            Path(__file__).resolve().parents[3]
+            / "testSupport/mcp-server/harness/flat-array-submission/fixtures/deferred-branch/workflow.yaml"
+        )
         self.workflow = self.root / "workflow.yaml"
         self.workflow.write_text(
             textwrap.dedent("""
@@ -150,7 +154,7 @@ class TestFlatArraySubmissionRecovery(unittest.TestCase):
         self.assertIn("Rejected:", rendered)
         self.assertIn("array", rendered)
         self.assertIn("complete result", rendered)
-        self.assertIn("Accepted assignments are already saved", rendered)
+        self.assertIn("Accepted results are already saved", rendered)
         completed = self.engine.flow_next(
             outputs={
                 "submissions": [
@@ -298,6 +302,90 @@ class TestFlatArraySubmissionRecovery(unittest.TestCase):
         self.assertEqual([metric["value"] for metric in result["metrics"]], [2, 2, 2])
         self.assertEqual(
             [metric["severity"] for metric in result["metrics"]], ["SEVERE"] * 3
+        )
+
+    def test_flat_retries_finish_the_presented_batch_before_releasing_later_work(
+        self,
+    ) -> None:
+        started = self.engine.flow_start(str(self.deferred_branch), isolated=True)
+        self.assertEqual(
+            [step.submission_id for step in started.steps], ["a1", "a2", "a3"]
+        )
+        renderer = FlowResultRendererCreator().create()
+        polled = self.engine.flow_next(
+            outputs={"submissions": []}, run_id=started.run_id
+        )
+        self.assertIn("Classify these actions", renderer.render_next(polled))
+
+        remaining = self.engine.flow_next(
+            outputs={
+                "submissions": [
+                    {"id": "a1", "result": {"actions": ["load"]}},
+                    {"id": "a2", "result": {"method_variable_usage": "wrong"}},
+                ]
+            },
+            run_id=started.run_id,
+        )
+        self.assertIsNone(remaining.error)
+        self.assertEqual([step.submission_id for step in remaining.steps], ["a2", "a3"])
+        rendered = renderer.render_next(remaining)
+        self.assertIn("current batch", rendered)
+        self.assertIn("a2: Rejected", rendered)
+        self.assertIn("a3: Result missing", rendered)
+        self.assertNotIn("Classify this locked fixture", rendered)
+
+        status = self.engine.flow_status(started.run_id)
+        self.assertEqual(status.completed, ["classify_actions"])
+        self.assertEqual(
+            status.pending, ["classify_variable_usage", "classify_stakeholders"]
+        )
+
+        restarted = self.factory.build()
+        replayed = restarted.flow_next(run_id=started.run_id)
+        self.assertEqual([step.submission_id for step in replayed.steps], ["a2", "a3"])
+        replayed_instructions = renderer.render_next(replayed)
+        self.assertIn("Rejected:", replayed_instructions)
+        self.assertIn("Classify these methods", replayed_instructions)
+        self.assertIn("Classify these stakeholders", replayed_instructions)
+        self.assertNotIn("Classify these actions", replayed_instructions)
+        self.assertNotIn("Classify this locked fixture", replayed_instructions)
+        guessed = restarted.flow_next(
+            outputs={"submissions": [{"id": "a4", "result": {}}]},
+            run_id=started.run_id,
+        )
+        self.assertIn("unpresented", guessed.error)
+        corrected = restarted.flow_next(
+            outputs={
+                "submissions": [{"id": "a2", "result": {"method_variable_usage": []}}]
+            },
+            run_id=started.run_id,
+        )
+        self.assertEqual([step.submission_id for step in corrected.steps], ["a3"])
+        advanced = restarted.flow_next(
+            outputs={"submissions": [{"id": "a3", "result": {"stakeholders": []}}]},
+            run_id=started.run_id,
+        )
+        self.assertIsNone(advanced.error)
+        self.assertEqual([step.submission_id for step in advanced.steps], ["a4"])
+        self.assertIn("actions=1", advanced.steps[0].prompt)
+
+    def test_legacy_flat_run_holds_its_presented_batch_on_first_resume(self) -> None:
+        started = self.engine.flow_start(str(self.deferred_branch), isolated=True)
+        metadata_path = (
+            self.root / "runs/subagents" / started.run_id / "run-metadata.json"
+        )
+        metadata = json.loads(metadata_path.read_text())
+        del metadata["presented_submission_ids"]
+        metadata_path.write_text(json.dumps(metadata))
+
+        resumed = self.factory.build().flow_next(
+            outputs={"submissions": [{"id": "a1", "result": {"actions": ["load"]}}]},
+            run_id=started.run_id,
+        )
+        self.assertIsNone(resumed.error)
+        self.assertEqual([step.submission_id for step in resumed.steps], ["a2", "a3"])
+        self.assertIn(
+            "current batch", FlowResultRendererCreator().create().render_next(resumed)
         )
 
     def test_unpresented_ready_step_cannot_be_submitted_and_accepted_id_becomes_stale(

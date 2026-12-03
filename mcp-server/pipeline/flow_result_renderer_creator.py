@@ -61,32 +61,30 @@ class FlowResultRendererCreator(FlowResultRendererCreating):
         )
         serializer = JsonSerializer()
         shared_sections = SharedStepInstructionRenderer()
+        flat_renderer = FlatSubmissionStepRenderer(
+            grouping=FlatStepInstructionGrouper(
+                AggregateInstructionGrouper(
+                    AuthoredInstructionMatcher(shared_sections),
+                    AggregateInstructionGroupFactory(),
+                ),
+            ),
+            sections=FlatInstructionSectionRenderer(
+                schema_builder=schemas,
+                serializer=serializer,
+                instructions=shared_sections,
+            ),
+            shared_sections=shared_sections,
+            assignments=FlatAssignmentRenderer(),
+            applicability=AggregateApplicabilityRenderer(),
+            schema=FlatSubmissionSchemaRenderer(
+                schemas,
+                serializer,
+            ),
+        )
         step_renderer = SubmissionFormatStepRenderer(
             ready_selector=ready_selector,
             sibling_selector=sibling_selector,
-            flat_renderer=FlatSubmissionStepRenderer(
-                grouping=FlatStepInstructionGrouper(
-                    bound=AggregateInstructionGrouper(
-                        AuthoredInstructionMatcher(),
-                        AggregateInstructionGroupFactory(),
-                    ),
-                    shared=AggregateInstructionGrouper(
-                        AuthoredInstructionMatcher(shared_sections),
-                        AggregateInstructionGroupFactory(),
-                    ),
-                ),
-                sections=FlatInstructionSectionRenderer(
-                    schema_builder=schemas,
-                    serializer=serializer,
-                ),
-                shared_sections=shared_sections,
-                assignments=FlatAssignmentRenderer(),
-                applicability=AggregateApplicabilityRenderer(),
-                schema=FlatSubmissionSchemaRenderer(
-                    schemas,
-                    serializer,
-                ),
-            ),
+            flat_renderer=flat_renderer,
             nested_renderer=StepRenderer(
                 ready_step_selector=ready_selector,
                 sibling_batch_selector=sibling_selector,
@@ -100,9 +98,7 @@ class FlowResultRendererCreator(FlowResultRendererCreating):
         plain_text_renderer = FlowResultRenderer(
             step_renderer=step_renderer,
             terminal_message_resolver=TerminalMessageResolver(),
-            retry_renderer=FlatRetryRenderer(
-                step_renderer, ready_selector, sibling_selector
-            ),
+            retry_renderer=FlatRetryRenderer(flat_renderer),
         )
         return FlowResultRendererSelector(
             plain_text_renderer=plain_text_renderer,

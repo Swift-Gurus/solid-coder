@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from harness.execution.terminal_message_resolving import TerminalMessageResolving
+from harness.flow.flat_retry_flow_next_result import FlatRetryFlowNextResult
 from harness.flow.flow_next_result import FlowNextResult
 from harness.flow.flow_result_rendering import FlowResultRendering
 from harness.flow.flow_start_result import FlowStartResult
@@ -20,7 +21,7 @@ class FlowResultRenderer(FlowResultRendering):
         self,
         step_renderer: StepRendering,
         terminal_message_resolver: TerminalMessageResolving,
-        retry_renderer: TemplateValueRendering[FlowNextResult] | None = None,
+        retry_renderer: TemplateValueRendering[FlatRetryFlowNextResult] | None = None,
     ) -> None:
         self._step_renderer = step_renderer
         self._terminal_message_resolver = terminal_message_resolver
@@ -41,7 +42,7 @@ class FlowResultRenderer(FlowResultRendering):
         if message is not None:
             return message
         if (
-            result.previous_submission_ids is not None
+            isinstance(result, FlatRetryFlowNextResult)
             and self._retry_renderer is not None
         ):
             return self._retry_renderer.render(result)

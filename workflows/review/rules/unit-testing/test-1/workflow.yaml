@@ -12,6 +12,7 @@ steps:
         type: data
         schema:
           type: array
+          description: One test-type and performance classification per reviewed test.
           items:
             type: object
             additionalProperties: false
@@ -24,20 +25,32 @@ steps:
               test_type:
                 type: string
                 enum: [UNIT, INTEGRATION, UI, UNKNOWN]
+                description: >
+                  UNIT exercises one production component in isolation.
+                  INTEGRATION exercises behavior across production components or
+                  a real external system. UI exercises user-facing behavior
+                  through the app interface. UNKNOWN means the supplied source
+                  does not establish the test's purpose.
               is_performance_test:
                 type: boolean
                 description: Whether the test measures performance.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the behavior exercised establishes the test type and whether it measures performance.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the test body, dependencies, or measurement constructs that establish its purpose.
 
   - id: classify_shared_test_state
     type: agent
     depends_on: [classify_test_type]
+    presentation:
+      context: "Test types: {{steps.test_1.classify_test_type.outputs.tests}}"
     prompt: |
-      Identify state sources used or declared by the tests and classify
-      their isolation violations.
-
-      Test types: {{steps.test_1.classify_test_type.outputs.tests}}
+      Identify state sources used or declared by the supplied tests and
+      classify their isolation violations.
     outputs:
       - name: state
         type: data
@@ -89,17 +102,30 @@ steps:
                 items:
                   type: string
                   enum: [SHARED_MUTABLE_STATE, TEST_PROPERTY_NOT_RESET, SINGLETON_ACCESS]
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain the state source, its lifetime, and which isolation violations apply.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the declaration, access sites, and any relevant reset or recreation code.
       - name: additional_info
         type: data
         schema:
           type: object
+          description: Step-level reasoning and source evidence for the reviewed classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Summarize the rationale for the step-level classification.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the source that supports the step-level assessment.
 
   - id: isolation_shared_state
     type: metric

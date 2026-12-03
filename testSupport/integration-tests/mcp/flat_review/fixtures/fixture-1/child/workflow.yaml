@@ -16,3 +16,12 @@ steps:
       - name: evidence
         type: data
         schema: {type: string, minLength: 1}
+  - id: inspect_binding
+    when:
+      ref: "{{params.include_bound_task}}"
+      equals: true
+    prompt: "Review this specific instruction: {{params.target.fact}}"
+    outputs:
+      - name: decision
+        type: data
+        schema: {type: boolean}

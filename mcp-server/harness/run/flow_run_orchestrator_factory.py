@@ -107,6 +107,7 @@ from harness.step.batch_step_output_submission_mapper_factory import (
 )
 from harness.step.delegate_step_handler import DelegateStepHandler
 from harness.step.engine_step_drainer import EngineStepDrainer
+from harness.step.first_ready_step_selector import FirstReadyStepSelector
 from harness.step.operation_step_executor import OperationStepExecutor
 from harness.step.operation_step_runner_adapter import OperationStepRunnerAdapter
 from harness.step.pass_through_step_submission_validator import (
@@ -117,6 +118,9 @@ from harness.step.process_step_handler import ProcessStepHandler
 from harness.step.ready_step_executor import ReadyStepExecutor
 from harness.step.session_delegate_step_batch_runner import (
     SessionDelegateStepBatchRunner,
+)
+from harness.step.sibling_batch_step_selector_factory import (
+    SiblingBatchStepSelectorFactory,
 )
 from harness.step.single_instance_step_batch_runner import SingleInstanceStepBatchRunner
 from harness.step.step_batch_runner_registration import StepBatchRunnerRegistration
@@ -130,6 +134,7 @@ from harness.step.step_output_validator import StepOutputValidator
 from harness.step.step_process_execution_resolver import StepProcessExecutionResolver
 from harness.step.step_result_builder import StepResultBuilder
 from harness.step.step_skip_recorder import StepSkipRecorder
+from harness.submissions.flat_submission_recovery import FlatSubmissionRecovery
 from harness.validation.successful_validation_result_provider import (
     SuccessfulValidationResultProvider,
 )
@@ -225,8 +230,13 @@ class FlowRunOrchestratorFactory:
             )
         )
         metadata_store = RunMetadataStore()
-        submission_assignments = RunSubmissionAssignmentAnnotator(metadata_store)
         step_result_builder = StepResultBuilder()
+        submission_assignments = RunSubmissionAssignmentAnnotator(
+            metadata_store,
+            FirstReadyStepSelector(),
+            SiblingBatchStepSelectorFactory().make(),
+            step_result_builder,
+        )
         run_locator = ActiveRunLocator(
             base_dir_resolver=self._base_dir_resolver, active_run=active_run
         )
@@ -461,6 +471,9 @@ class FlowRunOrchestratorFactory:
             execution_and_readiness_coordinator=execution_and_readiness_coordinator,
             interpolation_guard=interpolation_guard,
             submission_assignments=submission_assignments,
+            submission_recovery=FlatSubmissionRecovery(
+                assembly.event_replayer, step_result_builder, completion_checker
+            ),
         )
         status_reader = FlowStatusReader(
             run_locator=run_locator,

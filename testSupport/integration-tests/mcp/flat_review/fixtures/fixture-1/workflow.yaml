@@ -21,3 +21,4 @@ steps:
           label: "{{item.name}}"
         with:
           target: "{{item}}"
+          include_bound_task: "{{params.include_bound_task}}"

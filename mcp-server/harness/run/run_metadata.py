@@ -18,3 +18,19 @@ class RunMetadata:
     params: dict
     submission_format: FlowSubmissionFormat = FlowSubmissionFormat.NESTED
     submission_targets: list[BatchSubmissionTarget] = field(default_factory=list)
+    presented_submission_ids: tuple[str, ...] | None = None
+
+    @property
+    def presented_targets(self) -> list[BatchSubmissionTarget] | None:
+        if self.presented_submission_ids is None:
+            return None
+        return [
+            target
+            for target in self.submission_targets
+            if target.label in self.presented_submission_ids
+        ]
+
+    @property
+    def presented_step_ids(self) -> set[str] | None:
+        targets = self.presented_targets
+        return {target.step_id for target in targets} if targets is not None else None

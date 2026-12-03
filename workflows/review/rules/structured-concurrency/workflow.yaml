@@ -13,22 +13,14 @@ rule:
 steps:
   - id: classify_concurrency_models
     type: agent
+    presentation: &unit_context
+      context: "Reviewed unit: {{params.review_unit.target.name}}"
     prompt: |
-      Classify the concurrency models used by unit
-      `{{params.review_unit.target.name}}`, whose source is already visible
-      in this session.
+      Classify the concurrency models used by the assigned unit, whose
+      source is already visible in this session.
 
-      Identify whether the type uses async functions, GCD dispatch, or
-      asynchronously invoked completion handlers. An ordinary closure is not
-      necessarily an asynchronous completion handler.
-
-      Classify legacy_bridge_only as true only when every GCD or asynchronous
-      callback usage is confined to a necessary bridge to an API without an
-      available native async alternative. A bridge does not exempt unrelated
-      dispatch or callback behavior elsewhere in the type.
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
+      Inspect the use sites of dispatch and callbacks to determine whether
+      they are part of a necessary legacy bridge.
     outputs:
       - name: verification
         type: data
@@ -63,23 +55,14 @@ steps:
 
   - id: classify_task_lifecycle
     type: agent
+    presentation: *unit_context
     prompt: |
-      Classify task creation in unit `{{params.review_unit.target.name}}`,
-      whose source is already visible in this session.
-
-      For each Task, Task.detached, or SwiftUI .task, classify its kind,
-      whether its handle is retained by its owner, whether that owner has
-      a cancellation path, and whether it belongs to test code.
-
-      A cancellation path connects the retained task to deinit, onDisappear,
-      or an applicable cleanup method. An unrelated cancel call is not enough.
+      Classify task creation in the assigned unit, whose source is already
+      visible in this session.
 
       SwiftUI's .task modifier has framework-managed cancellation. A separate
       Task or Task.detached created inside its closure does not inherit that
-      lifecycle management. Test code is exempt from task lifecycle checks.
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
+      lifecycle management.
     outputs:
       - name: verification
         type: data
@@ -115,26 +98,15 @@ steps:
 
   - id: classify_safety_bypasses
     type: agent
+    presentation: *unit_context
     prompt: |
       Classify every @unchecked Sendable and nonisolated(unsafe) annotation
-      in unit `{{params.review_unit.target.name}}`, whose source is already
-      visible in this session.
-
-      Identify the annotation kind and whether the annotated type itself
-      implements a synchronization primitive using OS-level constructs.
-      Merely containing a lock does not make a business type a
-      synchronization primitive.
+      in the assigned unit, whose source is already visible in this session.
 
       Mutable state can be stored inside a lock-owned state value, including
       OSAllocatedUnfairLock<State> held in a let property. Classify the
       synchronization behavior, not merely the presence of let or var.
       Lock-owned state without a bypass annotation is not a bypass observation.
-
-      The synchronization-primitive exception applies to @unchecked Sendable,
-      not to nonisolated(unsafe).
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
     outputs:
       - name: verification
         type: data
@@ -168,30 +140,15 @@ steps:
 
   - id: classify_sequential_awaits
     type: agent
+    presentation: *unit_context
     prompt: |
-      Classify await calls in unit `{{params.review_unit.target.name}}`,
-      whose source is already visible in this session.
+      Classify await calls in the assigned unit, whose source is already
+      visible in this session.
 
-      For each call, identify whether it has another sequential await in
-      the same function or closure scope. Classify whether running it
-      concurrently with those calls is constrained by a data dependency,
-      required ordering, or conflicting shared-state effects.
-
-      A data dependency includes producing a result consumed by another
-      call or consuming another call's result. Absence of a result dependency
-      alone does not establish independence.
-
-      Independence preserves synchronization and timing order as well as
-      returned values. A synchronization wait separates the await sequences
-      before and after it. Moving a delay ahead of preceding work changes
+      Check ordering and shared-state effects even when calls do not exchange
+      results. Moving a delay ahead of preceding work changes
       when that delay starts; classify that timing relationship as required
       ordering unless the source establishes that overlap is intended.
-
-      Keep one observation per await call, rather than per pair of calls.
-      The location identifies that source occurrence.
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
     outputs:
       - name: verification
         type: data
@@ -226,25 +183,16 @@ steps:
 
   - id: classify_bridges
     type: agent
+    presentation: *unit_context
     prompt: |
-      Classify blocking waits and continuations in unit
-      `{{params.review_unit.target.name}}`, whose source is already visible
-      in this session.
+      Classify blocking waits and continuations in the assigned unit, whose
+      source is already visible in this session.
 
-      For each synchronous blocking wait, classify whether it blocks
-      asynchronous execution or waits synchronously for an async result.
       Relevant mechanisms include DispatchSemaphore.wait, DispatchGroup.wait,
       and running a RunLoop to wait for completion.
 
-      For each checked or unsafe continuation, classify whether a native
-      async API is available for the wrapped operation and whether every
-      execution path resumes the continuation exactly once.
-
-      A necessary legacy bridge has no available native async alternative.
-      It still must resume exactly once and must not block async execution.
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
+      Inspect all paths of a necessary legacy bridge for blocking behavior
+      and for continuation resumption.
     outputs:
       - name: verification
         type: data
@@ -284,20 +232,12 @@ steps:
 
   - id: classify_durations
     type: agent
+    presentation: *unit_context
     prompt: |
-      Classify duration uses in unit `{{params.review_unit.target.name}}`,
-      whose source is already visible in this session.
+      Classify duration uses in the assigned unit, whose source is already
+      visible in this session.
 
-      For each timeout, delay, interval, or sleep, identify whether it uses
-      Task.sleep(nanoseconds:) or a raw integer time duration where a
-      Duration-based representation is available.
-
-      Numeric values constructing a Duration, such as .seconds(2), are typed
-      durations rather than raw duration uses. An unrelated integer is not
-      a duration observation. Keep one observation per source use.
-
-      Use VERIFIED when the evidence supports the complete classification.
-      Otherwise use UNABLE_TO_VERIFY with the missing evidence explained.
+      Trace integer values to determine whether they represent measured time.
     outputs:
       - name: verification
         type: data
@@ -335,9 +275,10 @@ steps:
       - independent_sequential_awaits
       - blocking_bridges
       - raw_duration_count
+    presentation: *unit_context
     prompt: |
-      This rule has no rule-wide exception. For unit
-      `{{params.review_unit.target.name}}`, classify is_exception as false.
+      This rule has no rule-wide exception. For the assigned unit,
+      classify is_exception as false.
       Necessary bridges, framework-managed task lifecycles, test lifecycle
       checks, and synchronization primitives are handled only by their
       corresponding metric conditions. They do not exempt unrelated metrics.

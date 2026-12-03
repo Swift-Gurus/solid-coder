@@ -68,18 +68,31 @@ steps:
                   integration scope. Preserve real components within that
                   scope; substitute dependencies at boundaries outside it,
                   regardless of the number of intervening components.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain the test scope, what the double replaces, and why any misuse applies.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the double binding, replaced behavior, or relevant interaction verification.
 
       - name: additional_info
         type: data
         schema:
           type: object
+          description: Step-level reasoning and source evidence for the reviewed classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Summarize the rationale for the step-level classification.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the source that supports the step-level assessment.
 
   - id: test_double_quality
     type: metric

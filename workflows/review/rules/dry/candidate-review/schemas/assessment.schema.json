@@ -1,5 +1,6 @@
 {
   "type": "object",
+  "description": "Independent reuse and implementation-duplication assessments for the inspected candidate and reviewed target.",
   "additionalProperties": false,
   "required": [
     "candidate_id",
@@ -20,6 +21,7 @@
     },
     "reuse": {
       "type": "object",
+      "description": "Assess whether the inspected candidate is suitable for reusing behavior in the reviewed target.",
       "additionalProperties": false,
       "required": [
         "classification",
@@ -30,6 +32,7 @@
       "properties": {
         "classification": {
           "type": "string",
+          "description": "EXACT — existing code covers 100% of the need, could be used directly. EXTENSIBLE — existing code covers the core need, could be extended (via protocol extension, overload, or configuration) to cover the rest. PARTIAL — the implementations share a concrete portion of behavior that can be extracted into a common abstraction, while their remaining behavior stays separate. Identify that shared portion and the differences, with source evidence. NOT_SUITABLE — source inspection establishes only coincidental similarity or behavior that must remain separate.",
           "enum": [
             "EXACT",
             "EXTENSIBLE",
@@ -38,20 +41,24 @@
           ]
         },
         "is_exception": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True only if this specific apparent reuse finding meets an authored DRY exception."
         },
         "reasoning": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Explain the reuse classification and exception decision independently of the duplication decision."
         },
         "evidence": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Cite the source from the completed inspection that directly supports the reuse decision."
         }
       }
     },
     "duplication": {
       "type": "object",
+      "description": "Assess whether the inspected candidate duplicates implemented logic in the reviewed target.",
       "additionalProperties": false,
       "required": [
         "classification",
@@ -62,6 +69,7 @@
       "properties": {
         "classification": {
           "type": "string",
+          "description": "IDENTICAL — the same logic and concrete types appear with names or locations changed only. STRUCTURAL — the same algorithm or control flow appears with different concrete types. SIMILAR — there is overlap, but meaningful differences mean it is not a duplication violation. NOT_DUPLICATE — source inspection establishes no duplicated implemented logic.",
           "enum": [
             "IDENTICAL",
             "STRUCTURAL",
@@ -70,15 +78,18 @@
           ]
         },
         "is_exception": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "True only if this specific apparent duplication finding meets an authored DRY exception."
         },
         "reasoning": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Explain the duplication classification and exception decision independently of the reuse decision."
         },
         "evidence": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Cite the source from the completed inspection that directly supports the duplication decision."
         }
       }
     }

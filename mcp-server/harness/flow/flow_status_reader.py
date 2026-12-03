@@ -59,6 +59,7 @@ class FlowStatusReader(FlowStatusReading):
                 location.events_path,
                 flow_def,
                 metadata.params,
+                step_ids=metadata.presented_step_ids,
             )
         except InterpolationError as exc:
             return FlowStatusResult(
@@ -85,6 +86,12 @@ class FlowStatusReader(FlowStatusReading):
             else None
         )
 
+        presented = metadata.presented_targets
+        pending_instance_ids = (
+            {target.instance_id for target in presented}
+            if presented is not None
+            else None
+        )
         return FlowStatusResult(
             flow=flow_def.name,
             run_id=location.run_id,
@@ -93,7 +100,12 @@ class FlowStatusReader(FlowStatusReading):
             max_turns=flow_def.max_turns,
             completed=list(snapshot.run_state.completed.keys()),
             running=list(snapshot.run_state.running),
-            pending=[i.step_id for i in snapshot.ready],
+            pending=[
+                instance.step_id
+                for instance in snapshot.ready
+                if pending_instance_ids is None
+                or instance.instance_id in pending_instance_ids
+            ],
             skipped=[
                 StepSkipStatus(
                     step_id=skip.step_id,

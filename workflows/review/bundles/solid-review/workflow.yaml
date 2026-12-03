@@ -7,14 +7,12 @@ steps:
   - id: capture_target
     type: agent
     prompt: |
-      Submit the review target identified in your prompt.
-      Use kind "file" with an absolute path, or kind "text" with the code.
-      Submit context_sources as an empty array; this entry point reviews one
-      explicit target rather than a prospective multi-file patch.
+      Review the one explicit target identified in your prompt.
     outputs:
       - name: target
         type: data
         schema:
+          description: The explicit file or code snippet identified in the review request.
           oneOf:
             - type: object
               additionalProperties: false
@@ -22,8 +20,10 @@ steps:
               properties:
                 kind:
                   const: file
+                  description: The file variant for a target identified by path.
                 path:
                   type: string
+                  description: The absolute path to the file under review.
 
             - type: object
               additionalProperties: false
@@ -31,17 +31,22 @@ steps:
               properties:
                 kind:
                   const: text
+                  description: The text variant for a target supplied as code.
                 text:
                   type: string
+                  description: The exact code supplied for review.
                 virtual_path:
                   type: string
+                  description: The optional source path associated with the supplied code.
                 file_extension:
                   type: string
+                  description: The optional file extension identifying the language of the supplied code.
       - name: context_sources
         type: data
         schema:
           type: array
           maxItems: 0
+          description: Submit an empty array because this entry point reviews one explicit target.
 
   - include:
       workflow: solid-file-review

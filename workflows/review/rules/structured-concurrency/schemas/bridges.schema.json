@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "One observation per synchronous blocking wait or checked or unsafe continuation in the assigned unit.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -15,35 +16,43 @@
         "enum": [
           "BLOCKING_WAIT",
           "CONTINUATION"
-        ]
+        ],
+        "description": "BLOCKING_WAIT for a synchronous wait, or CONTINUATION for a checked or unsafe continuation."
       },
       "blocks_async_execution": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "For BLOCKING_WAIT, true when the wait blocks asynchronous execution or waits synchronously for an async result. Otherwise false."
       },
       "native_async_available": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "For CONTINUATION, true if a native async API is available for the wrapped operation. Otherwise false."
       },
       "resumes_exactly_once": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "For CONTINUATION, true only when every execution path resumes the continuation exactly once. Otherwise false."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The precise source location of this blocking wait or continuation."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     },
     "oneOf": [
       {
         "properties": {
           "kind": {
-            "const": "BLOCKING_WAIT"
+            "const": "BLOCKING_WAIT",
+            "description": "Synchronous blocking wait. Supply blocks_async_execution."
           }
         },
         "required": [
@@ -53,7 +62,8 @@
       {
         "properties": {
           "kind": {
-            "const": "CONTINUATION"
+            "const": "CONTINUATION",
+            "description": "Checked or unsafe continuation. Supply native_async_available and resumes_exactly_once."
           }
         },
         "required": [

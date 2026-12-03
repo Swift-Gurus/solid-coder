@@ -118,13 +118,9 @@ class OutputSubmissionAdvancer:
                 return SubmissionOutcome(terminal=terminal)
 
         if not valid_instances:
-            return SubmissionOutcome(
-                previous_submission_ids=mapping.previous_submission_ids
-            )
+            return SubmissionOutcome()
 
         session_id = self._session_reader.read_session_id()
         self._output_recorder.record(events_path, ready, valid_outputs, session_id)
         run_state = self._turn_advancer.advance(events_path)
-        return SubmissionOutcome(
-            run_state=run_state, previous_submission_ids=mapping.previous_submission_ids
-        )
+        return SubmissionOutcome(run_state=run_state)

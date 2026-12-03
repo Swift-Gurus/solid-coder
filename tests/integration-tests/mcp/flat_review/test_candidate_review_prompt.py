@@ -67,8 +67,31 @@ class TestCandidateReviewPrompt(unittest.TestCase):
                 self.assertIn(candidate["source"]["path"], facts)
                 self.assertIn(candidate["source"]["unit"], facts)
         schema = json.loads(text[text.rfind("\n{") + 1 :])
-        contracts = [
-            json.dumps(value, sort_keys=True) for value in schema["$defs"].values()
+        definitions = schema["$defs"]
+        serialized_contracts = [
+            json.dumps(value, sort_keys=True) for value in definitions.values()
         ]
-        self.assertEqual(len(contracts), len(set(contracts)))
-        self.assertEqual(len(contracts), 2)
+        self.assertEqual(len(serialized_contracts), len(set(serialized_contracts)))
+        contracts = {
+            name.rsplit("/", 1)[0]: contract for name, contract in definitions.items()
+        }
+        self.assertEqual(len(contracts), len(definitions))
+        self.assertEqual(
+            set(contracts),
+            {
+                "dry_candidates/inspect_candidate",
+                "dry_candidates/classify_candidate",
+                "relationships/inspect_candidate",
+            },
+        )
+        relationship = contracts["relationships/inspect_candidate"]["properties"]
+        self.assertIn("concrete base", relationship["reasoning"]["description"])
+        self.assertIn(
+            "verification is unavailable", relationship["reasoning"]["description"]
+        )
+        self.assertIn(
+            "selected path and declaration", relationship["evidence"]["description"]
+        )
+        self.assertIn(
+            "guards, guarantees, or invariants", relationship["evidence"]["description"]
+        )

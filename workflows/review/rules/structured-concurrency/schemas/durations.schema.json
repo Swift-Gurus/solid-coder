@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "One observation per timeout, delay, interval, or sleep in the assigned unit.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -12,22 +13,27 @@
     ],
     "properties": {
       "uses_nanosecond_sleep": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if this occurrence uses Task.sleep(nanoseconds:). Otherwise false."
       },
       "is_raw_integer_duration": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if the occurrence represents time as a raw integer where a Duration-based representation is available. An integer argument in a Duration constructor such as .seconds(2) forms a typed duration."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The precise source location of this duration use."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     }
   }

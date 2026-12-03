@@ -18,6 +18,7 @@ class MetricValueDeclaration(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     type: MetricValueType
+    description: str | None = None
     minimum: MetricNumericBoundary | None = None
     maximum: MetricNumericBoundary | None = None
 

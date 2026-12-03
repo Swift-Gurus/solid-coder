@@ -50,41 +50,47 @@ steps:
       context: |
         {{steps.prepare_type_inspections.outputs.context}}
     prompt: |
-      Classify the purpose of each listed type inspection in unit
-      the assigned unit, using the source already visible
-      in this session and the recorded ownership facts below.
+      Classify the purpose of each listed type inspection in the assigned unit,
+      using the source already visible in this session and the recorded ownership
+      facts. Trace what the code does with the result of the inspection.
 
       A type check inspects the concrete type, interface, or protocol behind
-      an abstraction. Decide whether it bypasses that abstraction's contract:
-
-      - ABSTRACTION_BYPASS: subtype-specific behavior bypasses a contract
-        controlled by the project.
-      - REQUIRED_EXTERNAL_NARROWING: an externally imposed API supplies a
-        broader contract that must be narrowed to access the intended behavior.
-      - NON_BEHAVIORAL_INSPECTION: type information is reported without selecting
-        subtype-specific behavior, including diagnostic output.
-      - UNABLE_TO_VERIFY: the available evidence cannot establish the purpose.
+      an abstraction. Decide whether it bypasses that abstraction's contract.
 
       Choosing a built-in broad type for a project-controlled API does not make
       that API externally imposed. Ownership describes declarations, not the
       purpose of an inspection; an external type alone does not justify narrowing.
-      Preserve the recorded ownership facts. For each classification provide
-      additional_info with reasoning and direct source evidence.
+      Preserve the recorded ownership facts.
     outputs:
       - name: classification
         type: data
         schema:
           type: string
+          description: >-
+            Purpose of this inspection. Use ABSTRACTION_BYPASS when subtype-specific
+            behavior bypasses a project-controlled contract, REQUIRED_EXTERNAL_NARROWING
+            when an externally imposed API supplies a broader contract that must be
+            narrowed to access the intended behavior, NON_BEHAVIORAL_INSPECTION when
+            the inspection reports type information without selecting subtype-specific
+            behavior (including diagnostics), or UNABLE_TO_VERIFY when the available
+            evidence cannot establish the purpose.
           enum: [ABSTRACTION_BYPASS, REQUIRED_EXTERNAL_NARROWING, NON_BEHAVIORAL_INSPECTION, UNABLE_TO_VERIFY]
       - name: additional_info
         type: data
         schema:
           type: object
+          description: The reasoning and evidence for this inspection's classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Explain the inspection's purpose using the observed behavior and recorded ownership facts.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite direct source evidence showing the inspection and how its result is used, or the evidence gap that limits classification.
 
   - id: analyze_substitutability
     depends_on: [prepare_contract_members]
@@ -92,50 +98,35 @@ steps:
       context: |
         {{steps.prepare_contract_members.outputs.context}}
     prompt: |
-      Analyze only unit the assigned unit from the source
-      already visible in this model session. Do not inspect repository
+      Analyze only the assigned unit using source already visible in this session.
+      Distinguish class inheritance from protocol conformance. Evaluate the
+      listed implementations against their contracts using bodies in this unit.
+      Protocol requirements declared without bodies are not implementations.
+      Never inspect or report a conformer merely because the supplied unit
+      declares its protocol.
+
+      Consider helper behavior invoked by each listed implementation. Every
+      actual fatalError call is a violation, including conditional calls and
+      calls that are intentional or allegedly unreachable. Comments and literal
+      text mentioning fatalError are not calls. Do not inspect repository
       candidates, count metrics, choose severity, or submit findings.
-
-      ## Concrete inheritance trigger
-
-      Protocol conformance is not concrete inheritance. Set `has_inheritance` to
-      true only when this supplied unit inherits from a concrete base class and
-      declares an override. Return the base declaration name and useful exact
-      name variants as individual `relationship_terms`. When there is no such
-      relationship, set `has_inheritance` to false and return the supplied unit
-      name as the sole term; MCP will skip repository relationship analysis.
-
-      ## Contract implementations
-
-      - When an object conforms to an interface/protocol and have methods non-implemented or crashing, this breaks the contract
-      - Empty methods or vars. Meaning non implemented methods or var from the contract
-      - Methods/vars whose entire body is a crash assertion — the method exists only to satisfy protocol conformance, not to provide real behavior.
-        - fatalError, preconditionFailure, assertionFailure, fatalError("not implemented"), fatalError("abstract method"), fatalError("invalid state")
-
-      Classify each implementation as MEANINGFUL, EMPTY, or FATAL and identify
-      direct source evidence. EMPTY means the required behavior is unimplemented;
-      FATAL includes actual fatalError calls, directly or through a supported
-      helper call path, even when conditional or accompanied by other behavior.
-
-      Return one `contract_implementations` entry for each listed member ID,
-      copying its ID into `member`. These are implementations whose
-      bodies are present inside the supplied unit. Protocol requirements declared
-      without bodies are not implementations. Never inspect or report a conformer
-      merely because the supplied unit declares its protocol.
-
-      Consider helper behavior invoked by each listed implementation. Preserve
-      the supported call path in evidence when the implementation delegates to
-      a crashing helper. Every actual fatalError call is a violation, including
-      conditional calls; intentional or allegedly unreachable calls are not exempt.
-      Comments and literal text mentioning fatalError are not calls.
     outputs:
       - name: has_inheritance
         type: data
-        schema: {type: boolean}
+        schema:
+          type: boolean
+          description: >-
+            True only when the supplied unit inherits from a concrete base class
+            and declares an override. Otherwise false, which skips repository
+            relationship analysis.
       - name: relationship_terms
         type: data
         schema:
           type: array
+          description: >-
+            For qualifying inheritance, give the base declaration name and useful
+            exact name variants as separate search terms. Otherwise use the
+            supplied unit name as the sole term.
           minItems: 1
           items:
             type: string
@@ -145,16 +136,30 @@ steps:
         type: data
         schema:
           type: array
+          description: Return one classification entry for each listed member ID.
           items:
             type: object
             additionalProperties: false
             required: [member, classification, evidence]
             properties:
-              member: {type: string, minLength: 1}
+              member:
+                type: string
+                minLength: 1
+                description: Copy the listed ID for this member exactly.
               classification:
                 type: string
+                description: >-
+                  Use MEANINGFUL when the implementation provides real contract
+                  behavior, EMPTY when a method or property leaves the required
+                  behavior unimplemented, or FATAL when its entire body is a
+                  crash assertion (such as preconditionFailure or assertionFailure)
+                  or it calls fatalError directly or through a supported helper
+                  call path, even conditionally or alongside other behavior.
                 enum: [MEANINGFUL, EMPTY, FATAL]
-              evidence: {type: string, minLength: 1}
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite direct source evidence for the member, including the supported call path when it delegates to a crashing helper.
 
   - id: bind_contract_classifications
     type: operation
@@ -204,23 +209,21 @@ steps:
     when:
       ref: "{{steps.analyze_substitutability.outputs.has_inheritance}}"
       equals: true
+    presentation:
+      context: |
+        Reviewed subtype: {{params.review_unit.target.name}}
+        {{steps.present_relationship_candidates.outputs.text}}
     prompt: |
-      Account for every repository candidate shown below. Return exactly one
-      disposition for every `candidate_id`, copying that ID exactly.
-
-      Use INSPECT when the candidate may be the concrete base declaration or a
-      contract needed to compare reviewed subtype
-      `{{params.review_unit.target.name}}`. Use REJECT only when its name and
-      frontmatter description prove it cannot participate. Explain every
-      disposition from the shown metadata. Do not read source, omit or invent an
-      ID, classify a relationship, count violations, or choose severity.
-
-      {{steps.present_relationship_candidates.outputs.text}}
+      Compare each shown candidate's name and frontmatter description with the
+      assigned subtype's inheritance relationship. Keep plausible matches for
+      source inspection. Do not read source, classify a relationship, count
+      violations, or choose severity.
     outputs:
       - name: dispositions
         type: data
         schema:
           type: array
+          description: Return exactly one disposition for every repository candidate shown.
           maxItems: 20
           items:
             type: object
@@ -230,11 +233,22 @@ steps:
               candidate_id:
                 type: string
                 pattern: "^candidate-[1-9][0-9]*$"
+                description: Copy the presented candidate ID exactly.
               disposition:
                 type: string
+                description: >-
+                  Use INSPECT when the candidate may be the concrete base declaration
+                  or a contract needed for comparison. Use REJECT only when its name
+                  and frontmatter description establish that it cannot participate.
                 enum: [INSPECT, REJECT]
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the shown metadata supports this disposition.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the shown candidate name and frontmatter details that support the disposition.
 
   - id: validate_relationship_candidates
     type: operation
@@ -265,35 +279,30 @@ steps:
     when:
       ref: "{{steps.analyze_substitutability.outputs.has_inheritance}}"
       equals: true
+    presentation:
+      context: "Reviewed subtype: {{params.review_unit.target.name}}"
     prompt: |
       Use the completed repository inspections to classify contract violations
-      in reviewed subtype `{{params.review_unit.target.name}}`. The inspected
-      base contracts and reviewed subtype are already visible in this session.
+      in the assigned subtype. The inspected base contracts and reviewed subtype
+      are already visible in this session.
 
-      When no selected candidate was a relevant relationship, return an empty
-      `observations` array. Otherwise
-      classify each independently evidenced violation once. Identify its
-      candidate ID, member, exception status, reasoning, and source evidence.
+      Apply LSP-2 only to overrides declared in concrete class inheritance. A
+      subtype honors the base contract when it keeps the same or weaker preconditions,
+      the same or stronger postconditions, and preserves invariants.
 
-      When a class inherits from another class and overrides methods, the subtype must honor the base contract: same or weaker preconditions, same or stronger postconditions, preserved invariants.
-
-      **Trigger:** This metric only applies when `override` methods are detected in class inheritance. For protocol conformance without class inheritance, LSP-2 does not apply.
-
-      For each override, compare the base and subtype:
-
-      - NEW_GUARD — new guard clauses in the subtype not present in the base
-        strengthen a precondition.
-      - WEAKENED_POSTCONDITION — assertions or guarantees removed or relaxed in
-        the subtype weaken a postcondition.
-      - INVARIANT_VIOLATION — protected/private state exposed with public setters,
-        or validated state bypass, violates an invariant.
-
-      *Note*: If the base class source is not available for reading, flag as "unable to verify" rather than assuming compliant.
+      For each override, compare the base and subtype guards, guarantees, and
+      state access and validation. If the base class source is unavailable,
+      flag the comparison as "unable to verify" using the inspection's free-text
+      explanation. Base each classification on a supported comparison.
     outputs:
       - name: observations
         type: data
         schema:
           type: array
+          description: >-
+            One entry per independently evidenced violation. Return an empty array
+            when no selected candidate establishes a relevant relationship or no
+            comparison supports a violation.
           items:
             type: object
             additionalProperties: false
@@ -302,13 +311,31 @@ steps:
               candidate_id:
                 type: string
                 pattern: "^candidate-[1-9][0-9]*$"
+                description: Copy the supporting candidate ID from the completed repository inspections.
               classification:
                 type: string
+                description: >-
+                  Use NEW_GUARD for a guard added by the subtype that strengthens
+                  a base precondition, WEAKENED_POSTCONDITION for a base assertion
+                  or guarantee the subtype removes or relaxes, or INVARIANT_VIOLATION
+                  when the subtype exposes protected or private state through public
+                  setters or bypasses state validation.
                 enum: [NEW_GUARD, WEAKENED_POSTCONDITION, INVARIANT_VIOLATION]
-              member: {type: string, minLength: 1}
-              is_exception: {type: boolean}
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              member:
+                type: string
+                minLength: 1
+                description: Name the affected subtype override or property.
+              is_exception:
+                type: boolean
+                description: True when an applicable LSP exception is supported for this observation, otherwise false.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the subtype behavior differs from the base contract and why any exception applies.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite direct source evidence from the inspected contract and the reviewed subtype that supports this observation.
 
   - id: type_checks
     type: metric
@@ -415,26 +442,36 @@ steps:
   - id: classify_exception
     type: agent
     depends_on: [classify_type_inspections, bind_contract_classifications, classify_relationship_violations]
+    presentation:
+      context: "Reviewed unit: {{params.review_unit.target.name}}"
     prompt: |
-      Classify whether the supplied unit is a NoOp object. This exclusion does
-      not apply to actual fatalError calls, which are always violations.
+      Use only the completed type-check, relationship, and contract-implementation
+      analyses to decide whether the assigned unit provides no-op default
+      behavior, such as for testing or before initialization. The unit's name
+      must indicate that it is a NoOp and all contract members must be empty or
+      resolve to default values. Actual fatalError calls are always violations.
 
-      1. **NoOp objects** — objects that provide no-op default behaviour (turn-off for testing, or when not initialized)
-         - consider NoOps object if the name states it and 100% of methods/var from the contract are empty, or resolved to default values
-
-      Classify unit `{{params.review_unit.target.name}}` using only the completed
-      type-check, relationship, and contract-implementation analyses. Do not
-      inspect source again, recalculate a metric, or revise an earlier decision.
+      Do not inspect source again, recalculate a metric, or revise an earlier
+      decision.
     outputs:
       - name: is_exception
         type: data
-        schema: {type: boolean}
+        schema:
+          type: boolean
+          description: True if the assigned unit qualifies as a NoOp object, otherwise false.
       - name: additional_info
         type: data
         schema:
           type: object
+          description: The reasoning and evidence for the NoOp decision about the unit.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Explain how the unit's name and contract members support the NoOp decision.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the facts from the completed analyses that support the decision.

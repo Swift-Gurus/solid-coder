@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "Concurrency models used by the assigned unit. Supply at most one record.",
   "maxItems": 1,
   "items": {
     "type": "object",
@@ -15,28 +16,35 @@
     ],
     "properties": {
       "has_async": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the unit uses async functions. Otherwise false."
       },
       "has_gcd": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the unit uses Grand Central Dispatch. Otherwise false."
       },
       "has_async_callbacks": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the unit uses completion handlers invoked asynchronously. An ordinary closure does not qualify."
       },
       "legacy_bridge_only": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True only when every GCD use and asynchronous callback is confined to a necessary legacy bridge whose API has no native async alternative. Unrelated dispatch or callbacks anywhere in the unit make this false."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The declaration or use site that anchors the unit-wide classification."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     }
   }

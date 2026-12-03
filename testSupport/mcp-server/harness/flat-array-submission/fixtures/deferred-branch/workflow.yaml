@@ -1,0 +1,36 @@
+id: deferred-branch
+name: Deferred Branch
+max_turns: 8
+execution: {mode: aggregate}
+presentation: {mode: combined}
+rule: {}
+steps:
+  - id: classify_actions
+    prompt: Classify these actions.
+    outputs:
+      - name: actions
+        type: data
+        schema: {type: array, items: {type: string}}
+    metrics:
+      - id: action_count
+        metric_id: ACTIONS
+        value: {type: integer, minimum: 0}
+        scoring:
+          source: actions
+          severe: {operator: greater_than_or_equal, value: 2}
+  - id: classify_variable_usage
+    prompt: Classify these methods.
+    outputs:
+      - name: method_variable_usage
+        type: data
+        schema: {type: array, items: {type: string}}
+  - id: classify_stakeholders
+    prompt: Classify these stakeholders.
+    outputs:
+      - name: stakeholders
+        type: data
+        schema: {type: array, items: {type: string}}
+  - id: classify_exception
+    type: exception
+    depends_on: [action_count]
+    prompt: Classify this locked fixture with actions={{steps.action_count.outputs.value}}.

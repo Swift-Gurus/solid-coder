@@ -12,6 +12,4 @@ solid-description: Contract for grouping flat task instructions with their exist
 
 
 class FlatStepInstructionGrouping(Protocol):
-    def group(
-        self, steps: list[StepResult], shared: bool
-    ) -> list[AggregateInstructionGroup]: ...
+    def group(self, steps: list[StepResult]) -> list[AggregateInstructionGroup]: ...

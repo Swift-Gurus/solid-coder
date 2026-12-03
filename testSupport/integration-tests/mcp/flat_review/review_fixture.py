@@ -20,12 +20,14 @@ class FlatReviewFixture:
     parameters: dict
     decoder: StructuredModelDecoding[dict]
 
-    def start(self) -> dict:
+    def start(
+        self, flow: str = "solid-gate-on-write", params: dict | None = None
+    ) -> dict:
         response = self.client.call(
             "flow_start",
             {
-                "flow": "solid-gate-on-write",
-                "params": self.parameters,
+                "flow": flow,
+                "params": self.parameters if params is None else params,
                 "isolated": True,
             },
         )

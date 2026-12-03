@@ -29,17 +29,7 @@ class TestInheritedCombinedPrompt(unittest.TestCase):
         )
 
     def test_parent_combined_applies_without_a_child_context_marker(self) -> None:
-        response = self.case.client.call(
-            "flow_start",
-            {"flow": str(self.fixture / "workflow.yaml"), "isolated": True},
-        )
-        started = self.case.decoder.decode(response["result"], "flow_start")
-        prepare = re.search(r"\b(a\d+): target", started["instructions"]).group(1)
-
-        ready = self.case.submit_results(
-            started,
-            [{"id": prepare, "result": {"targets": self.parameters["targets"]}}],
-        )
+        ready = self._prepare_targets(include_bound_task=False)
 
         self.assertEqual(ready["status"], "ready")
         text = ready["instructions"]
@@ -70,3 +60,57 @@ class TestInheritedCombinedPrompt(unittest.TestCase):
                 for other, fact in expected.items():
                     if other != target:
                         self.assertNotIn(fact, facts)
+
+    def test_differing_bound_instructions_preserve_neighboring_shared_guidance(
+        self,
+    ) -> None:
+        ready = self._prepare_targets(include_bound_task=True)
+
+        self.assertEqual(ready["status"], "ready")
+        text = ready["instructions"]
+        self.assertEqual(
+            text.count("Inspect the supplied fact for the assigned target."), 1
+        )
+        self.assertEqual(text.count('"required": ["evidence"]'), 1)
+        self.assertEqual(text.count('"required": ["assessment"]'), 1)
+
+        shared = re.search(
+            r"^Instruction (\d+): reviews / inspect$", text, re.MULTILINE
+        )
+        self.assertIsNotNone(shared)
+        rows = re.findall(
+            r"^(a\d+): target (\S+); instruction (\d+)\n?((?:  [^\n]*\n)*)",
+            text,
+            re.MULTILINE,
+        )
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(len({identity for identity, _, _, _ in rows}), 6)
+        for target in self.parameters["targets"]:
+            name, fact = target["name"], target["fact"]
+            self.assertIn(
+                (name, shared.group(1), f"  {fact}\n"),
+                [(label, number, facts) for _, label, number, facts in rows],
+            )
+            bound = re.search(
+                rf"^Instruction (\d+): reviews / inspect_binding\nReview this specific instruction: {re.escape(fact)}",
+                text,
+                re.MULTILINE,
+            )
+            self.assertIsNotNone(bound)
+            self.assertTrue(
+                any(
+                    label == name and number == bound.group(1)
+                    for _, label, number, _ in rows
+                )
+            )
+
+    def _prepare_targets(self, include_bound_task: bool) -> dict:
+        started = self.case.start(
+            str(self.fixture / "workflow.yaml"),
+            {"include_bound_task": include_bound_task},
+        )
+        prepare = re.search(r"\b(a\d+): target", started["instructions"]).group(1)
+        return self.case.submit_results(
+            started,
+            [{"id": prepare, "result": {"targets": self.parameters["targets"]}}],
+        )

@@ -38,6 +38,9 @@ from source.text_analysis_source import TextAnalysisSource
 from testSupport.harness.workflow.bundled_review_rule_policy_writer import (
     BundledReviewRulePolicyWriter,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 
 
 class TestLSPTypeInspectionFlow(TestCase):
@@ -288,6 +291,25 @@ steps:
         self.assertNotIn(str(self.root), text)
         self.assertEqual(text.count("Classify the purpose"), 1)
         self.finish(ready)
+
+    def test_type_inspection_prompt_describes_the_response_in_its_schema(self):
+        steps = self.classifiers(self.start())
+        prompt = BatchStepRendererFactory().make().render(steps)
+        instructions, descriptions = RulePromptSchemaReader().read(prompt)
+
+        self.assertIn("Ownership describes declarations", instructions)
+        for classification in (
+            "ABSTRACTION_BYPASS",
+            "REQUIRED_EXTERNAL_NARROWING",
+            "NON_BEHAVIORAL_INSPECTION",
+            "UNABLE_TO_VERIFY",
+        ):
+            with self.subTest(classification=classification):
+                self.assertIn(classification, descriptions["classification"])
+                self.assertNotIn(classification, instructions)
+        self.assertIn("reasoning and evidence", descriptions["additional_info"])
+        self.assertIn("ownership", descriptions["additional_info.reasoning"])
+        self.assertIn("source evidence", descriptions["additional_info.evidence"])
 
     def test_missing_invalid_and_stale_labels_recover_without_repeating_lookup(self):
         with patch.object(

@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "One observation per @unchecked Sendable or nonisolated(unsafe) annotation in the assigned unit.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -16,22 +17,27 @@
         "enum": [
           "UNCHECKED_SENDABLE",
           "NONISOLATED_UNSAFE"
-        ]
+        ],
+        "description": "UNCHECKED_SENDABLE for @unchecked Sendable or NONISOLATED_UNSAFE for nonisolated(unsafe)."
       },
       "is_synchronization_primitive": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the annotated type itself implements a synchronization primitive using OS-level constructs. Merely containing a lock is insufficient. The synchronization-primitive exception applies only to @unchecked Sendable."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The precise source location of this safety-bypass annotation."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     }
   }

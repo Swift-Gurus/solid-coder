@@ -41,18 +41,7 @@ class FlatStepOutputSubmissionMapper(StepOutputSubmissionMapping):
             )
         if not envelope.submissions:
             return StepOutputSubmissionMappingResult(outputs={})
-        selected = ready[0] if ready else None
-        eligible = [
-            step
-            for step in ready
-            if step is selected
-            or (
-                selected is not None
-                and selected.batch is not None
-                and step.batch is not None
-                and step.batch.group == selected.batch.group
-            )
-        ]
+        eligible = [step for step in ready if step.submission_id is not None]
         submitted_ids = [record.id for record in envelope.submissions]
         if len(set(submitted_ids)) != len(submitted_ids):
             return StepOutputSubmissionMappingResult(
@@ -69,9 +58,6 @@ class FlatStepOutputSubmissionMapper(StepOutputSubmissionMapping):
                 error=f"Unknown, stale, or unpresented submission IDs: {unknown}. Nothing was accepted. Use only current IDs: {eligible_ids}.",
             )
         return StepOutputSubmissionMappingResult(
-            previous_submission_ids=tuple(
-                identity for identity in eligible_ids if identity is not None
-            ),
             outputs={
                 step.instance_id: record.result
                 for record in envelope.submissions

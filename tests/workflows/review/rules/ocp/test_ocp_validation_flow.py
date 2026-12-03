@@ -1,7 +1,7 @@
 """
 solid-name: test_ocp_validation_flow
 solid-category: integration-test
-solid-spec: [SPEC-039]
+solid-spec: [SPEC-039, SPEC-079]
 solid-description: Verifies canonical OCP instructions, typed observations, exception handling, scoring, and audit behavior.
 """
 
@@ -18,6 +18,9 @@ from testSupport.workflows.review.expectations.rule_analysis_expectation import 
 )
 from testSupport.workflows.review.expectations.rule_metric_expectation import (
     RuleMetricExpectation,
+)
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
 )
 from testSupport.workflows.review.validation.rule_validation_flow_contract import (
     RuleValidationFlowContract,
@@ -162,13 +165,9 @@ class TestOCPValidationFlow(RuleValidationFlowContract):
         started = self._start()
         analysis_prompt = started.steps[0].prompt
 
-        self.assertIn("ABSTRACT (protocol-typed and injected)", analysis_prompt)
-        self.assertIn("DIRECT_NON_INJECTED", analysis_prompt)
-        self.assertIn("has_business_logic", analysis_prompt)
-        self.assertIn("has_behavioral_dependencies", analysis_prompt)
-        self.assertIn("has_side_effecting_behavior", analysis_prompt)
-        self.assertIn("can_substitute_without_modifying_unit", analysis_prompt)
-        self.assertIn("can_subclass", analysis_prompt)
+        self.assertIn("Analyze each dependency exactly once.", analysis_prompt)
+        self.assertIn("Trace how the unit obtains the dependency.", analysis_prompt)
+        self.assertIn("Do not include ordinary validation branches", analysis_prompt)
 
         advanced = self.sut.flow_next(
             {
@@ -181,3 +180,48 @@ class TestOCPValidationFlow(RuleValidationFlowContract):
         self.assertIn("API is not owned by dev", exception_prompt)
         self.assertIn("cannot be subclassed or instantiated", exception_prompt)
         self.assertIn("Test code intentionally uses", exception_prompt)
+
+    def test_model_prompt_defines_ocp_outputs_in_the_response_schema(self) -> None:
+        checkpoint = self._advance_through_analysis()
+        prompts = dict(zip(checkpoint.step_ids, checkpoint.prompts, strict=True))
+        self.assertEqual(set(prompts), {"analyze_dependencies", "classify_exception"})
+        reader = RulePromptSchemaReader()
+
+        for step_id, prompt in prompts.items():
+            with self.subTest(step=step_id):
+                instructions, descriptions = reader.read(prompt)
+                self.assertTrue(descriptions)
+                for name, description in descriptions.items():
+                    with self.subTest(field=name):
+                        self.assertTrue(description.strip())
+                        self.assertNotIn(f"- `{name.rsplit('.', 1)[-1]}`", instructions)
+
+    def test_model_prompt_distinguishes_how_dependencies_are_acquired(self) -> None:
+        started = self._start()
+        _, descriptions = RulePromptSchemaReader().read(started.steps[0].prompt)
+
+        classification = descriptions["dependencies.classification"]
+        self.assertIn("ABSTRACT means protocol-typed and injected", classification)
+        self.assertIn(
+            "DIRECT_INJECTED means a concrete dependency supplied directly",
+            classification,
+        )
+        self.assertIn(
+            "A concrete default argument at that boundary remains injected",
+            classification,
+        )
+        self.assertIn(
+            "DIRECT_NON_INJECTED means a concrete dependency acquired internally",
+            classification,
+        )
+        self.assertIn(
+            "a hidden concrete default created inside the unit", classification
+        )
+        self.assertIn(
+            "INDIRECT means a concrete dependency reached only through another dependency",
+            classification,
+        )
+        self.assertIn(
+            "False when it only stores or mutates its own data",
+            descriptions["dependencies.has_side_effecting_behavior"],
+        )

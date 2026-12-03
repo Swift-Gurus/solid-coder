@@ -32,6 +32,9 @@ from source.source_search_context import SourceSearchContext
 from testSupport.shared.git_fixture.git_working_tree_fixture import (
     GitWorkingTreeFixture,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 
 """
 solid-name: TestLSPRepositoryRelationshipFlow
@@ -111,7 +114,11 @@ class TestLSPRepositoryRelationshipFlow(unittest.TestCase):
             [step.step_id for step in selection.steps],
             ["select_relationship_candidates"],
         )
+        self.assertIn(
+            "Reviewed subtype: NonEmptyRequestProcessor", selection.steps[0].prompt
+        )
         candidate_ids = self._presented_candidate_ids(started.run_id)
+        self.assertIn(f"candidate_id: {candidate_ids[0]}", selection.steps[0].prompt)
         inspections = self.sut.flow_next(
             {
                 selection.steps[0].instance_id: {
@@ -141,6 +148,10 @@ class TestLSPRepositoryRelationshipFlow(unittest.TestCase):
             [step.step_id for step in classifications.steps],
             ["classify_relationship_violations"],
         )
+        self.assertIn(
+            "Reviewed subtype: NonEmptyRequestProcessor",
+            classifications.steps[0].prompt,
+        )
         exception = self.sut.flow_next(
             {
                 classifications.steps[0].instance_id: {
@@ -162,6 +173,48 @@ class TestLSPRepositoryRelationshipFlow(unittest.TestCase):
             [step.step_id for step in exception.steps],
             ["classify_exception"],
         )
+        self.assertIn(
+            "Reviewed unit: NonEmptyRequestProcessor", exception.steps[0].prompt
+        )
+        reader = RulePromptSchemaReader()
+        selection_instructions, dispositions = reader.read(selection.steps[0].prompt)
+        inspection_instructions, inspection = reader.read(inspections.steps[0].prompt)
+        comparison_instructions, observations = reader.read(
+            classifications.steps[0].prompt
+        )
+        self.assertIn("every repository candidate", dispositions["dispositions"])
+        self.assertIn("exactly", dispositions["dispositions.candidate_id"])
+        self.assertIn("INSPECT", dispositions["dispositions.disposition"])
+        self.assertIn("REJECT", dispositions["dispositions.disposition"])
+        self.assertIn("metadata", dispositions["dispositions.reasoning"])
+        self.assertIn("frontmatter", dispositions["dispositions.evidence"])
+        self.assertIn("Do not read source", selection_instructions)
+        self.assertNotIn("Use INSPECT", selection_instructions)
+
+        self.assertIn("cannot be read", inspection["reasoning"])
+        self.assertIn("path", inspection["evidence"])
+        self.assertIn("declaration", inspection["evidence"])
+        self.assertIn("Do not classify violations here", inspection_instructions)
+
+        self.assertIn("independently evidenced violation", observations["observations"])
+        self.assertIn("empty array", observations["observations"])
+        self.assertIn("supporting candidate", observations["observations.candidate_id"])
+        self.assertIn("override", observations["observations.member"])
+        self.assertIn("this observation", observations["observations.is_exception"])
+        self.assertIn("base contract", observations["observations.reasoning"])
+        self.assertIn("source evidence", observations["observations.evidence"])
+        for classification in (
+            "NEW_GUARD",
+            "WEAKENED_POSTCONDITION",
+            "INVARIANT_VIOLATION",
+        ):
+            with self.subTest(classification=classification):
+                self.assertIn(
+                    classification, observations["observations.classification"]
+                )
+                self.assertNotIn(classification, comparison_instructions)
+        self.assertIn("unable to verify", comparison_instructions)
+        self.assertIn("same or weaker preconditions", comparison_instructions)
         self.assertFalse(
             any(
                 event.get("step_id") == "contract_violations"

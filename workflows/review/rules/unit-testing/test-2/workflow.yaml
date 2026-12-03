@@ -46,9 +46,11 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain the construct kind and what purpose it serves in this test.
           evidence:
             type: string
             minLength: 1
+            description: Cite the precise construct and enough context to establish its purpose.
           purpose:
             type: string
             enum:
@@ -66,6 +68,7 @@ steps:
     type: data
     schema:
       type: object
+      description: Step-level reasoning and source evidence for the reviewed classification.
       additionalProperties: false
       required:
       - reasoning
@@ -74,9 +77,11 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Summarize the rationale for the step-level classification.
         evidence:
           type: string
           minLength: 1
+          description: Cite the source that supports the step-level assessment.
 - id: test_logic
   type: metric
   depends_on:
@@ -135,9 +140,11 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain the phase arrangement, the scope of the behavior exercised, and any applicable issues.
           evidence:
             type: string
             minLength: 1
+            description: Cite the setup, action, verification, or measurement structure that supports the classification.
           issues:
             type: array
             uniqueItems: true
@@ -175,6 +182,7 @@ steps:
     type: data
     schema:
       type: object
+      description: Step-level reasoning and source evidence for the reviewed classification.
       additionalProperties: false
       required:
       - reasoning
@@ -183,9 +191,11 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Summarize the rationale for the step-level classification.
         evidence:
           type: string
           minLength: 1
+          description: Cite the source that supports the step-level assessment.
 - id: test_phases
   type: metric
   depends_on:
@@ -258,14 +268,17 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain which observable behavior the test verifies and why any assertion issue applies.
           evidence:
             type: string
             minLength: 1
+            description: Cite the relevant assertions, test action, and source that establishes the expected outcome.
       description: One record per test. Include compliant tests with an empty issues array.
   - name: additional_info
     type: data
     schema:
       type: object
+      description: Step-level reasoning and source evidence for the reviewed classification.
       additionalProperties: false
       required:
       - reasoning
@@ -274,9 +287,11 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Summarize the rationale for the step-level classification.
         evidence:
           type: string
           minLength: 1
+          description: Cite the source that supports the step-level assessment.
 - id: test_assertions
   type: metric
   depends_on:
@@ -330,15 +345,18 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain what the delay is intended to accomplish and whether the test waits for async completion.
           evidence:
             type: string
             minLength: 1
+            description: Cite the delay site and the async action or measured operation around it.
       description: One record per delay site, including allowed uses. Return an empty array
         when no delays are present.
   - name: additional_info
     type: data
     schema:
       type: object
+      description: Step-level reasoning and source evidence for the reviewed classification.
       additionalProperties: false
       required:
       - reasoning
@@ -347,9 +365,11 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Summarize the rationale for the step-level classification.
         evidence:
           type: string
           minLength: 1
+          description: Cite the source that supports the step-level assessment.
 - id: test_waiting
   type: metric
   depends_on:
@@ -414,9 +434,11 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain the organization of the suites, subjects under test, and any support declarations.
           evidence:
             type: string
             minLength: 1
+            description: Cite the relevant suite declarations, test bodies, or support definitions in the file.
       description: One record for the reviewed file.
   - name: supporting_declarations
     type: data
@@ -452,9 +474,11 @@ steps:
           reasoning:
             type: string
             minLength: 1
+            description: Explain why this declaration is test support and what establishes its placement.
           evidence:
             type: string
             minLength: 1
+            description: Cite the declaration, its use by the tests, and any known path or relevant project folder convention.
       description: One record per supporting declaration defined in or directly supporting
         the reviewed file. Do not classify the test suite itself as support. Missing definitions
         must be reflected in folder_verification rather than assumed absent.
@@ -462,6 +486,7 @@ steps:
     type: data
     schema:
       type: object
+      description: Whether the placement of external test support is verifiable from the available source and paths.
       additionalProperties: false
       required:
       - status
@@ -480,13 +505,16 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Explain how support placement was verified, or which needed information is missing.
         evidence:
           type: string
           minLength: 1
+          description: Cite the available paths and folder conventions, or identify the missing definition, path, or convention.
   - name: additional_info
     type: data
     schema:
       type: object
+      description: Step-level reasoning and source evidence for the reviewed classification.
       additionalProperties: false
       required:
       - reasoning
@@ -495,9 +523,11 @@ steps:
         reasoning:
           type: string
           minLength: 1
+          description: Summarize the rationale for the step-level classification.
         evidence:
           type: string
           minLength: 1
+          description: Cite the source that supports the step-level assessment.
 - id: test_suite_organization
   type: metric
   depends_on:

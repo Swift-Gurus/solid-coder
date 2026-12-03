@@ -1,0 +1,26 @@
+id: dry-presentation-fixture
+name: DRY presentation fixture
+max_turns: 12
+steps:
+  - id: prepare_review
+    type: operation
+    operation: review.prepare
+    with:
+      target: "{{params.target}}"
+      context_sources: "{{params.context_sources}}"
+
+  - group: review
+    execution: {mode: aggregate}
+    presentation: {mode: combined}
+    steps:
+      - include: {workflow: dry}
+        as: dry
+        depends_on: [prepare_review]
+        for_each:
+          source: "{{steps.prepare_review.outputs.units}}"
+          mode: batch
+          label: "{{item.target.name}}"
+        with:
+          review_file: "{{steps.prepare_review.outputs.review_file}}"
+          review_unit: "{{item}}"
+          source_context: "{{steps.prepare_review.outputs.source_context}}"

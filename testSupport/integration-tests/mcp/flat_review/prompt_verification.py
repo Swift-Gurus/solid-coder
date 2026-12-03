@@ -14,6 +14,19 @@ class FlatReviewPromptVerification:
     def __init__(self, assertions: TestCase) -> None:
         self._assertions = assertions
 
+    def checklist(self, prompt: str, step: str) -> dict[str, tuple[str, str]]:
+        rows = re.findall(
+            rf"^- \[ \] (a\d+) · (.*?) · {re.escape(step)}$\n((?:  [^\n]*\n)*)",
+            prompt,
+            re.MULTILINE,
+        )
+        targets = {target: (identity, facts) for identity, target, facts in rows}
+        self._assertions.assertEqual(len(targets), len(rows))
+        self._assertions.assertEqual(
+            len({identity for identity, _, _ in rows}), len(rows)
+        )
+        return targets
+
     def verify(self, prompt: str, inspection_id: str) -> None:
         assertions = self._assertions
         assertions.assertEqual(prompt.count("\nAssignments:\n"), 1)

@@ -14,8 +14,7 @@ steps:
     presentation:
       context: ""
     prompt: |
-      Analyze every dependency used by unit
-      the assigned unit.
+      Analyze every dependency used by the assigned unit.
 
       The unit source is already visible in the current model session.
 
@@ -32,67 +31,12 @@ steps:
 
       Analyze each dependency exactly once.
 
-      ## 2. Classify each dependency
+      ## 2. Analyze each dependency
 
-      Assign exactly one classification:
+      Trace how the unit obtains the dependency. Inspect the dependency's
+      behavior and determine how a caller could replace or test it.
 
-      ### ABSTRACT (protocol-typed and injected)
-
-      ### DIRECT_INJECTED
-
-      The dependency is concrete and is supplied directly through an
-      initializer, factory method, convenience initializer, or another
-      construction boundary.
-
-      A concrete default argument on a construction method remains injected.
-
-      ### DIRECT_NON_INJECTED
-
-      The dependency is concrete and acquired internally by the unit, including:
-
-      - direct construction
-      - singleton access
-      - static/global access
-      - service location
-      - hidden concrete defaults created inside the unit
-
-      ### INDIRECT
-
-      The concrete dependency is reached through another dependency rather
-      than being acquired directly by the reviewed unit.
-
-      ## 3. Record observable dependency properties
-
-      For every dependency answer:
-
-      - `has_business_logic`
-        Does the dependency make domain or application decisions?
-
-      - `has_behavioral_dependencies`
-        Does the dependency itself collaborate with runtime services or other
-        behavioral dependencies?
-
-      - `has_side_effecting_behavior`
-        Does the dependency perform observable work outside its own stored
-        data, such as networking, persistence, logging, notifications,
-        process interaction, global mutation, or runtime service calls?
-
-        Merely storing or mutating its own data does not count as
-        side-effecting behavior.
-
-      - `can_substitute_without_modifying_unit`
-        Can the reviewed unit receive an alternative implementation or test
-        double without changing the reviewed unit's source?
-
-      - `can_subclass`
-        Can the concrete dependency type be subclassed?
-
-      - `can_instantiate`
-        Can a caller construct an instance of the dependency type?
-
-      Supply precise reasoning and source evidence for every dependency.
-
-      ## 4. Record hardcoded behavior selections
+      ## 3. Identify hardcoded behavior selections
 
       Separately list every location where the unit selects behavior through
       hardcoded cases, concrete-type checks, string identifiers, enum cases,
@@ -102,12 +46,12 @@ steps:
       Do not include ordinary validation branches or branches that do not
       select among behavioral implementations.
 
-      Return an empty array when none exist.
     outputs:
       - name: dependencies
         type: data
         schema:
           type: array
+          description: One record per external type or runtime collaborator used by the assigned unit.
           items:
             type: object
             additionalProperties: false
@@ -126,6 +70,7 @@ steps:
               name:
                 type: string
                 minLength: 1
+                description: The source name of the external type or runtime collaborator.
 
               classification:
                 type: string
@@ -134,37 +79,61 @@ steps:
                   - DIRECT_INJECTED
                   - DIRECT_NON_INJECTED
                   - INDIRECT
+                description: >-
+                  Choose exactly one classification. ABSTRACT means protocol-typed and injected.
+                  DIRECT_INJECTED means a concrete dependency supplied directly through an
+                  initializer, factory method, convenience initializer, or other construction
+                  boundary. A concrete default argument at that boundary remains injected.
+                  DIRECT_NON_INJECTED means a concrete dependency acquired internally through
+                  direct construction, singleton access, static or global access, service location,
+                  or a hidden concrete default created inside the unit.
+                  INDIRECT means a concrete dependency reached only through another dependency.
 
               has_business_logic:
                 type: boolean
+                description: True if the dependency makes domain or application decisions.
 
               has_behavioral_dependencies:
                 type: boolean
+                description: True if the dependency itself collaborates with runtime services or other behavioral dependencies.
 
               has_side_effecting_behavior:
                 type: boolean
+                description: >-
+                  True if the dependency performs observable work outside its own stored data,
+                  such as networking, persistence, logging, notifications, process interaction,
+                  global mutation, or runtime service calls. False when it only stores or mutates
+                  its own data.
 
               can_substitute_without_modifying_unit:
                 type: boolean
+                description: >-
+                  True if the reviewed unit can receive an alternative implementation or test
+                  double without changing the unit's source.
 
               can_subclass:
                 type: boolean
+                description: True if the concrete dependency type can be subclassed.
 
               can_instantiate:
                 type: boolean
+                description: True if a caller can construct an instance of the dependency type.
 
               reasoning:
                 type: string
                 minLength: 1
+                description: Explain how the unit obtains the dependency and why the observed facts support its classification and property values.
 
               evidence:
                 type: string
                 minLength: 1
+                description: Precise source evidence for the dependency's acquisition, behavior, and testability.
 
       - name: hardcoded_behavior_selections
         type: data
         schema:
           type: array
+          description: One record per hardcoded behavior selection in the unit. Use an empty array if there are none.
           items:
             type: object
             additionalProperties: false
@@ -175,10 +144,12 @@ steps:
               reasoning:
                 type: string
                 minLength: 1
+                description: Explain which behavior the branch selects and why adding another behavior requires editing the branch.
 
               evidence:
                 type: string
                 minLength: 1
+                description: Source evidence identifying where the hardcoded behavior selection occurs.
 
   # OCP-1: internally acquired concrete behavioral dependencies.
   - id: sealed_variation_points
@@ -335,9 +306,7 @@ steps:
     presentation:
       context: ""
     prompt: |
-      Decide whether the entire unit
-      the assigned unit
-      is exempt from OCP review.
+      Decide whether the entire assigned unit is exempt from OCP review.
 
       Use the unit source and the dependency analysis already submitted.
       Do not rediscover or reclassify dependencies.

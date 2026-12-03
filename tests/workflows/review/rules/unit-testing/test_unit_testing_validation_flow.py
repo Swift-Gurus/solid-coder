@@ -13,6 +13,8 @@ from pathlib import Path
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
+from harness.flow.flow_next_result import FlowNextResult
+from harness.flow.flow_start_result import FlowStartResult
 from harness.rule.rule_scope import RuleScope
 
 from testSupport.workflows.review.expectations.rule_analysis_expectation import (
@@ -397,10 +399,15 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
             "test_1.classify_shared_test_state",
             {step.step_id for step in started.steps},
         )
+        self._verify_state_classification_context(started)
+
+    def _verify_state_classification_context(
+        self, started: FlowStartResult
+    ) -> FlowNextResult:
         step = next(
             step
             for step in started.steps
-            if step.step_id == "test_1.classify_test_type"
+            if step.step_id.endswith("test_1.classify_test_type")
         )
         current = self.sut.flow_next(
             {step.instance_id: self.SCENARIO.analysis[0].output}
@@ -408,10 +415,13 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
         state = next(
             step
             for step in current.steps
-            if step.step_id == "test_1.classify_shared_test_state"
+            if step.step_id.endswith("test_1.classify_shared_test_state")
         )
         self.assertIn("CheckoutTests.test1", state.prompt)
         self.assertIn("UNIT", state.prompt)
+        self.assertIn("CheckoutTests.test1", state.authored_step.context or "")
+        self.assertIn("UNIT", state.authored_step.context or "")
+        return current
 
     def test_test_type_does_not_exempt_isolation_scoring(self) -> None:
         tests = self.SCENARIO.analysis[0].output["tests"]
@@ -668,7 +678,7 @@ class TestUnitTestingValidationFlow(RuleValidationFlowContract):
         )
         self.assertIsNone(started.error, started.error)
         self.assertEqual(len(started.steps), 11)
-        completed = started
+        completed = self._verify_state_classification_context(started)
         while completed.steps:
             completed = self.sut.flow_next(
                 {

@@ -43,7 +43,14 @@ class RunSnapshotResolver(RunSnapshotResolving):
         self._dag_runner = dag_runner
         self._aggregate_ready_steps = aggregate_ready_steps
 
-    def resolve(self, events_path: str, flow_def: FlowDef, params: dict) -> RunSnapshot:
+    def resolve(
+        self,
+        events_path: str,
+        flow_def: FlowDef,
+        params: dict,
+        *,
+        step_ids: set[str] | None = None,
+    ) -> RunSnapshot:
         run_state = self._event_replayer.replay(events_path)
         context = self._context_builder.build(params, run_state)
         materialization = self._step_resolver.resolve(
@@ -64,10 +71,20 @@ class RunSnapshotResolver(RunSnapshotResolving):
                 context,
             ),
         )
+        # Newly ready automatic steps can suppress aggregate expansion. Scope
+        # the frontier first so the presented aggregate can be restored.
+        ready_flow = (
+            replace(
+                executable_flow,
+                steps=[step for step in executable_flow.steps if step.id in step_ids],
+            )
+            if step_ids is not None
+            else executable_flow
+        )
         expansion = self._aggregate_ready_steps.expand(
-            executable_flow,
+            ready_flow,
             run_state,
-            self._dag_runner.ready_steps(executable_flow, run_state, context),
+            self._dag_runner.ready_steps(ready_flow, run_state, context),
             context,
         )
         return RunSnapshot(

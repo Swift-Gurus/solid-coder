@@ -15,5 +15,10 @@ from harness.run.run_snapshot import RunSnapshot
 
 class RunSnapshotResolving(Protocol):
     def resolve(
-        self, events_path: str, flow_def: FlowDef, params: dict
+        self,
+        events_path: str,
+        flow_def: FlowDef,
+        params: dict,
+        *,
+        step_ids: set[str] | None = None,
     ) -> RunSnapshot: ...

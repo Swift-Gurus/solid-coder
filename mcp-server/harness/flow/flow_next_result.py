@@ -17,7 +17,3 @@ class FlowNextResult:
     status: str
     steps: list[StepResult] = field(default_factory=list)
     error: str | None = None
-
-    @property
-    def previous_submission_ids(self) -> tuple[str, ...] | None:
-        return None

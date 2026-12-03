@@ -11,8 +11,6 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
-
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_PROJECT_ROOT / "mcp-server"))
 
@@ -27,8 +25,8 @@ from testSupport.workflows.review.expectations.rule_analysis_expectation import 
 from testSupport.workflows.review.expectations.rule_metric_expectation import (
     RuleMetricExpectation,
 )
-from testSupport.workflows.review.validation.rule_instruction_block_reader import (
-    RuleInstructionBlockReader,
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
 )
 from testSupport.workflows.review.validation.rule_validation_flow_contract import (
     RuleValidationFlowContract,
@@ -177,44 +175,43 @@ class TestLSPValidationFlow(RuleValidationFlowContract):
 
     def test_uses_canonical_rule_detection_and_exception_instructions(self) -> None:
         checkpoint = self._complete_workflow()
-        rule = self.SCENARIO.rule_path.read_text()
-        reader = RuleInstructionBlockReader()
-        authored_workflow = "\n".join(
-            step.get("prompt", "")
-            for step in yaml.safe_load(
-                (
-                    self.PROJECT_ROOT / "workflows/review/rules/lsp/workflow.yaml"
-                ).read_text()
-            )["steps"]
+        prompts = dict(zip(checkpoint.step_ids, checkpoint.prompts, strict=True))
+        reader = RulePromptSchemaReader()
+        contract_instructions, contract = reader.read(
+            prompts["analyze_substitutability"]
         )
-        for metric in self.SCENARIO.metrics:
-            if metric.metric_id == "LSP-1":
-                continue  # SPEC-064 replaces this inventory/ownership procedure.
-            definition = reader.definition(
-                rule, metric.detection_id, metric.detection_name
-            )
-            if definition is not None:
-                self.assertTrue(
-                    definition in authored_workflow
-                    if metric.metric_id == "LSP-2"
-                    else any(definition in prompt for prompt in checkpoint.prompts)
-                )
-        prompts = "\n".join(checkpoint.prompts)
-        for classification in ["MEANINGFUL", "EMPTY", "FATAL"]:
-            self.assertIn(classification, prompts)
-        for classification in [
-            "NEW_GUARD",
-            "WEAKENED_POSTCONDITION",
-            "INVARIANT_VIOLATION",
-        ]:
-            self.assertIn(classification, authored_workflow)
-            self.assertNotIn(classification, prompts)
-        self.assertNotIn("**Count", prompts)
-        self.assertNotIn("**Calculate percentage", prompts)
-        self.assertTrue(
-            any(reader.exceptions(rule) in prompt for prompt in checkpoint.prompts)
+        noop_instructions, noop = reader.read(prompts["classify_exception"])
+
+        self.assertIn("concrete base class", contract["has_inheritance"])
+        self.assertIn("declares an override", contract["has_inheritance"])
+        self.assertIn(
+            "supplied unit name as the sole term", contract["relationship_terms"]
         )
-        self.assertNotIn("if not found -> external", "\n".join(checkpoint.prompts))
+        self.assertIn("each listed member ID", contract["contract_implementations"])
+        self.assertIn("Copy", contract["contract_implementations.member"])
+        classification = contract["contract_implementations.classification"]
+        for term in (
+            "MEANINGFUL",
+            "EMPTY",
+            "FATAL",
+            "preconditionFailure",
+            "assertionFailure",
+            "fatalError",
+        ):
+            with self.subTest(term=term):
+                self.assertIn(term, classification)
+        self.assertIn("call path", contract["contract_implementations.evidence"])
+        self.assertIn("Consider helper behavior", contract_instructions)
+        self.assertIn("comments", contract_instructions.lower())
+        self.assertNotIn("`contract_implementations`", contract_instructions)
+        self.assertIn("NoOp", noop["is_exception"])
+        self.assertIn("reasoning and evidence", noop["additional_info"])
+        self.assertIn("contract members", noop["additional_info.reasoning"])
+        self.assertIn("completed analyses", noop["additional_info.evidence"])
+        self.assertIn("name", noop_instructions)
+        self.assertIn("all contract members", noop_instructions)
+        self.assertIn("Actual fatalError calls", noop_instructions)
+
         unavailable = self._rule_result(checkpoint.run_id).unavailable_metrics
         self.assertEqual(
             {(item.metric_id, item.observation_id) for item in unavailable},
@@ -232,15 +229,11 @@ class TestLSPValidationFlow(RuleValidationFlowContract):
             ["analyze_substitutability"],
         )
         self.assertIn(
-            "one `contract_implementations` entry for each listed member ID",
+            "Protocol requirements declared without bodies are not implementations",
             started.steps[0].prompt,
         )
         self.assertIn(
-            "Protocol requirements declared\nwithout bodies are not implementations",
-            started.steps[0].prompt,
-        )
-        self.assertIn(
-            "Protocol conformance is not concrete inheritance",
+            "Distinguish class inheritance from protocol conformance",
             started.steps[0].prompt,
         )
         measured = self.sut.flow_next(

@@ -20,9 +20,18 @@ class RuleAdditionalInfoOutputProvider(RuleAdditionalInfoOutputProviding):
             type="data",
             schema={
                 "type": "object",
+                "description": "Reasoning and supporting evidence for the assessment.",
                 "properties": {
-                    "reasoning": {"type": "string", "minLength": 1},
-                    "evidence": {"type": "string", "minLength": 1},
+                    "reasoning": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Explain how the reviewed material supports the reported result.",
+                    },
+                    "evidence": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Quote or identify evidence in the reviewed material that directly supports the reported result.",
+                    },
                 },
                 "required": ["reasoning", "evidence"],
                 "additionalProperties": False,

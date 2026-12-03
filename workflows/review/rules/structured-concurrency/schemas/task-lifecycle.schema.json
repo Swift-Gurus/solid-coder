@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "One observation per Task, Task.detached, or SwiftUI .task occurrence in the assigned unit.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -19,28 +20,35 @@
           "TASK",
           "DETACHED_TASK",
           "SWIFTUI_TASK"
-        ]
+        ],
+        "description": "TASK for Task creation, DETACHED_TASK for Task.detached, or SWIFTUI_TASK for the SwiftUI .task modifier."
       },
       "has_stored_handle": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the owner retains the handle for this task. Otherwise false."
       },
       "has_cancellation_path": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True when the owner cancels this specific retained task in deinit, onDisappear, or applicable cleanup, or when SwiftUI manages cancellation for this .task modifier. An unrelated cancel call or a separate Task created inside .task does not establish that path."
       },
       "is_test_code": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if the task occurrence belongs to test code, which is exempt from task lifecycle checks. Otherwise false."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The precise source location of this task creation or modifier occurrence."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     }
   }

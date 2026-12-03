@@ -8,7 +8,7 @@ from harness.models import RunState
 """
 solid-name: SubmissionOutcome
 solid-category: model
-solid-description: Represents submitted workflow outcomes and eligible flat addresses.
+solid-description: Represents updated workflow run state or its terminal result.
 """
 
 
@@ -16,4 +16,3 @@ solid-description: Represents submitted workflow outcomes and eligible flat addr
 class SubmissionOutcome:
     run_state: RunState | None = None
     terminal: FlowNextResult | None = None
-    previous_submission_ids: tuple[str, ...] | None = None

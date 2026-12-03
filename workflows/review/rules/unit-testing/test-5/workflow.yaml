@@ -51,17 +51,30 @@ steps:
                   preparation, action, and assertion structure, differing
                   only in input data or expected values, and could express
                   those cases through one parameterized test.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain why occurrences form this pattern and which setup or flow issues apply.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the setup, action, or assertion sites that establish the pattern across the affected tests.
       - name: additional_info
         type: data
         schema:
           type: object
+          description: Step-level reasoning and source evidence for the reviewed classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Summarize the rationale for the step-level classification.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the source that supports the step-level assessment.
 
 
   - id: test_setup_structure

@@ -60,26 +60,13 @@ steps:
       Classify the exposed members of the assigned interface
       and its extensions together, using the supplied source and analysis.
 
-      For the selected member of this task, classify:
-      - action: its primary externally meaningful action, as a single verb.
-      - responsibility: the independent capability it serves.
-      - stakeholder: who would request a change to that capability, or the
-        independent business concern driving that change.
-      - is_exception: whether a framework-mandated member or an applicable
-        interface exception explains this member's behavior.
-      - additional_info: reasoning for the classifications and direct source evidence.
-
       Use the same concise responsibility and stakeholder labels for members
       serving the same concern. Do not substitute method names for those labels.
-      Actions are not restricted to a predefined vocabulary.
+      The selected member is identified in this task's context.
 
       A member marked implementation supplies a declared requirement. A member
       marked additional adds exposed functionality. Consider what both do when
       classifying their responsibilities and stakeholders.
-
-      Use verification VERIFIED when the supplied evidence supports the
-      classifications. Use UNABLE_TO_VERIFY with reasoning and evidence when
-      it does not; do not invent classification labels.
 
       Interface exceptions: marker protocols used only for type discrimination;
       composition protocols that only compose already narrow, compliant
@@ -91,28 +78,54 @@ steps:
         type: data
         schema:
           type: object
+          description: Classification of the single selected interface member, supported by source evidence.
           additionalProperties: false
           required: [verification, additional_info]
           properties:
-            verification: {type: string, enum: [VERIFIED, UNABLE_TO_VERIFY]}
-            action: {type: string, minLength: 1}
-            responsibility: {type: string, minLength: 1}
-            stakeholder: {type: string, minLength: 1}
-            is_exception: {type: boolean}
+            verification:
+              type: string
+              enum: [VERIFIED, UNABLE_TO_VERIFY]
+              description: Whether the supplied evidence supports the member classifications.
+            action:
+              type: string
+              minLength: 1
+              description: The member's primary externally meaningful action as one verb, with no predefined vocabulary.
+            responsibility:
+              type: string
+              minLength: 1
+              description: The independent capability the member serves.
+            stakeholder:
+              type: string
+              minLength: 1
+              description: Who would request a change to the capability or the independent business concern driving that change.
+            is_exception:
+              type: boolean
+              description: True if a framework mandate or applicable interface exception explains this member's behavior.
             additional_info:
               type: object
+              description: Reasoning and direct source evidence for the member's assessment, including an inability to verify.
               additionalProperties: false
               required: [reasoning, evidence]
               properties:
-                reasoning: {type: string, minLength: 1}
-                evidence: {type: string, minLength: 1}
+                reasoning:
+                  type: string
+                  minLength: 1
+                  description: Explain the member's classifications or the specific reason they cannot be verified.
+                evidence:
+                  type: string
+                  minLength: 1
+                  description: Cite the source that directly supports the assessment or identifies the evidence gap.
           oneOf:
             - required: [action, responsibility, stakeholder, is_exception]
               properties:
-                verification: {const: VERIFIED}
+                verification:
+                  const: VERIFIED
+                  description: Use VERIFIED when the evidence supports every required classification.
             - maxProperties: 2
               properties:
-                verification: {const: UNABLE_TO_VERIFY}
+                verification:
+                  const: UNABLE_TO_VERIFY
+                  description: Report only the reasoning and evidence for the verification gap when any classification is unsupported.
 
   - id: unverified_members
     type: operation
@@ -176,10 +189,12 @@ steps:
           equals: protocol
         - ref: "{{steps.prepare_context.outputs.limitations}}"
           not_equals: []
+    presentation:
+      context: "Reviewed interface: {{params.review_unit.target.name}}"
     prompt: |
       Classify whether a whole-interface exception applies to
-      "{{params.review_unit.target.name}}", using the source already supplied
-      in this session. Provide reasoning and source evidence.
+      the assigned interface, using the source already supplied
+      in this session.
 
       Marker protocols have zero requirements and serve type discrimination.
       Composition protocols are exempt when they only compose already narrow,

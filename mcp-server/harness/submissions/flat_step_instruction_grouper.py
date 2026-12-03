@@ -17,15 +17,10 @@ solid-description: Converts flat task-step submissions into labeled aggregate in
 
 
 class FlatStepInstructionGrouper(FlatStepInstructionGrouping):
-    def __init__(
-        self, bound: AggregateInstructionGrouping, shared: AggregateInstructionGrouping
-    ) -> None:
-        self._bound = bound
-        self._shared = shared
+    def __init__(self, grouping: AggregateInstructionGrouping) -> None:
+        self._grouping = grouping
 
-    def group(
-        self, steps: list[StepResult], shared: bool
-    ) -> list[AggregateInstructionGroup]:
+    def group(self, steps: list[StepResult]) -> list[AggregateInstructionGroup]:
         assignments = []
         for step in steps:
             authored = step.authored_step
@@ -44,4 +39,4 @@ class FlatStepInstructionGrouper(FlatStepInstructionGrouping):
                     steps=[authored],
                 )
             )
-        return (self._shared if shared else self._bound).group(assignments)
+        return self._grouping.group(assignments)

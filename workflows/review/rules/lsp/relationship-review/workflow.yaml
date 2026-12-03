@@ -13,13 +13,27 @@ steps:
         Reviewed subtype: {{params.subtype_name}}
         Candidate frontmatter description: {{params.candidate.source.description}}
     prompt: |
-      Read the selected file and inspect only the selected declaration for the reviewed subtype, using the identities in this task's context. The subtype source is already visible in this session. Record the base contract's guards, guarantees and state invariants relevant to that subtype's overrides. Identify the declaration and members in the source evidence. Do not classify violations here.
-
-      Return concise reasoning about whether the selected declaration is the concrete base or another contract required to evaluate the reviewed subtype. Evidence must identify the selected path and declaration. If the source cannot be read, record why verification is unavailable.
+      Read the selected file and inspect only the selected declaration for the
+      reviewed subtype, using the identities in this task's context. The subtype
+      source is already visible in this session. Examine the contract's guards,
+      guarantees, and state invariants relevant to the subtype's overrides.
+      Do not classify violations here.
     outputs:
       - name: reasoning
         type: data
-        schema: {type: string, minLength: 1}
+        schema:
+          type: string
+          minLength: 1
+          description: >-
+            Briefly explain whether the declaration is the concrete base or
+            another contract needed to evaluate the subtype. If the source
+            cannot be read, explain why verification is unavailable.
       - name: evidence
         type: data
-        schema: {type: string, minLength: 1}
+        schema:
+          type: string
+          minLength: 1
+          description: >-
+            Identify the selected path and declaration, and cite any available
+            source evidence showing the relevant members and their contract
+            guards, guarantees, or invariants.

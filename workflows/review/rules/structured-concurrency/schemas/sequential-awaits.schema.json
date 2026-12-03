@@ -1,5 +1,6 @@
 {
   "type": "array",
+  "description": "One observation per await call in the assigned unit, including calls without a sequential peer.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -14,28 +15,35 @@
     ],
     "properties": {
       "has_sequential_peer": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if another sequential await occurs in the same function or closure scope. A synchronization wait separates the sequences before and after it."
       },
       "has_data_dependency": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if this await produces a result used by a peer, or consumes a result produced by a peer."
       },
       "requires_ordering": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if overlapping calls would change required execution order, including synchronization and timing order."
       },
       "has_conflicting_effects": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "True if parallel execution with a sequential peer would cause conflicting shared-state effects."
       },
       "location": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "The precise source location of this individual await call."
       },
       "reasoning": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Explain how the cited source supports the classification for this observation."
       },
       "evidence": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "description": "Cite the exact source expressions or declarations that support this observation."
       }
     }
   }

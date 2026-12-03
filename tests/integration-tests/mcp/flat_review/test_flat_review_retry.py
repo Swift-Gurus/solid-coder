@@ -47,7 +47,7 @@ class TestFlatReviewRetry(unittest.TestCase):
         remaining = self.case.submit_results(started, [])
         self.assertIn("## SRP-2: Cohesion Groups", remaining["instructions"])
 
-    def test_retry_supplies_instructions_for_newly_ready_work(self) -> None:
+    def test_retry_holds_instructions_for_newly_ready_work(self) -> None:
         started = self.case.start()
         identifier = re.search(
             r"^- \[ \] (a\d+) · CatalogOperations · dry/generate_terms$",
@@ -60,5 +60,6 @@ class TestFlatReviewRetry(unittest.TestCase):
         )
         instruction = "Account for every repository candidate shown below."
         self.assertNotIn(instruction, started["instructions"])
-        self.assertEqual(remaining["instructions"].count(instruction), 1)
+        self.assertNotIn(instruction, remaining["instructions"])
+        self.assertIn("current batch", remaining["instructions"])
         self.assertNotIn("## SRP-2: Cohesion Groups", remaining["instructions"])

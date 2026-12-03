@@ -36,18 +36,31 @@ steps:
                   IMPLEMENTATION_DETAIL: the name describes private helpers or
                   internal storage as the behavior being tested. An explicitly
                   named internal result is present, but may have this issue.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the name conveys the tested scenario and outcome, including any use of implementation details.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the test name and relevant action and verification in its body.
 
       - name: additional_info
         type: data
         schema:
           type: object
+          description: Step-level reasoning and source evidence for the reviewed classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Summarize the rationale for the step-level classification.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the source that supports the step-level assessment.
 
   - id: test_names
     type: metric
@@ -93,18 +106,31 @@ steps:
                   or naming styles. Compare descriptive structure as well as casing.
                   Different scenarios and outcomes do not establish inconsistency.
                   Assess naming structure independently of descriptiveness.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain whether the suite uses consistent naming conventions and identify any deviations.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite representative test names and any names that deviate from the established pattern.
 
       - name: additional_info
         type: data
         schema:
           type: object
+          description: Step-level reasoning and source evidence for the reviewed classification.
           additionalProperties: false
           required: [reasoning, evidence]
           properties:
-            reasoning: {type: string, minLength: 1}
-            evidence: {type: string, minLength: 1}
+            reasoning:
+              type: string
+              minLength: 1
+              description: Summarize the rationale for the step-level classification.
+            evidence:
+              type: string
+              minLength: 1
+              description: Cite the source that supports the step-level assessment.
 
   - id: suite_naming
     type: metric

@@ -14,8 +14,10 @@ rule:
 steps:
   - id: classify_ui_test_observations
     type: agent
+    presentation: &ui_test_context
+      context: "Reviewed UI test unit: {{params.review_unit.target.name}}"
     prompt: |
-      Analyze UI test unit `{{params.review_unit.target.name}}` from the source
+      Analyze the assigned UI test unit from the source
       already visible in this session. Apply every canonical detection procedure
       below.
 
@@ -78,19 +80,6 @@ steps:
 
       **Count:** Number of typed identifier violations found.
 
-      Return one observation for every violation or explicitly excepted candidate,
-      using exactly one of these classifications:
-
-      - `FLOW_VIOLATION`
-      - `BASE_CLASS_VIOLATION`
-      - `GROUPING_VIOLATION`
-      - `SYNC_VIOLATION`
-      - `IDENTIFIER_VIOLATION`
-
-      Set `is_exception` to true only when the individual observation matches an
-      authored exception. Supply nonempty reasoning and precise source evidence
-      for every observation. Return no observation for a compliant category.
-
       Use these metric-specific observation identities:
 
       - UITEST-1: emit one inline-flow observation per offending test method.
@@ -114,6 +103,9 @@ steps:
         type: data
         schema:
           type: array
+          description: >
+            One record per violation or explicitly excepted candidate.
+            Omit categories with no such observation.
           items:
             type: object
             additionalProperties: false
@@ -126,16 +118,33 @@ steps:
             properties:
               classification:
                 type: string
+                description: |
+                  FLOW_VIOLATION covers inline or duplicated navigation flows and coordinators that fail to compose.
+                  BASE_CLASS_VIOLATION covers misplaced app lifecycle, conditional setup, or coordinator ownership.
+                  GROUPING_VIOLATION covers fragmented assertions for the same screen state.
+                  SYNC_VIOLATION covers time-based waits and access without a condition-based wait.
+                  IDENTIFIER_VIOLATION covers a raw string in an element query, including system elements.
                 enum:
                   - FLOW_VIOLATION
                   - BASE_CLASS_VIOLATION
                   - GROUPING_VIOLATION
                   - SYNC_VIOLATION
                   - IDENTIFIER_VIOLATION
-              location: {type: string, minLength: 1}
-              is_exception: {type: boolean}
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              location:
+                type: string
+                minLength: 1
+                description: Source location identifying the offending occurrence, suite, or assertion group.
+              is_exception:
+                type: boolean
+                description: True only when this individual observation matches an authored exception. Otherwise false.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain why the candidate meets the chosen classification and whether an exception applies.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the precise source supporting the violation or exception, including relevant helper calls or grouped tests.
 
   - id: flow_violations
     type: metric
@@ -221,9 +230,10 @@ steps:
       - grouping_violations
       - sync_violations
       - identifier_violations
+    presentation: *ui_test_context
     prompt: |
       1. **Launch performance tests** — `measure { app.launch() }` blocks that exist specifically to measure launch time
       2. **Terminate-and-relaunch boundary tests** — tests that verify behavior across an intentional app termination (state restoration, crash recovery) may call launch more than once
       3. **Single-method test classes** — assertion grouping only applies when 2+ methods share the same setup preamble
 
-      Classify exceptions for UI test unit `{{params.review_unit.target.name}}` using the source already visible in this session.
+      Classify exceptions for the assigned UI test unit using the source already visible in this session.

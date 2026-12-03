@@ -33,6 +33,9 @@ from testSupport.workflows.review.expectations.rule_analysis_expectation import 
 from testSupport.workflows.review.expectations.rule_metric_expectation import (
     RuleMetricExpectation,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 from testSupport.workflows.review.validation.rule_validation_flow_contract import (
     RuleValidationFlowContract,
 )
@@ -281,7 +284,14 @@ class TestSwiftUIValidationFlow(RuleValidationFlowContract):
 
     def test_uses_canonical_rule_detection_and_exception_instructions(self) -> None:
         checkpoint = self._complete_workflow()
-        prompts = "\n".join(checkpoint.prompts)
+        reader = RulePromptSchemaReader()
+        reviewed_steps = {
+            step_id: reader.read(prompt)
+            for step_id, prompt in zip(
+                checkpoint.step_ids, checkpoint.prompts, strict=True
+            )
+        }
+        instructions = "\n".join(text for text, _ in reviewed_steps.values())
 
         for required in [
             "builder-only",
@@ -290,18 +300,21 @@ class TestSwiftUIValidationFlow(RuleValidationFlowContract):
             "No demonstrated reuse",
             "including `body`",
             "Button actions",
-            "innermost owning",
-            "action forwarding",
-            "SwiftUI-native",
             "Task lifecycle",
-            "limitations",
             "only the relevant observation",
-            "`is_preview`",
-            "`has_preview`",
             "reviewed view only",
         ]:
             with self.subTest(required=required):
-                self.assertIn(required, prompts)
+                self.assertIn(required, instructions)
+
+        _, purity = reviewed_steps["classify_view_purity"]
+        self.assertIn("Innermost owning", purity["behaviors.location"])
+        self.assertIn("ACTION_FORWARDING", purity["behaviors.classification"])
+        self.assertIn("SwiftUI-native", purity["behaviors.classification"])
+        self.assertIn("complete inventory", purity["limitations"])
+        _, countable = reviewed_steps["classify_countable_observations"]
+        self.assertIn("preview-only code", countable["preview_facts.is_preview"])
+        self.assertIn("preview instantiation", countable["preview_facts.has_preview"])
 
     def test_observation_exception_excludes_only_matching_metric(self) -> None:
         started = self._start()

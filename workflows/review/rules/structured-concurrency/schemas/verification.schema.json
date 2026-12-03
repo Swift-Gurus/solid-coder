@@ -1,5 +1,6 @@
 {
   "type": "object",
+  "description": "Verification status for the complete classification of this step within the supplied source context.",
   "additionalProperties": false,
   "required": [
     "status",
@@ -12,15 +13,18 @@
       "enum": [
         "VERIFIED",
         "UNABLE_TO_VERIFY"
-      ]
+      ],
+      "description": "VERIFIED when the evidence supports the complete classification. UNABLE_TO_VERIFY when required evidence is missing or inconclusive."
     },
     "reasoning": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Explain why the classification can be verified, or what missing evidence prevents verification."
     },
     "evidence": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Cite the source grounding verification, or name the specific evidence needed to verify the classification."
     }
   }
 }

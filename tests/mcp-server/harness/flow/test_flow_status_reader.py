@@ -68,7 +68,14 @@ class StubRunSnapshotResolver:
         self._error = error
         self.params = None
 
-    def resolve(self, events_path: str, flow_def: FlowDef, params: dict) -> RunSnapshot:
+    def resolve(
+        self,
+        events_path: str,
+        flow_def: FlowDef,
+        params: dict,
+        *,
+        step_ids: set[str] | None = None,
+    ) -> RunSnapshot:
         self.params = params
         if self._error is not None:
             raise self._error

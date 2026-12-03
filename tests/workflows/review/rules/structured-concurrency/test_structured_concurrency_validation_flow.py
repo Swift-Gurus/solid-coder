@@ -19,6 +19,9 @@ from testSupport.workflows.review.expectations.rule_analysis_expectation import 
 from testSupport.workflows.review.expectations.rule_metric_expectation import (
     RuleMetricExpectation,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 from testSupport.workflows.review.validation.rule_validation_flow_contract import (
     RuleValidationFlowContract,
 )
@@ -270,28 +273,64 @@ class TestStructuredConcurrencyValidationFlow(RuleValidationFlowContract):
 
     def test_uses_canonical_rule_detection_and_exception_instructions(self) -> None:
         checkpoint = self._complete_workflow()
-        prompts = "\n".join(checkpoint.prompts)
+        reader = RulePromptSchemaReader()
+        reviewed_steps = {
+            step_id: reader.read(prompt)
+            for step_id, prompt in zip(
+                checkpoint.step_ids, checkpoint.prompts, strict=True
+            )
+        }
+        instructions = "\n".join(text for text, _ in reviewed_steps.values())
 
         for required in [
-            "necessary bridge",
             "framework-managed cancellation",
             "does not inherit",
-            "Test code is exempt from task lifecycle",
-            "synchronization primitive",
             "OSAllocatedUnfairLock<State>",
-            "required ordering",
             "shared-state effects",
-            "exactly once",
-            "synchronization and timing order",
-            "Task.sleep(nanoseconds:)",
+            "required\nordering",
             "no rule-wide exception",
-            "UNABLE_TO_VERIFY",
         ]:
             with self.subTest(required=required):
-                self.assertIn(required, prompts)
-        self.assertNotIn("Count ", prompts)
-        self.assertNotIn("Scoring:", prompts)
-        self.assertNotIn("SEVERE", prompts)
+                self.assertIn(required, instructions)
+        for step_id, field, required in (
+            (
+                "classify_concurrency_models",
+                "models.legacy_bridge_only",
+                "necessary legacy bridge",
+            ),
+            ("classify_concurrency_models", "verification.status", "UNABLE_TO_VERIFY"),
+            (
+                "classify_task_lifecycle",
+                "tasks.is_test_code",
+                "exempt from task lifecycle checks",
+            ),
+            (
+                "classify_safety_bypasses",
+                "bypasses.is_synchronization_primitive",
+                "implements a synchronization primitive",
+            ),
+            (
+                "classify_sequential_awaits",
+                "awaits.requires_ordering",
+                "synchronization and timing order",
+            ),
+            (
+                "classify_bridges",
+                "bridges.resumes_exactly_once",
+                "every execution path",
+            ),
+            ("classify_bridges", "bridges.resumes_exactly_once", "exactly once"),
+            (
+                "classify_durations",
+                "durations.uses_nanosecond_sleep",
+                "Task.sleep(nanoseconds:)",
+            ),
+        ):
+            with self.subTest(step=step_id, field=field, required=required):
+                self.assertIn(required, reviewed_steps[step_id][1][field])
+        self.assertNotIn("Count ", instructions)
+        self.assertNotIn("Scoring:", instructions)
+        self.assertNotIn("SEVERE", instructions)
 
     def test_observation_exception_excludes_only_matching_metric(self) -> None:
         self.SCENARIO.analysis[1].output["tasks"][0]["is_test_code"] = True

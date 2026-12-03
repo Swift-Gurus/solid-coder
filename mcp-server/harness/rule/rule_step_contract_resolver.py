@@ -85,7 +85,10 @@ class RuleStepContractResolver(RuleStepContractResolving):
                     OutputSpec(
                         name="is_exception",
                         type="data",
-                        schema={"type": "boolean"},
+                        schema={
+                            "type": "boolean",
+                            "description": "True if the reviewed unit meets the rule's exception criteria. Otherwise false.",
+                        },
                     ),
                     self._additional_info_output.provide(),
                 ]

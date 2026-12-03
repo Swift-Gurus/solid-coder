@@ -26,9 +26,6 @@ class TestLSPClassificationContract(unittest.TestCase):
         prompts = "\n".join(step.get("prompt", "") for step in self.workflow["steps"])
         self.assertNotIn("**Count", prompts)
         self.assertNotIn("**Calculate percentage", prompts)
-        self.assertIn("NEW_GUARD", prompts)
-        self.assertIn("WEAKENED_POSTCONDITION", prompts)
-        self.assertIn("INVARIANT_VIOLATION", prompts)
 
     def test_relationship_evidence_is_classified_once_without_result_copying(
         self,

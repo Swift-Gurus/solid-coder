@@ -53,6 +53,7 @@ class StepResultBuilder(StepResultBuilding):
                     execution=execution,
                     rejection_reason=rejection_reason,
                     batch=instance.batch,
+                    submission_id=instance.submission_id,
                     authored_step=(
                         cast(
                             AggregateAssignmentPresentation, instance.batch

@@ -15,8 +15,10 @@ rule:
 steps:
   - id: classify_countable_observations
     type: agent
+    presentation: &view_context
+      context: "Reviewed view: {{params.review_unit.target.name}}"
     prompt: |
-      Analyze view unit `{{params.review_unit.target.name}}` from the source
+      Analyze the assigned view unit from the source
       already visible in this session. Use only supplied MCP-owned repository
       evidence for cross-file callers, previews, and conformers. Apply every
       canonical detection procedure below.
@@ -27,28 +29,10 @@ steps:
       declared inside a #Preview block or PreviewProvider, not at file scope.
       Production file-scope views need a preview for visual validation.
 
-      Classify the reviewed view only, not every view in the file:
-      - `is_preview`: this is preview-only code, such as a preview showcase or
-        a view defined exclusively for preview infrastructure. A production
-        view does not become preview-only merely because a preview uses it.
-        A missing caller in the supplied context is not proof of preview-only
-        use; classify its purpose from the code and available usage evidence.
-      - `is_file_scope`: the reviewed declaration is at file scope rather than
-        nested inside a #Preview, PreviewProvider, or another type.
-      - `has_preview`: a #Preview or PreviewProvider instantiates this view in
-        the supplied file or supplied cross-file evidence. This is independent
-        of whether the view itself is preview-only.
-
-      Return exactly one preview_facts record for the reviewed view. Report
-      what the supplied source establishes; do not claim a repository-wide
-      search occurred. Record incomplete or ambiguous preview evidence in
-      preview_limitations rather than guessing. An empty limitations list
-      means classification is complete for the supplied review context.
-      These are context-bounded facts, not proof of every caller in the
-      repository. Missing cross-file caller evidence alone is not a limitation
-      when the supplied declaration establishes the view's purpose and scope.
-      has_preview is false when no instantiation is present in the supplied
-      evidence, without asserting that none exists elsewhere.
+      Classify the reviewed view only. Infer its purpose from its declaration
+      and available usage evidence. Missing cross-file caller evidence alone
+      is insufficient to establish preview-only use, and does not prevent
+      classification when the declaration establishes its purpose and scope.
 
       ## SUI-8: Accessibility Identifier on Containers
 
@@ -112,16 +96,6 @@ steps:
          - All type members genuinely need main thread AND no `nonisolated` present AND protocol conformers are all `@MainActor` → COMPLIANT
          - Any BACKGROUND_SAFE member on a type OR any `nonisolated` escape hatch OR protocol forcing a conformer off main → SEVERE
 
-      Return one observation for every violation or explicitly excepted candidate,
-      using exactly one of these classifications:
-
-      - `BAD_CONTAINER_ACCESSIBILITY`
-      - `FIXED_FRAME`
-      - `OVER_ISOLATED`
-
-      Set `is_exception` to true only when the individual observation matches an
-      authored exception. Supply nonempty reasoning and precise source evidence
-      for every observation. Return no observation for a compliant category.
       For SUI-9, emit one `FIXED_FRAME` observation per offending `.frame(...)`
       call. When the same call supplies both a literal width and a literal
       height, combine both dimensions in that observation's evidence rather
@@ -142,11 +116,16 @@ steps:
         type: data
         schema:
           type: array
+          description: >
+            Missing or ambiguous preview evidence that prevents classification.
+            Use an empty array when the supplied review context supports the
+            complete classification.
           items: {type: string, minLength: 1}
       - name: preview_facts
         type: data
         schema:
           type: array
+          description: Exactly one preview and declaration-scope record for the assigned view.
           minItems: 1
           maxItems: 1
           items:
@@ -157,16 +136,30 @@ steps:
               is_preview:
                 type: boolean
                 description: The reviewed view is preview-only code, not merely a production view with a preview.
-              is_file_scope: {type: boolean}
+              is_file_scope:
+                type: boolean
+                description: True for a declaration at file scope. False inside a preview, PreviewProvider, or another type.
               has_preview:
                 type: boolean
-                description: A preview instantiation is present in the supplied source or cross-file evidence.
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+                description: >
+                  A preview instantiation is present in the supplied source or
+                  cross-file evidence. Use false when that evidence contains no
+                  instantiation. This does not establish repository-wide absence.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the supplied context establishes the view's purpose, scope, and preview coverage.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the declaration and any preview instantiations in the supplied context.
       - name: observations
         type: data
         schema:
           type: array
+          description: >
+            One record per violation or explicitly excepted candidate.
+            Omit categories with no such observation.
           items:
             type: object
             additionalProperties: false
@@ -179,19 +172,36 @@ steps:
             properties:
               classification:
                 type: string
+                description: >
+                  BAD_CONTAINER_ACCESSIBILITY for a container identifier without
+                  the required accessibility element modifier. FIXED_FRAME for a
+                  literal numeric width or height on a frame call. OVER_ISOLATED
+                  for overly broad type or protocol actor isolation.
                 enum:
                   - BAD_CONTAINER_ACCESSIBILITY
                   - FIXED_FRAME
                   - OVER_ISOLATED
-              location: {type: string, minLength: 1}
-              is_exception: {type: boolean}
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              location:
+                type: string
+                minLength: 1
+                description: Source location of the affected container, frame call, or isolated declaration.
+              is_exception:
+                type: boolean
+                description: True only when this individual observation matches an authored exception. Otherwise false.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain why the candidate meets the classification and whether an exception applies.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the precise expression or declaration and the source supporting any exception.
 
   - id: classify_extrema_observations
     type: agent
+    presentation: *view_context
     prompt: |
-      Analyze view unit `{{params.review_unit.target.name}}` from the source
+      Analyze the assigned view unit from the source
       already visible in this session. Return observations, not maxima, counts,
       severities, or findings.
 
@@ -204,22 +214,12 @@ steps:
          - The deepest builder-only path (each View/container that takes a `@ViewBuilder` closure adds one level)
          - All view expression occurrences (`Text`, `Image`, `Button`, `HStack`, `VStack`, `List`, custom view calls, etc.)
       3. **Exclude modifiers** — `.padding()`, `.font()`, `.background()` do NOT add nesting or count as separate expressions
-      Return one `view_properties` entry for every view-returning property.
       A leaf view adds no builder level: the deepest path in
       `VStack { HStack { Text(...) } }` is ["VStack", "HStack"].
       Include only expressions that produce a SwiftUI `View`. Action closures and
       other non-`@ViewBuilder` closures, including a `Task` created inside a
-      `Button` action, add neither a view expression nor a nesting level. Count
-      expression occurrences rather than unique view types, so two separate
-      `Text` expressions count twice.
-
-      Copy the deepest ordered path into `deepest_path` and every ordered
-      occurrence into `expressions`. Preserve duplicate expression names as
-      separate array entries. Use empty arrays only when the property genuinely
-      contains no View expression. A leaf-only member has an empty deepest_path
-      but still has an expression. Mark preview context and app-entry context
-      separately; the app-entry exception concerns nesting only.
-      is_preview means preview-only code, not a production view that has a preview.
+      `Button` action, add neither a view expression nor a nesting level.
+      A leaf-only member has an empty builder path and still has an expression.
 
       ## SUI-3: Modifier Chain Length
 
@@ -231,15 +231,6 @@ steps:
       2. **For each child view expression** inside that closure (not the outermost container)
       3. **Identify chained modifiers** (`.font()`, `.padding()`, `.background()`, `.foregroundColor()`, `.frame()`, `.overlay()`, `.clipShape()`, etc.)
 
-      Return one `modifier_chains` entry for every expression with at least one
-      modifier, including the outermost expression. Mark whether it is a
-      nested child and whether it is in preview context.
-      Copy every modifier call into `modifiers` in source order; one
-      `.frame(width:height:)` call is one modifier. Preserve equal chains as
-      independent evidence and do not submit the chain length. Do not prefilter
-      entries using the violation threshold: one-modifier chains are required
-      evidence even though they are individually compliant. Omitting any
-      modifier-bearing nested child makes the observation collection incomplete.
       A container nested inside another builder is still a child even when it
       opens its own builder closure. For example, in
       `VStack { HStack { ... }.accessibilityIdentifier(...) }`, include the
@@ -247,70 +238,109 @@ steps:
 
       Extraction into a named property, named subview, or modifier serves
       readability first. No demonstrated reuse is required.
-      Record unresolved builder or modifier semantics in limitations rather
-      than treating an incomplete inventory as empty. An empty limitations
-      list means the structural inventory is complete.
     outputs:
       - name: limitations
         type: data
         schema:
           type: array
+          description: >
+            Unresolved builder or modifier semantics that make the structural
+            inventory incomplete. Use an empty array for a complete inventory.
           items: {type: string, minLength: 1}
       - name: view_properties
         type: data
         schema:
           type: array
+          description: One record per view-returning property or function, including body.
           items:
             type: object
             additionalProperties: false
             required: [location, deepest_path, expressions, is_preview, is_app_entry_point, reasoning, evidence]
             properties:
-              location: {type: string, minLength: 1}
+              location:
+                type: string
+                minLength: 1
+                description: Qualified name or source location of the view-returning property or function.
               deepest_path:
                 type: array
+                description: >
+                  Deepest ordered path of containers with ViewBuilder closures.
+                  Use an empty array when there are no builder levels.
                 items: {type: string, minLength: 1}
               expressions:
                 type: array
+                description: >
+                  Every View-producing expression in source order. Keep repeated
+                  expressions as separate entries, such as two Text expressions.
+                  Use an empty array only when there is no View expression.
                 items: {type: string, minLength: 1}
-              is_preview: {type: boolean}
-              is_app_entry_point: {type: boolean}
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              is_preview:
+                type: boolean
+                description: True for preview-only code. A production declaration can have a preview and still be false.
+              is_app_entry_point:
+                type: boolean
+                description: True for app-entry-point code. The exception applies only to the nesting measurement.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the builder path and expression inventory follow from the reviewed declaration.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the declaration and source expressions supporting the path, expression inventory, and any context flags.
       - name: modifier_chains
         type: data
         schema:
           type: array
+          description: >
+            One record per view expression with at least one modifier, including
+            outermost and one-modifier expressions. Keep identical chains at
+            different source locations separate.
           items:
             type: object
             additionalProperties: false
             required: [location, modifiers, is_preview, is_nested_child, reasoning, evidence]
             properties:
-              location: {type: string, minLength: 1}
+              location:
+                type: string
+                minLength: 1
+                description: Source location of the expression owning the modifier chain.
               modifiers:
                 type: array
                 minItems: 1
+                description: Every modifier call in source order. A single frame(width:height:) call contributes one entry.
                 items: {type: string, minLength: 1}
-              is_preview: {type: boolean}
-              is_nested_child: {type: boolean}
-              reasoning: {type: string, minLength: 1}
-              evidence: {type: string, minLength: 1}
+              is_preview:
+                type: boolean
+                description: True for a chain in preview-only code. A production declaration can have a preview and still be false.
+              is_nested_child:
+                type: boolean
+                description: True for an expression inside another ViewBuilder closure. False for the outermost return expression.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain how the expression and surrounding builder establish the modifier chain and its nesting.
+              evidence:
+                type: string
+                minLength: 1
+                description: Cite the modifier calls, the owning expression, and the containing builder when applicable.
 
   - id: classify_view_purity
     type: agent
+    presentation: *view_context
     prompt: |
       A view's only job is to declare UI as a function of state. Data access,
       business transformations, separate formatting logic, validation, and
       calculations belong in a ViewModel or domain layer. This is a role
       constraint, not a count of responsibilities.
 
-      Classify behavior in view unit `{{params.review_unit.target.name}}`
+      Classify behavior in the assigned view unit
       from the source already visible in this session:
       - Every method and computed property, including `body` and view helpers.
       - Inline expressions, Button actions, .task closures, lifecycle callbacks,
         and other nested closures.
 
-      Use the innermost owning member or closure as the location. An expression
-      belongs to its containing scope. A closure implementing an operation such
+      An expression belongs to its containing scope. A closure implementing an operation such
       as filter or map belongs to that operation's scope; a separate action or
       lifecycle callback owns its behavior. Do not attribute a nested scope's
       behavior again to its parent. Multiple behaviors in one scope use the
@@ -322,20 +352,6 @@ steps:
       when they share one location. A VIEW_COMPOSITION record for a constructor
       does not classify the argument-building operations within it.
 
-      Classifications:
-      - VIEW_COMPOSITION: declares or returns UI, including mapping state to
-        child views without business transformations.
-      - APPEARANCE: configures view appearance.
-      - PRESENTATION_STATE: toggles simple UI state such as showing a sheet.
-      - ACTION_FORWARDING: simple action forwarding to the ViewModel with no
-        additional business logic, including awaiting the forwarded action.
-      - NATIVE_FORMAT: SwiftUI-native formatting such as Text(value, format:).
-      - DATA_FETCH: network calls, database reads, or file I/O.
-      - TRANSFORM: business sorting, filtering, mapping, or grouping.
-      - FORMAT: string, date, or number formatting outside SwiftUI-native APIs.
-      - VALIDATE: input validation or business-rule checking.
-      - COMPUTE: calculations, state-machine transitions, or derived business state.
-
       A return type of some View does not exempt business logic inside a helper.
       Classify the operation, not merely the presence of map, a closure, or await.
       Building a display string using string, date, or number operations before
@@ -344,20 +360,18 @@ steps:
       that eventually appears in Text.
       Task lifecycle and detachment are separate concurrency checks; awaiting
       a forwarded action alone does not make a view impure.
-
-      Mark preview-only code per behavior; having a preview does not exempt
-      production behavior. Record missing evidence that prevents
-      classification in limitations; an empty list means the inventory is complete.
     outputs:
       - name: limitations
         type: data
         schema:
           type: array
+          description: Missing evidence that prevents classifying a behavior. Use an empty array for a complete inventory.
           items: {type: string, minLength: 1}
       - name: behaviors
         type: data
         schema:
           type: array
+          description: One record per applicable behavior of the assigned view, including behaviors at the same location.
           items:
             type: object
             additionalProperties: false
@@ -366,9 +380,28 @@ steps:
               classification:
                 type: string
                 enum: [VIEW_COMPOSITION, APPEARANCE, PRESENTATION_STATE, ACTION_FORWARDING, NATIVE_FORMAT, DATA_FETCH, TRANSFORM, FORMAT, VALIDATE, COMPUTE]
-              location: {type: string, minLength: 1}
-              is_preview: {type: boolean}
-              reasoning: {type: string, minLength: 1}
+                description: |
+                  VIEW_COMPOSITION declares or returns UI, including mapping state to child views without business transformations.
+                  APPEARANCE configures view appearance.
+                  PRESENTATION_STATE toggles simple UI state such as showing a sheet.
+                  ACTION_FORWARDING forwards, including by awaiting, a ViewModel action without additional business logic.
+                  NATIVE_FORMAT uses SwiftUI-native formatting, such as Text(value, format:).
+                  DATA_FETCH performs network calls, database reads, or file I/O.
+                  TRANSFORM sorts, filters, maps, or groups business data.
+                  FORMAT formats strings, dates, or numbers outside SwiftUI-native APIs.
+                  VALIDATE performs input validation or checks business rules.
+                  COMPUTE performs calculations, state-machine transitions, or derivations of business state.
+              location:
+                type: string
+                minLength: 1
+                description: Innermost owning member or closure. Behaviors in the same scope use the same location.
+              is_preview:
+                type: boolean
+                description: True for preview-only behavior. Production behavior remains false even when the view has a preview.
+              reasoning:
+                type: string
+                minLength: 1
+                description: Explain why the operation in this scope meets the chosen behavior classification.
               evidence:
                 type: string
                 minLength: 1
@@ -489,27 +522,26 @@ steps:
   - id: vm_injection_style
     type: metric
     metric_id: SUI-5
+    presentation: *view_context
     prompt: |
       When a view delegates logic or data access to a ViewModel, that dependency must be injected via protocol interfaces — a State protocol (what the view reads) and an Actions protocol (what the view triggers). A view referencing a concrete ViewModel class is sealed to that implementation.
 
       1. **Identify the ViewModel property** — the stored property that serves as
          the view's logic/data source (typically @Observable class, ObservableObject,
          or any type providing business state + actions)
-      2. **Check injection style:**
-          - Concrete class type → VIOLATION
-          - Protocol that extends `Observable` → must use generic constraint
-            (SwiftUI's observation tracking needs the concrete type at compile time).
-            Generic constrained to protocol(s) → COMPLIANT.
-            Plain protocol property → VIOLATION (observation won't work)
-          - Protocol that does NOT extend `Observable` → plain protocol-typed
-            property is COMPLIANT. No generic needed.
+      2. **Inspect the property's declared type and constraints** — if the
+         dependency protocol extends `Observable`, check whether a generic
+         constraint preserves the concrete type for SwiftUI observation.
       3. **Not in scope:** plain value properties (String, Bool, structs),
          closures/actions, nested child views, style/configuration types
 
-      Return `protocol`, `concrete`, or `none` with reasoning and precise evidence.
-
-      Apply this measurement to view unit `{{params.review_unit.target.name}}` from the source already visible in this session.
-    value: {type: string}
+      Apply this measurement to the assigned view unit from the source already visible in this session.
+    value:
+      type: string
+      description: |
+        protocol: the ViewModel is injected through protocol interfaces, with a generic constraint when the protocol extends Observable.
+        concrete: the view references a concrete ViewModel class, or stores a plain property typed as an Observable protocol without the required generic constraint.
+        none: the view has no ViewModel dependency.
     scoring:
       severe: {operator: equals, value: concrete}
 
@@ -600,10 +632,10 @@ steps:
 
   - id: classify_exception
     type: exception
+    presentation: *view_context
     prompt: |
-      Classify the whole-unit exception for view unit
-      `{{params.review_unit.target.name}}` using the source already visible
-      in this session.
+      Classify the whole-unit exception for the assigned view unit using
+      the source already visible in this session.
 
       A unit defined entirely inside #Preview or a PreviewProvider is preview
       infrastructure and is exempt. Otherwise there is no rule-wide exception.

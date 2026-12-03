@@ -19,6 +19,9 @@ from testSupport.workflows.review.expectations.rule_analysis_expectation import 
 from testSupport.workflows.review.expectations.rule_metric_expectation import (
     RuleMetricExpectation,
 )
+from testSupport.workflows.review.validation.rule_prompt_schema_reader import (
+    RulePromptSchemaReader,
+)
 from testSupport.workflows.review.validation.rule_validation_flow_contract import (
     RuleValidationFlowContract,
 )
@@ -195,11 +198,14 @@ class TestSRPValidationFlow(RuleValidationFlowContract):
         checkpoint = self._advance_through_analysis()
         prompts = "\n".join(checkpoint.prompts)
 
-        self.assertIn("single action verb, not a description", prompts)
-        self.assertIn("initializer,", prompts)
-        self.assertIn("deinitializer, or factory method", prompts)
-        self.assertIn("every instance variable it directly uses", prompts)
-        self.assertIn("is_orchestrator", prompts)
+        self.assertIn("primary externally meaningful action", prompts)
+        self.assertIn("another independently changeable responsibility", prompts)
+        self.assertIn(
+            "Record distinct primary actions from different methods separately, "
+            "even when their verbs are synonyms.",
+            prompts,
+        )
+        self.assertIn("instance-variable usage of every method", prompts)
         self.assertIn("distinct stakeholders", prompts)
         self.assertIn(
             "Every stored property and initializer parameter is protocol-typed", prompts
@@ -207,6 +213,31 @@ class TestSRPValidationFlow(RuleValidationFlowContract):
         self.assertIn("pure delegation without business logic", prompts)
         self.assertIn("every dependency is", prompts)
         self.assertIn("injected through its initializer", prompts)
+
+    def test_model_prompt_defines_srp_outputs_in_the_response_schema(self) -> None:
+        checkpoint = self._advance_through_analysis()
+        prompts = dict(zip(checkpoint.step_ids, checkpoint.prompts, strict=True))
+        self.assertEqual(
+            set(prompts),
+            {
+                "classify_actions",
+                "classify_variable_usage",
+                "classify_stakeholders",
+                "classify_exception",
+            },
+        )
+
+        reader = RulePromptSchemaReader()
+        for step_id, prompt in prompts.items():
+            with self.subTest(step=step_id):
+                instructions, descriptions = reader.read(prompt)
+                self.assertNotIn("Set `is_lifecycle`", instructions)
+                self.assertNotIn("Set `is_orchestrator`", instructions)
+                self.assertNotIn("Include nonempty reasoning", instructions)
+                self.assertTrue(descriptions)
+                for name, description in descriptions.items():
+                    with self.subTest(field=name):
+                        self.assertTrue(description.strip())
 
     def test_rejects_an_observation_without_required_evidence(self) -> None:
         analysis = self._start()
