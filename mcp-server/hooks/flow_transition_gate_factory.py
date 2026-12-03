@@ -83,6 +83,7 @@ class FlowTransitionGateFactory:
         from harness.path.path_checking import PathChecker
         from harness.project_context import McpRequestContextProjectDirectoryReader
         from harness.rule.rule_run_finalizer_factory import RuleRunFinalizerFactory
+        from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
         from harness.run.active_run_locator import ActiveRunLocator
         from harness.run.active_run_pointer_store import ActiveRunPointerStore
         from harness.run.run_completion_checker import RunCompletionChecker
@@ -132,8 +133,8 @@ class FlowTransitionGateFactory:
         journal = DelegationJournalFactory().make()
         delegation_state = DelegationStateReader(
             runs,
-            journal,
-            journal,
+            journal.records,
+            journal.owner_state,
             DelegationAttemptStateProjector(
                 DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
             ),
@@ -141,8 +142,9 @@ class FlowTransitionGateFactory:
         run_locator = ActiveRunLocator(
             base_dir_resolver=runs,
             active_run=active_run,
+            locations=ActiveRunLocationAssembler(),
             linked_runs=LinkedRunLookup(
-                journal,
+                journal.records,
                 DelegationRunPathsFactory().make(),
                 project_directory,
             ),

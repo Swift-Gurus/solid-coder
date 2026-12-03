@@ -49,13 +49,13 @@ class TestDelegationLifecycle:
         if expected == "timed_out":
             self.case.clock.advance(901)
         else:
-            self.journal.close_owner(
+            self.journal.closures.close_owner(
                 self.case.root, outer, DelegationOwnerClosure("cancelled", "Cancelled")
             )
 
         closed = self.case.outer.next(outer)
         stale = self.case.grandchild.next(grandchild, late)
-        descendants = self.journal.owned_by(self.case.root, coordinator)
+        descendants = self.journal.records.owned_by(self.case.root, coordinator)
 
         assert closed["status"] == expected
         assert stale["status"] == expected
@@ -73,16 +73,16 @@ class TestDelegationLifecycle:
         )
 
         assert closed["status"] == "timed_out"
-        assert self.journal.owned_by(self.case.root, outer["run_id"]) == []
+        assert self.journal.records.owned_by(self.case.root, outer["run_id"]) == []
 
     def test_expired_coordinator_loses_its_tree_before_retry_is_offered(self):
         outer, _, grandchild, late = self.case.start()
-        original = self.journal.owned_by(self.case.root, outer)[0]
+        original = self.journal.records.owned_by(self.case.root, outer)[0]
         self.case.clock.advance(301)
 
         ready = self.case.outer.next(outer)
         stale = self.case.grandchild.next(grandchild, late)
-        records = self.journal.history(self.case.root, outer)
+        records = self.journal.histories.history(self.case.root, outer)
 
         assert (
             ready["delegations"][0]["arguments"]["delegation_id"]

@@ -68,13 +68,13 @@ class RunCompletionChecker(RunCompletionChecking):
             return None
         if delegated.closure is not None:
             outcome = delegated.closure
-            self._event_appender.append(
+            self._record_terminal(
+                base_dir,
+                linked,
                 events_path,
                 f"run_{outcome.status}",
                 {"run_id": run_id, "reason": outcome.reason},
             )
-            if not linked:
-                self._active_run.delete(base_dir)
             return FlowNextResult(status=outcome.status, error=outcome.reason)
         if delegated.failure is not None:
             failed = delegated.failure
@@ -83,7 +83,9 @@ class RunCompletionChecker(RunCompletionChecking):
                 f"({failed.assignment.invocation.instance_id}) exhausted its attempts: "
                 f"{failed.attempt.failure}"
             )
-            self._event_appender.append(
+            self._record_terminal(
+                base_dir,
+                linked,
                 events_path,
                 "run_failed",
                 {
@@ -92,8 +94,6 @@ class RunCompletionChecker(RunCompletionChecking):
                     "reason": reason,
                 },
             )
-            if not linked:
-                self._active_run.delete(base_dir)
             return FlowNextResult(status="failed", error=reason)
         all_step_ids = {s.id for s in flow_def.steps}
         terminal_step_ids = set(run_state.completed).union(run_state.skipped)
@@ -108,16 +108,16 @@ class RunCompletionChecker(RunCompletionChecking):
                 flow_def,
                 replace(run_state, delegations=delegated),
             )
-            self._event_appender.append(
-                events_path, "run_completed", {"run_id": run_id}
+            self._record_terminal(
+                base_dir, linked, events_path, "run_completed", {"run_id": run_id}
             )
-            if not linked:
-                self._active_run.delete(base_dir)
             return FlowNextResult(status="done")
 
         exhausted = self._exhaustion_evaluator.evaluate(flow_def, run_state)
         if exhausted is not None:
-            self._event_appender.append(
+            self._record_terminal(
+                base_dir,
+                linked,
                 events_path,
                 "run_failed",
                 {
@@ -126,8 +126,6 @@ class RunCompletionChecker(RunCompletionChecking):
                     "attempt_id": exhausted.attempt_id,
                 },
             )
-            if not linked:
-                self._active_run.delete(base_dir)
             return FlowNextResult(
                 status="failed",
                 error=self._exhaustion_message_builder.build(
@@ -138,11 +136,9 @@ class RunCompletionChecker(RunCompletionChecking):
             )
 
         if run_state.turn_count >= flow_def.max_turns:
-            self._event_appender.append(
-                events_path, "run_timed_out", {"run_id": run_id}
+            self._record_terminal(
+                base_dir, linked, events_path, "run_timed_out", {"run_id": run_id}
             )
-            if not linked:
-                self._active_run.delete(base_dir)
             return FlowNextResult(
                 status="timed_out",
                 error=self._timeout_message_builder.build(
@@ -153,3 +149,15 @@ class RunCompletionChecker(RunCompletionChecking):
             )
 
         return None
+
+    def _record_terminal(
+        self,
+        base_dir: Path,
+        linked: bool,
+        events_path: str,
+        event: str,
+        payload: dict,
+    ) -> None:
+        self._event_appender.append(events_path, event, payload)
+        if not linked:
+            self._active_run.delete(base_dir)

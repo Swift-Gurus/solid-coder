@@ -78,13 +78,13 @@ class DelegationJournalFactory:
             ),
             records=DelegationAttemptReader(database, rows, current),
             histories=DelegationHistoryReader(database, rows),
-            owners=owners,
+            owner_state=owners,
             closures=closures,
             publication=DelegationPublicationWriter(database, open_attempts, writes),
             starts=DelegationStartWriter(active, writes, clock),
             failures=DelegationFailureWriter(active, writes, tree),
             retries=DelegationRetryWriter(database, open_attempts, writes, attempts),
-            sessions=SessionWorkReader(database, current),
+            session_work=SessionWorkReader(database, current),
             offers=SubagentOfferStore(
                 database, current, open_attempts, owner_records, writes, clock
             ),

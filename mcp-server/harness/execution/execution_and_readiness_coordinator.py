@@ -7,20 +7,19 @@ from pathlib import Path
 from harness.aggregate.aggregate_phase_audit_recorder import (
     AggregatePhaseAuditRecording,
 )
-from harness.delegation.delegation_frontier import DelegationFrontierAdvancing
 from harness.delegation.delegation_frontier_state import DelegationFrontierState
-from harness.delegation.delegation_settlement import DelegationSettling
 from harness.delegation.delegation_wait import DelegationWait
 from harness.delegation.session.session_capacity_controller import (
     SessionCapacityControlling,
 )
+from harness.delegation.session.session_capacity_reader import SessionCapacityReading
 from harness.execution.execution_and_readiness_coordinating import (
     ExecutionAndReadinessCoordinating,
 )
 from harness.execution.execution_outcome import ExecutionOutcome
+from harness.execution.located_delegation_frontier import RunDelegationAdvancing
 from harness.interpolation.interpolation_guarding import InterpolationGuarding
 from harness.models import FlowDef
-from harness.run.active_run_location import ActiveRunLocation
 from harness.run.run_completion_checking import RunCompletionChecking
 from harness.run.run_snapshot_resolving import RunSnapshotResolving
 from harness.step.step_execution_coordinating import StepExecutionCoordinating
@@ -43,8 +42,8 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
         run_snapshot_resolver: RunSnapshotResolving,
         completion_checker: RunCompletionChecking,
         phase_audit: AggregatePhaseAuditRecording,
-        delegations: DelegationFrontierAdvancing | None = None,
-        settlement: DelegationSettling | None = None,
+        delegations: RunDelegationAdvancing | None = None,
+        parked: SessionCapacityReading | None = None,
         capacity: SessionCapacityControlling | None = None,
     ) -> None:
         self._step_execution_coordinator = step_execution_coordinator
@@ -54,7 +53,7 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
         self._completion_checker = completion_checker
         self._phase_audit = phase_audit
         self._delegations = delegations
-        self._settlement = settlement
+        self._parked = parked
         self._capacity = capacity
 
     def coordinate(
@@ -65,13 +64,11 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
         flow_def: FlowDef,
         params: dict,
     ) -> ExecutionOutcome:
-        if self._settlement is not None:
-            self._settlement.reconcile(
-                run_id,
-                events_path,
-                any(group.delegation is not None for group in flow_def.alias_groups),
-            )
-        if self._capacity is not None and self._capacity.is_parked(run_id):
+        if (
+            self._capacity is not None
+            and self._parked is not None
+            and self._parked.is_parked(run_id)
+        ):
             parked, error = self._interpolation_guard.guard(
                 lambda: self._run_snapshot_resolver.resolve(
                     events_path, flow_def, params
@@ -98,21 +95,11 @@ class ExecutionAndReadinessCoordinator(ExecutionAndReadinessCoordinating):
         )
         if error is not None:
             return ExecutionOutcome(error=error)
-        run_dir = Path(events_path).parent
-        frontier = (
-            self._delegations.advance(
-                ActiveRunLocation(
-                    run_id=run_id,
-                    base_dir=effective_base_dir,
-                    run_dir=run_dir,
-                    events_path=events_path,
-                    workflow_path=str(run_dir / "workflow.yaml"),
-                ),
-                snapshot,
+        frontier = DelegationFrontierState()
+        if self._delegations is not None:
+            frontier = self._delegations.advance(
+                effective_base_dir, run_id, events_path, snapshot
             )
-            if self._delegations is not None
-            else DelegationFrontierState()
-        )
         if not frontier.outstanding:
             terminal = self._completion_checker.check(
                 effective_base_dir,

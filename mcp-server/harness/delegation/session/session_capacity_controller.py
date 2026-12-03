@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from harness.delegation.session.session_lease_reading import SessionLeaseReading
 from harness.delegation.session.session_scheduling import SessionScheduling
 from harness.run.runs_base_dir_resolving import RunsBaseDirResolving
 
@@ -20,8 +19,6 @@ class SessionCapacityControlling(Protocol):
 
     def acquire(self, run_id: str) -> bool: ...
 
-    def is_parked(self, run_id: str) -> bool: ...
-
 
 """
 solid-name: SessionCapacityController
@@ -36,12 +33,10 @@ class SessionCapacityController(SessionCapacityControlling):
         self,
         root: RunsBaseDirResolving,
         sessions: SessionScheduling,
-        leases: SessionLeaseReading,
         limit: Callable[[], int],
     ) -> None:
         self._root = root
         self._sessions = sessions
-        self._leases = leases
         self._limit = limit
 
     def park(self, run_id: str) -> None:
@@ -49,6 +44,3 @@ class SessionCapacityController(SessionCapacityControlling):
 
     def acquire(self, run_id: str) -> bool:
         return self._sessions.acquire(self._root.resolve(), run_id, self._limit())
-
-    def is_parked(self, run_id: str) -> bool:
-        return self._leases.is_parked(self._root.resolve(), run_id)

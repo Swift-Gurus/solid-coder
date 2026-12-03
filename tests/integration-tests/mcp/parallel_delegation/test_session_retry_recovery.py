@@ -12,9 +12,9 @@ _REPOSITORY = Path(__file__).resolve().parents[4]
 
 """
 solid-name: TestSessionRetryRecovery
-solid-category: integration-test
+solid-category: unit-test
 solid-spec: [SPEC-080]
-solid-description: Verifies detached retry recovery without another MCP request.
+solid-description: Verifies durable retry recovery after a failed session attempt.
 """
 
 
@@ -32,9 +32,11 @@ class TestSessionRetryRecovery:
         original = fixture.stop_supervisor()
         root = fixture.case.root
         journal = DelegationJournalFactory().make()
-        attempts = journal.owned_by(root, parent)
+        attempts = journal.records.owned_by(root, parent)
         for record in attempts:
-            assert journal.failed(root, record.attempt.delegation_id, "Worker lost")
+            assert journal.failures.failed(
+                root, record.attempt.delegation_id, "Worker lost"
+            )
         for token in active:
             fixture.release(token)
         processes = DetachedSessionProcessSpawner(
@@ -48,6 +50,6 @@ class TestSessionRetryRecovery:
 
         assert started - active <= {
             record.attempt.delegation_id
-            for record in journal.owned_by(root, parent)
+            for record in journal.records.owned_by(root, parent)
             if record.attempt.generation == 2
         }

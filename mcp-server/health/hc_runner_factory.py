@@ -24,6 +24,7 @@ import hc_config
 from claude_runner_strategy import ClaudeRunnerStrategy
 from codex_runner_strategy import CodexRunnerStrategy
 from hc_checker import ClaudeRunning
+from llm_config import LlmConfig
 from local_runner_strategy import LocalRunnerStrategy
 from runner_strategy_base import RunnerStrategyBase
 from utils.debug_logger import Observing
@@ -39,7 +40,7 @@ def _make_local_strategy(llm) -> RunnerStrategyBase:
     return LocalRunnerStrategy(host=llm.host, model=llm.model)
 
 
-def _make_codex_strategy(llm) -> RunnerStrategyBase:
+def make_codex_strategy(llm: LlmConfig) -> CodexRunnerStrategy:
     from codex_runner_factory import CodexRunnerFactory
 
     raw_model = llm.model
@@ -57,7 +58,7 @@ def _make_codex_strategy(llm) -> RunnerStrategyBase:
     )
 
 
-def _make_claude_strategy(llm) -> RunnerStrategyBase:
+def make_claude_strategy(llm: LlmConfig) -> ClaudeRunnerStrategy:
     return ClaudeRunnerStrategy(
         model=_resolved_model(llm.model),
         tool_output_token_limit=llm.tool_output_token_limit,
@@ -66,7 +67,7 @@ def _make_claude_strategy(llm) -> RunnerStrategyBase:
 
 _STRATEGY_FACTORIES = {
     "local": _make_local_strategy,
-    "codex": _make_codex_strategy,
+    "codex": make_codex_strategy,
 }
 
 
@@ -78,7 +79,7 @@ def select_strategy(config_loader: Callable | None = None) -> RunnerStrategyBase
     """
     loader = config_loader or hc_config.SolidCoderConfigLoader().load
     llm = loader().llm
-    factory = _STRATEGY_FACTORIES.get(llm.backend.lower(), _make_claude_strategy)
+    factory = _STRATEGY_FACTORIES.get(llm.backend.lower(), make_claude_strategy)
     return factory(llm)
 
 

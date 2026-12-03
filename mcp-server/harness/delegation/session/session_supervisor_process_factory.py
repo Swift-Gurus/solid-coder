@@ -22,6 +22,9 @@ from harness.delegation.session.detached_session_worker_launcher import (
     DetachedSessionWorkerLauncher,
 )
 from harness.delegation.session.fenced_session_worker import FencedSessionWorker
+from harness.delegation.session.linked_session_backend_factory import (
+    LinkedSessionBackendFactory,
+)
 from harness.delegation.session.linked_session_delivery import LinkedSessionDelivery
 from harness.delegation.session.linked_session_prompt_builder import (
     LinkedSessionPromptBuilder,
@@ -75,16 +78,16 @@ class SessionSupervisorProcessFactory:
         ).build()
         processes = DetachedSessionProcessSpawner(self._entry_point)
         retry = DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
-        retries = DelegationRetryResumer(self._journal, retry)
+        retries = DelegationRetryResumer(self._journal.retries, retry)
         supervisor = SessionWorkSupervisorFactory().make(
-            work=self._journal,
-            records=self._journal,
+            work=self._journal.session_work,
+            records=self._journal.records,
             reads=self._leases,
             writes=self._leases,
             scheduling=self._leases,
             launcher=DetachedSessionWorkerLauncher(processes),
             settlement=runtime,
-            failures=DelegationFailureHandler(self._journal, retries),
+            failures=DelegationFailureHandler(self._journal.failures, retries),
             retry=retry,
             paths=DelegationRunPathsFactory().make(),
             clock=time,
@@ -96,8 +99,10 @@ class SessionSupervisorProcessFactory:
     def worker(self) -> FencedSessionWorker:
         backend = ConfiguredLinkedSessionRunner(
             self._configuration,
-            McpConfigBuilder(
-                self._plugin_root, McpConfigProfile.GATE_FLOW, JsonSerializer()
+            LinkedSessionBackendFactory().make(
+                McpConfigBuilder(
+                    self._plugin_root, McpConfigProfile.GATE_FLOW, JsonSerializer()
+                ).build
             ),
         )
         delivery = LinkedSessionDelivery(
@@ -107,4 +112,4 @@ class SessionSupervisorProcessFactory:
             backend,
             getpid,
         )
-        return FencedSessionWorker(self._journal, self._leases, delivery)
+        return FencedSessionWorker(self._journal.records, self._leases, delivery)

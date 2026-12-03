@@ -15,6 +15,7 @@ from harness.delegation.delegation_run_paths_factory import DelegationRunPathsFa
 from harness.delegation.delegation_state_reader import DelegationStateReader
 from harness.delegation.linked_run_lookup import LinkedRunLookup
 from harness.project_context import McpRequestContextProjectDirectoryReader
+from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
 from harness.run.active_run_locator import ActiveRunLocator
 from harness.run.active_run_pointer_store import ActiveRunPointerStore
 from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
@@ -55,8 +56,9 @@ class DelegationStopDispatcherFactory:
             active_run=ActiveRunPointerStore(
                 path_resolver=SessionScopedActivePathResolver(session)
             ),
+            locations=ActiveRunLocationAssembler(),
             linked_runs=LinkedRunLookup(
-                journal, DelegationRunPathsFactory().make(), project
+                journal.records, DelegationRunPathsFactory().make(), project
             ),
         )
         return DelegationStopDispatcher(
@@ -64,8 +66,8 @@ class DelegationStopDispatcherFactory:
             locator,
             DelegationStateReader(
                 root,
-                journal,
-                journal,
+                journal.records,
+                journal.owner_state,
                 DelegationAttemptStateProjector(
                     DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
                 ),
