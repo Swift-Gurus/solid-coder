@@ -32,7 +32,12 @@ run = [
     "python -m pytest tests/harness tests/integration-tests tests/shared --ignore-glob='*live.py' -q --tb=short",
     "python -m pytest tests/scripts -q --tb=short",
     "python -m pytest tests/mcp-server/build/apple tests/skills .claude/skills/version-bumper/scripts/tests -q --tb=short",
+    "python -m pytest tests/evaluation -q --tb=short",
 ]
+
+[tasks."skills:eval:prepare"]
+description = "Copy runtime.txt paths into a skill's eval copy and smoke-test its Docker image (see .evaluation/prepare.py)"
+run = "python .evaluation/prepare.py"
 
 [tasks."release:check"]
 description = "Block release on lint, non-live regressions, and a clean installed-plugin smoke check"

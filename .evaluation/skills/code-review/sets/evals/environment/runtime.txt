@@ -1,0 +1,9 @@
+# TEMPORARY WORKAROUND until bundle evaluation or an image install replaces it.
+# Repository paths whose Git-visible files `mise run skills:eval:prepare` copies
+# into evals/environment/runtime/ (served in the image as /opt/solid-coder,
+# standing in for ${CLAUDE_PLUGIN_ROOT}). See .evaluation/prepare.py.
+mcp-server
+workflows
+references
+spec-driven-development
+requirements-runtime.txt

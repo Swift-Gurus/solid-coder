@@ -1,0 +1,18 @@
+{
+  "skill_name": "code-review",
+  "evals": [
+    {
+      "id": "code-review-001",
+      "prompt": "Review the following Swift source using the solid-coder aggregate review workflow, with virtual_path fixture-1.swift. There are no additional context sources. Report source-backed findings and preserve the supplied code unchanged.\n\n```swift\nstruct Item {\n    let name: String\n    let quantity: Int\n}\n```",
+      "files": [],
+      "expected_output": "A completed aggregate review of fixture-1.swift, reporting any source-backed findings with workflow-provided severity when available, or explicitly reporting no findings. Completion is evidenced by the actual MCP tool response, not a claim in the final answer.",
+      "assertions": [
+        "The trajectory contains an actual successful flow_start call with flow solid-file-review-aggregate, params.target.kind text, params.target.virtual_path fixture-1.swift, params.target.text preserving the supplied Swift source, and params.context_sources [].",
+        "The trajectory contains actual flow_next calls submitting the returned assignment identifiers and output shapes, reusing the returned run_id when present, and responding to any correction feedback.",
+        "The actual MCP tool output reaches Flow complete. after the assignments are submitted; a prose claim of completion alone does not satisfy this assertion.",
+        "The final response reports findings grounded in fixture-1.swift with source references and workflow-provided severity when available, or explicitly says there are no findings.",
+        "The supplied Swift source is preserved unchanged throughout the review."
+      ]
+    }
+  ]
+}

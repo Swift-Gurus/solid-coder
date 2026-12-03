@@ -64,6 +64,11 @@
   "active_agents": [],
   "archived_entrypoints": [
     {
+      "original": "skills/code-review/SKILL.md",
+      "disabled": "skills/code-review/SKILL.md.disabled",
+      "sha256": "09cbeebed38f7dbd661157c9503749462df74eefcf0649f8033fb00b41b16fc7"
+    },
+    {
       "original": "skills/validate-completeness/SKILL.md",
       "disabled": "skills/validate-completeness/SKILL.md.disabled",
       "sha256": "73846d48432708f3b97960cd07af4b8ca4683e7b0844ef198f1a501acff1f8dc"
