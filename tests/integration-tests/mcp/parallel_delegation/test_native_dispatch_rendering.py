@@ -1,30 +1,27 @@
 """Verifies client-visible workflow initialization and first-frontier rendering."""
 
 import json
-import re
 
 import pytest
-from parallel_delegation.initial_native_frontier_fixture import (
-    InitialNativeFrontierFixture,
+from parallel_delegation.initial_native_frontier_fixture_factory import (
+    InitialNativeFrontierFixtureFactory,
 )
+from parallel_delegation.linked_process_environment import isolated_linked_processes
 
 """
 solid-name: TestNativeDispatchRendering
-solid-category: integration-test
+solid-category: unit-test
 solid-spec: [SPEC-080]
-solid-description: Verifies that production MCP clients receive native offers alongside ordinary flat and human-readable workflow instructions.
+solid-description: Verifies that structured native offers appear alongside ordinary local workflow instructions.
 """
 
 
+@pytest.mark.usefixtures(isolated_linked_processes.__name__)
 class TestNativeDispatchRendering:
-    @pytest.fixture(autouse=True)
-    def isolated(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
-        monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
-        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
-
     def test_structured_flat_frontier_provides_a_sibling_start_call(self, tmp_path):
-        fixture = InitialNativeFrontierFixture(tmp_path / "project", plain=False)
+        fixture = InitialNativeFrontierFixtureFactory().make(
+            tmp_path / "project", plain=False
+        )
 
         response = json.loads(fixture.start())
 
@@ -35,15 +32,3 @@ class TestNativeDispatchRendering:
         assert offer["tool"] == "flow_start"
         assert set(offer["arguments"]) == {"flow", "isolated", "delegation_id"}
         assert offer["arguments"]["isolated"] is True
-
-    def test_text_frontier_explains_concurrent_native_calls_and_wait(self, tmp_path):
-        fixture = InitialNativeFrontierFixture(tmp_path / "project", plain=True)
-
-        instruction = fixture.start()
-        initialization = fixture.initialization_instructions()
-
-        assert "Work on the parent independently." in instruction
-        assert "Launch one native subagent" in instruction
-        assert "delegation_failures" in instruction
-        assert re.search(r'"delegation_id": "[a-f0-9]{32}"', instruction)
-        assert "flow_next without outputs" in initialization

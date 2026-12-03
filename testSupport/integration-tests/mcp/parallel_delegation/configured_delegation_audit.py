@@ -1,6 +1,7 @@
 """Checks overlap, ancestry, and run routing from configured host artifacts."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 """
@@ -12,22 +13,22 @@ solid-description: Correlates isolated run identities with ordered native starts
 
 
 class ConfiguredDelegationAudit:
-    def events(self, directory: Path) -> list[dict]:
-        return [
-            json.loads(line)
-            for line in (directory / "events.jsonl").read_text().splitlines()
-        ]
+    def __init__(self, read_events: Callable[[Path], list[dict]]) -> None:
+        self._read_events = read_events
 
     def verify(self, owner: Path, mode: str) -> None:
-        assert self.events(owner)[-1]["event"] == "run_completed"
+        assert self._read_events(owner / "events.jsonl")[-1]["event"] == "run_completed"
         owners = self._children(owner)
         if mode == "nested":
             assert len(owners) == 1
             owner = owners[0]
-            assert self.events(owner)[-1]["event"] == "run_completed"
+            assert (
+                self._read_events(owner / "events.jsonl")[-1]["event"]
+                == "run_completed"
+            )
         children = self._children(owner)
         assert len(children) == 2
-        histories = [self.events(child) for child in children]
+        histories = [self._read_events(child / "events.jsonl") for child in children]
         starts = [
             next(event["ts"] for event in history if event["event"] == "run_started")
             for history in histories
@@ -44,10 +45,10 @@ class ConfiguredDelegationAudit:
                 if event["event"] == "step_completed"
             ]
             for history in histories
-        ] == [["begin", "finish"], ["begin", "finish"]]
+        ] == [["begin", "rendezvous", "finish"], ["begin", "rendezvous", "finish"]]
 
     def _children(self, owner: Path) -> list[Path]:
-        owner_events = self.events(owner)
+        owner_events = self._read_events(owner / "events.jsonl")
         accepted = [
             event for event in owner_events if event["event"] == "delegation_accepted"
         ]
@@ -59,7 +60,7 @@ class ConfiguredDelegationAudit:
             assert metadata["delegation_id"] == record["delegation_id"]
             assert [
                 event["run_id"]
-                for event in self.events(location)
+                for event in self._read_events(location / "events.jsonl")
                 if event["event"] == "run_started"
             ] == [record["child_run_id"]]
             children.append(location)

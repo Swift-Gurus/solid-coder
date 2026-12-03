@@ -1,15 +1,17 @@
 """Verifies lifecycle fencing at immediate-owner and descendant boundaries."""
 
-import json
 import sys
 from pathlib import Path
 
 import pytest
 from harness.delegation.delegation_journal_factory import DelegationJournalFactory
 from harness.delegation.delegation_owner_closure import DelegationOwnerClosure
+from harness.run.event_replayer import EventParser
 from parallel_delegation.nested_delegation_lifecycle_fixture import (
     NestedDelegationLifecycleFixture,
 )
+
+from testSupport.harness.workflow.event_reader import FlowRunEventReader
 
 _REPOSITORY = Path(__file__).resolve().parents[4]
 sys.path.insert(
@@ -27,8 +29,7 @@ solid-description: Verifies parent deadline and cancellation fencing, receipt of
 
 class TestDelegationLifecycle:
     @pytest.fixture(autouse=True)
-    def prepare(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    def prepare(self, tmp_path, isolated_delegation_home):
         self.case = NestedDelegationLifecycleFixture(tmp_path / "project")
         self.journal = DelegationJournalFactory().make(self.case.clock)
 
@@ -95,10 +96,7 @@ class TestDelegationLifecycle:
             records[1].assignment.assignment_id == records[0].assignment.assignment_id
         )
         assert stale["status"] == "cancelled"
-        events = [
-            json.loads(line)
-            for line in (self.case.project.runs / outer / "events.jsonl")
-            .read_text()
-            .splitlines()
-        ]
+        events = FlowRunEventReader(EventParser()).read(
+            self.case.project.runs / outer / "events.jsonl"
+        )
         assert not any(event["event"] == "delegation_accepted" for event in events)

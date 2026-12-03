@@ -72,7 +72,7 @@ Start with deterministic parity between the parallel file-review package and the
 The final focused command was:
 
 ```sh
-mise exec -- python -m pytest tests/integration-tests/mcp/parallel_delegation tests/mcp-server/harness/include tests/mcp-server/harness/test_dynamic_workflow_include_loading.py tests/mcp-server/harness/test_solid_review_bundle_execution.py tests/mcp-server/hooks/test_flow_review_result_reader.py tests/scripts/test_release_smoke.py --ignore-glob='*live.py' -q --tb=short
+mise exec -- python -m pytest tests/integration-tests/mcp/parallel_delegation tests/mcp-server/harness/include tests/mcp-server/harness/test_dynamic_workflow_include_loading.py tests/mcp-server/harness/test_solid_review_bundle_execution.py tests/mcp-server/hooks/test_flow_review_result_reader.py tests/scripts/test_release_smoke*.py --ignore-glob='*live.py' -q --tb=short
 ```
 
 ### Configured host

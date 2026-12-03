@@ -25,8 +25,7 @@ solid-description: Verifies the boundaries of nested and isolated delegation own
 
 class TestDelegationOwnerBoundaries:
     @pytest.fixture(autouse=True)
-    def prepare(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    def prepare(self, tmp_path, isolated_delegation_home):
         self.batch = GenericDelegationBatchFixture(tmp_path, mode="subagent")
         self.parent = DelegationMcpEndpoint(tmp_path, "native-parent")
         self.parent_yaml = tmp_path / "workflows" / "parent" / "workflow.yaml"

@@ -3,7 +3,13 @@
 from pathlib import Path
 
 import pytest
-from parallel_delegation.bundled_review_parity_case import BundledReviewParityCase
+from harness.run.event_replayer import EventParser
+from parallel_delegation.bundled_review_parity_case_factory import (
+    BundledReviewParityCaseFactory,
+)
+from parallel_delegation.linked_process_environment import isolated_linked_processes
+
+from testSupport.harness.workflow.event_reader import FlowRunEventReader
 
 _ROOT = Path(__file__).resolve().parents[4]
 
@@ -15,12 +21,11 @@ solid-description: Verifies bundled parallel review preserves canonical inline o
 """
 
 
+@pytest.mark.usefixtures(isolated_linked_processes.__name__)
 class TestParallelReviewBundleParity:
     @pytest.fixture(autouse=True)
-    def isolate(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
-        monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
-        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    def setup_audit(self):
+        self.read_events = FlowRunEventReader(EventParser()).read
 
     @pytest.mark.parametrize(
         ("empty", "rules"),
@@ -29,7 +34,9 @@ class TestParallelReviewBundleParity:
     def test_parallel_reports_match_inline_after_reverse_child_completion(
         self, tmp_path, empty, rules
     ):
-        case = BundledReviewParityCase(tmp_path / "project", _ROOT, empty=empty)
+        case = BundledReviewParityCaseFactory().make(
+            tmp_path / "project", _ROOT, self.read_events, empty=empty
+        )
 
         inline, _ = case.run_inline()
         parallel, audit = case.run_parallel()
@@ -65,7 +72,9 @@ class TestParallelReviewBundleParity:
     def test_bad_terminal_rule_report_retries_only_its_assignment(
         self, tmp_path, damage
     ):
-        case = BundledReviewParityCase(tmp_path / "project", _ROOT)
+        case = BundledReviewParityCaseFactory().make(
+            tmp_path / "project", _ROOT, self.read_events
+        )
 
         report, audit = case.run_parallel(damage=damage)
 

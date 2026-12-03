@@ -860,6 +860,9 @@ selector also works on an include outside a parallel group. An include with no
 selector in a parallel group uses `[flow_engine].parallel_delegate`, which defaults
 to `session`. The included package runs with its own authored execution settings.
 
+`execution: {mode: parallel}` is a standard YAML flow mapping. Writing
+`execution:` followed by an indented `mode: parallel` produces the same mapping.
+
 ```yaml
 - group: process_invoices
   execution: {mode: parallel}
