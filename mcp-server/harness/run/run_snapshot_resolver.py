@@ -52,6 +52,8 @@ class RunSnapshotResolver(RunSnapshotResolving):
         step_ids: set[str] | None = None,
     ) -> RunSnapshot:
         run_state = self._event_replayer.replay(events_path)
+        if run_state.status == "failed" and run_state.error is not None:
+            return RunSnapshot(run_state=run_state, flow_def=flow_def)
         context = self._context_builder.build(params, run_state)
         materialization = self._step_resolver.resolve(
             flow_def,

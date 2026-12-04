@@ -11,6 +11,8 @@ from harness.execution.terminal_message_resolving import TerminalMessageResolvin
 
 _TERMINAL_MESSAGES = {
     "done": "Flow complete.",
+    "failed": "Flow already failed.",
+    "timed_out": "Flow already timed out.",
 }
 
 

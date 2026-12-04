@@ -1,5 +1,6 @@
 """Contract for integration Stop requests."""
 
+from pathlib import Path
 from typing import Protocol
 
 """
@@ -10,4 +11,6 @@ solid-description: Contract for evaluating workflow stop requests.
 
 
 class StopCalling(Protocol):
-    def stop(self, run_id: str | None, repeated: bool = False) -> dict: ...
+    def stop(
+        self, run_id: str | None, repeated: bool = False, transcript: Path | None = None
+    ) -> dict: ...

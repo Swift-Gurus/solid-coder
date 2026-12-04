@@ -1,0 +1,12 @@
+name: Acceptance catalog rule
+max_turns: 5
+steps:
+  - id: measure
+    type: metric
+    prompt: "Unit {{params.review_unit.symbol}} in {{params.review_file.content}}"
+    value: {type: boolean}
+    scoring:
+      severe: {operator: equals, value: true}
+  - id: classify_exception
+    type: exception
+    prompt: Determine whether the rule has an exception.

@@ -4,8 +4,14 @@ from source.analysis.matching.source_contract_members import SourceContractMembe
 from source.analysis.matching.source_requirement_matcher import (
     SourceRequirementsMatching,
 )
+from source.analysis.matching.swift_synthesized_contract_members_resolver import (
+    SwiftSynthesizedContractMembersResolver,
+)
 from source.analysis.operations.source_declaration_members_input import (
     SourceDeclarationMembersInput,
+)
+from source.analysis.relationships.source_contract_owners_resolver import (
+    SourceContractOwnersResolver,
 )
 from source.analysis.relationships.source_relationship_kind import (
     SourceRelationshipKind,
@@ -28,8 +34,15 @@ solid-description: Selects authoritative implementation candidates through exist
 class SourceContractMembersOperation(
     OperationHandling[SourceDeclarationMembersInput, SourceContractMembers]
 ):
-    def __init__(self, requirements: SourceRequirementsMatching) -> None:
+    def __init__(
+        self,
+        requirements: SourceRequirementsMatching,
+        synthesized_contracts: SwiftSynthesizedContractMembersResolver,
+        contract_owners: SourceContractOwnersResolver,
+    ) -> None:
         self._requirements = requirements
+        self._synthesized_contracts = synthesized_contracts
+        self._contract_owners = contract_owners
 
     def execute(
         self, operation_input: SourceDeclarationMembersInput
@@ -59,15 +72,7 @@ class SourceContractMembersOperation(
                 "The language analysis cannot establish complete implementation coverage."
             )
         members: list[SourceMember] = []
-        contract_owners = [
-            declaration,
-            *[
-                link.reference.owner
-                for link in inventory.relationships
-                if link.reference.kind is SourceRelationshipKind.EXTENSION_TARGET
-                and declaration in link.candidates
-            ],
-        ]
+        contract_owners = self._contract_owners.resolve(inventory, declaration)
         for link in inventory.relationships:
             if (
                 link.reference.owner not in contract_owners
@@ -75,7 +80,23 @@ class SourceContractMembersOperation(
             ):
                 continue
             if link.status is not SourceRelationshipStatus.CANDIDATE:
-                limitations.append(link.reason)
+                witnesses = self._synthesized_contracts.resolve(inventory, link)
+                if witnesses is None:
+                    limitations.append(link.reason)
+                    continue
+                for witness in witnesses:
+                    ownership_limitations = [
+                        relationship.reason
+                        for relationship in witness.relationships
+                        if relationship.status is not SourceRelationshipStatus.CANDIDATE
+                    ]
+                    limitations.extend(ownership_limitations)
+                    if (
+                        not ownership_limitations
+                        and witness.owner == declaration
+                        and witness.member not in members
+                    ):
+                        members.append(witness.member)
                 continue
             contracts = [
                 unit

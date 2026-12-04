@@ -14,3 +14,4 @@ class RunStatusTransition:
 
     def apply(self, state: dict, event: dict) -> None:
         state["status"] = self._status
+        state["error"] = event.get("error")

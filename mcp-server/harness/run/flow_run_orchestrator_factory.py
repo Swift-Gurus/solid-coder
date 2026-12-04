@@ -38,6 +38,7 @@ from harness.flow.flow_status_reader import FlowStatusReader
 from harness.flow.flow_stepper import FlowStepper
 from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
+from harness.flow.isolated_flow_failure_guard import IsolatedFlowFailureGuard
 from harness.flow.name_resolving_flow_loader import NameResolvingFlowLoader
 from harness.flow_engine_assembly_factory import FlowEngineAssemblyFactory
 from harness.interpolation.interpolation_guard import InterpolationGuard
@@ -481,6 +482,7 @@ class FlowRunOrchestratorFactory:
             flow_loader=resolving_flow_loader,
             run_snapshot_resolver=run_snapshot_resolver,
             condition_serializer=condition_serializer,
+            event_replayer=assembly.event_replayer,
         )
         lock_clearer = ActiveRunLockClearer(
             run_locator=run_locator, active_run=active_run
@@ -488,7 +490,12 @@ class FlowRunOrchestratorFactory:
 
         return FlowRunOrchestrator(
             starter=starter,
-            stepper=stepper,
+            stepper=IsolatedFlowFailureGuard(
+                stepper=stepper,
+                run_locator=run_locator,
+                event_replayer=assembly.event_replayer,
+                event_appender=assembly.event_appender,
+            ),
             status_reader=status_reader,
             lock_clearer=lock_clearer,
         )

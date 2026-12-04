@@ -24,7 +24,7 @@ steps:
         for_each:
           source: "{{steps.prepare_review.outputs.units}}"
           mode: batch
-          label: "{{item.target.name}}"
+          label: "{{item.batch_label}}"
         with:
           review_file: "{{steps.prepare_review.outputs.review_file}}"
           review_unit: "{{item}}"

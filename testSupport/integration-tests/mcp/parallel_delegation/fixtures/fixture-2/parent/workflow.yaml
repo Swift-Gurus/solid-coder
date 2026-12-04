@@ -1,0 +1,46 @@
+id: invoice-batch
+name: Invoice batch
+max_turns: 8
+steps:
+  - id: prepare_batch
+    prompt: Return the purchase and delivery inputs for this batch.
+    outputs:
+      - name: purchase
+        type: data
+        schema: {type: object}
+      - name: destinations
+        type: data
+        schema: {type: array, items: {type: string}}
+      - name: ship
+        type: data
+        schema: {type: boolean}
+  - group: process_batch
+    execution: {mode: parallel}
+    steps:
+      - include: {workflow: invoice-total}
+        as: total
+        depends_on: [prepare_batch]
+        with:
+          purchase: "{{steps.prepare_batch.outputs.purchase}}"
+      - include: {workflow: delivery-plan}
+        as: delivery
+        depends_on: [prepare_batch]
+        when:
+          ref: "{{steps.prepare_batch.outputs.ship}}"
+          equals: true
+        with:
+          destinations: "{{steps.prepare_batch.outputs.destinations}}"
+  - id: acknowledge_batch
+    depends_on: [prepare_batch]
+    prompt: Acknowledge the batch independently of its processing.
+    outputs:
+      - name: acknowledged
+        type: data
+        schema: {type: boolean}
+  - id: close_batch
+    depends_on: [process_batch, acknowledge_batch]
+    prompt: Close the batch after processing has finished.
+    outputs:
+      - name: closed
+        type: data
+        schema: {type: boolean}

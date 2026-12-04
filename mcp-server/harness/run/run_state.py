@@ -43,3 +43,4 @@ class RunState:
         str,
         CollectionMetricDerivationProjection,
     ] = field(default_factory=dict)
+    error: str | None = None

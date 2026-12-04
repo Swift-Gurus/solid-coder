@@ -32,6 +32,9 @@ class FlowTransitionGate(FlowTransitionChecking):
     Records each block as a failed attempt against the pending step so a stuck agent
     can't be blocked forever — once the step's own max_attempts is exhausted, the run
     is marked failed and this gate allows the turn to end.
+
+    A bound run without a readable pending step cannot consume an attempt. Let the
+    reviewer exit so the parent can verify completion and report the failure.
     """
 
     def __init__(
@@ -44,19 +47,6 @@ class FlowTransitionGate(FlowTransitionChecking):
 
     def evaluate(self, run_id: str | None = None) -> dict:
         status = self._status_reader.flow_status(run_id)
-        if run_id is not None and status.status in {
-            "no_active_run",
-            "error",
-            "not_started",
-        }:
-            return {
-                "allow": False,
-                "reason": (
-                    f"Cannot evaluate isolated workflow run_id={run_id}: "
-                    f"{status.error or status.status}. Verify the bound run and its project context; "
-                    "do not treat this review as complete."
-                ),
-            }
         if status.status != "in_progress" or not status.pending:
             return {"allow": True}
 

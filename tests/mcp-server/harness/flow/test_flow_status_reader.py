@@ -10,6 +10,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 sys.path.insert(0, str((Path(__file__).resolve().parents[4]) / "mcp-server"))
 
@@ -22,6 +23,7 @@ from harness.flow.flow_status_reader import FlowStatusReader
 from harness.interpolation.interpolation_error import InterpolationError
 from harness.models import FlowDef, RunState, StepInstance
 from harness.run.active_run_location import ActiveRunLocation
+from harness.run.event_replaying import EventReplaying
 from harness.run.run_metadata import RunMetadata
 from harness.run.run_snapshot import RunSnapshot
 from harness.step.step_skip import StepSkip
@@ -107,6 +109,7 @@ class TestFlowStatusReader(unittest.TestCase):
                 )
             ),
             condition_serializer=StubConditionSerializer(),
+            event_replayer=Mock(spec=EventReplaying),
         )
 
         result = sut.flow_status()
@@ -165,6 +168,7 @@ class TestFlowStatusReader(unittest.TestCase):
             flow_loader=StubFlowLoader(flow_def),
             run_snapshot_resolver=snapshot_resolver,
             condition_serializer=StubConditionSerializer(),
+            event_replayer=Mock(spec=EventReplaying),
         )
 
         result = sut.flow_status()
@@ -209,6 +213,7 @@ class TestFlowStatusReader(unittest.TestCase):
                 error=InterpolationError("bad reference")
             ),
             condition_serializer=StubConditionSerializer(),
+            event_replayer=Mock(spec=EventReplaying),
         )
 
         result = sut.flow_status()

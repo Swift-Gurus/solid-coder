@@ -246,5 +246,8 @@ def test_codex_gate_receives_native_continuation_guidance(launch_codex_policy):
         first_step="Classify the supplied source.",
     )
     assert NativeFlowContinuationInstructionBuilder().build("isolated-run") in prompt
+    assert "MCP server or transport failure" in prompt
+    assert 'report run_id="isolated-run" and end the review immediately' in prompt
     assert "flow_next returns a validation rejection" in prompt
+    assert "invalid MCP arguments" in prompt
     assert "functions.exec" not in prompt

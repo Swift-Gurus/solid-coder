@@ -108,10 +108,16 @@ class WorkflowHealthChecker:
                 if child_error is not None
                 else f"Child session result: {response or 'no result'}"
             )
+            context_guidance = (
+                "Verify the isolated run and its project context before retrying.\n"
+                if status.status == "no_active_run"
+                else ""
+            )
             raise RuntimeError(
-                f"Gate workflow did not complete: {detail}\n"
+                f"Gate workflow did not complete: {detail} (run_id={started.run_id})\n"
                 f"{child_detail}\n"
                 f"Pending workflow steps: {pending}\n"
+                f"{context_guidance}"
                 "Retry the same write. The gate will start a new isolated review "
                 "and resubmit the complete aggregate. Do not attempt a partial "
                 "flow_next correction from the parent session or modify the source "

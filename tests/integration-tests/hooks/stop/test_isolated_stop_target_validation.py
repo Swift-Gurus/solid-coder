@@ -11,16 +11,20 @@ from isolated_stop_fixture import create_isolated_stop_case  # noqa: F401 — re
 """
 solid-name: TestIsolatedStopTargetValidation
 solid-category: unit-test
-solid-description: Verifies rejection of invalid isolated workflow stop targets.
+solid-description: Verifies isolated reviewers can stop when the bound run is missing.
 """
 
 
 class TestIsolatedStopTargetValidation:
-    def test_invalid_explicit_target_blocks_without_fallback(self, isolated_stop_case):
+    def test_invalid_explicit_target_allows_stop_without_fallback(
+        self, isolated_stop_case
+    ):
         case = isolated_stop_case
         case.flow.flow_start(case.workflow)
 
-        decision = case.client.stop("missing-isolated-run")
+        decisions = [
+            case.client.stop("missing-isolated-run", repeated=repeated)
+            for repeated in (False, True)
+        ]
 
-        assert decision.get("decision") == "block", decision
-        assert "missing-isolated-run" in decision["reason"]
+        assert decisions == [{}, {}]

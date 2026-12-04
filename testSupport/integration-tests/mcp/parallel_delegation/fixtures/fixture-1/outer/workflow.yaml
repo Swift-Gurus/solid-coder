@@ -1,0 +1,28 @@
+id: acceptance-review-outer
+name: Acceptance review outer workflow
+max_turns: 6
+steps:
+  - id: authorize
+    prompt: Confirm readiness to start the coordinator.
+    outputs:
+      - name: ready
+        type: data
+        schema: {type: boolean}
+  - include: {workflow: acceptance-review-parent}
+    as: coordinator
+    delegate: session
+    depends_on: [authorize]
+  - id: outer_summary
+    depends_on: [authorize]
+    prompt: Prepare the outer report heading.
+    outputs:
+      - name: heading
+        type: data
+        schema: {type: string}
+  - id: finalize
+    depends_on: [coordinator, outer_summary]
+    prompt: Confirm the coordinator has finished.
+    outputs:
+      - name: accepted
+        type: data
+        schema: {type: boolean}

@@ -1,0 +1,16 @@
+{
+  "units": [
+    {"label": "same", "symbol": "Alpha", "enabled": true, "ordinal": 1},
+    {"label": "same", "symbol": "Beta", "enabled": true, "ordinal": 2},
+    {"label": "same", "symbol": "Gamma", "enabled": true, "ordinal": 3},
+    {"label": "same", "symbol": "Excluded", "enabled": false, "ordinal": 4}
+  ],
+  "review_file": {
+    "path": "Target.swift",
+    "content": "struct ProspectiveOnly { let count = 3 }",
+    "prospective": true
+  },
+  "source_context": [
+    {"path": "Types.swift", "content": "typealias Count = Int", "line": 7}
+  ]
+}

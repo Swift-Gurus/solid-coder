@@ -38,6 +38,7 @@ class SwiftSourceAnalyzer(LanguageSourceAnalyzing):
             diagnostics=inventory.diagnostics,
             units=inventory.units,
             declarations=inventory.declarations,
+            type_aliases=inventory.type_aliases,
             imports=inventory.imports,
             type_inspections=inventory.type_inspections,
             calls=inventory.calls,

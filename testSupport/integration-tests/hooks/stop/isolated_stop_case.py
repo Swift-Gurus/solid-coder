@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from argument_validation.mcp_rpc_client import McpRpcClient
 from harness.run.flow_run_orchestrating import FlowRunOrchestrating
 from stop_calling import StopCalling
 
@@ -19,3 +20,4 @@ class IsolatedStopCase:
     workflow: str
     isolated_runs: Path
     client: StopCalling
+    mcp: McpRpcClient

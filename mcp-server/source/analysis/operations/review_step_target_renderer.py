@@ -19,8 +19,15 @@ class ReviewStepTargetRenderer(TemplateValueRendering[StepPresentationValue]):
         unit = value.context.parameters.find("review_unit")
         if not unit.present:
             return value.fallback
+        return (
+            self._label(unit.value, ["batch_label"])
+            or self._label(unit.value, ["target", "name"])
+            or value.fallback
+        )
+
+    def _label(self, unit: object, path: list[str]) -> str | None:
         try:
-            name = self._values.resolve(unit.value, ["target", "name"], "review target")
+            name = self._values.resolve(unit, path, "review target")
         except InterpolationError:
-            return value.fallback
-        return name if isinstance(name, str) and name else value.fallback
+            return None
+        return name if isinstance(name, str) and name else None

@@ -1,0 +1,33 @@
+id: parallel-file-review-example
+name: Parallel File Review Example
+max_turns: 100
+
+steps:
+  - id: prepare_review
+    type: operation
+    operation: review.prepare
+    with:
+      target: "{{params.target}}"
+      context_sources: "{{params.context_sources}}"
+
+  - group: parallel_rule_reviews
+    execution:
+      mode: parallel
+    steps:
+      - include:
+          rules: all
+        as: rule_reviews
+        depends_on: [prepare_review]
+        for_each: "{{steps.prepare_review.outputs.units}}"
+        with:
+          review_file: "{{steps.prepare_review.outputs.review_file}}"
+          review_unit: "{{item}}"
+          source_context: "{{steps.prepare_review.outputs.source_context}}"
+
+  - id: prepare_summary
+    depends_on: [prepare_review]
+    prompt: Draft the report heading for the prepared review.
+
+  - id: summarize
+    depends_on: [parallel_rule_reviews, prepare_summary]
+    prompt: Summarize the completed rule reviews for the report.

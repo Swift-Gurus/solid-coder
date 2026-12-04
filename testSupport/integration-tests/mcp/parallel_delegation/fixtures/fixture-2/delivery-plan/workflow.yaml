@@ -1,0 +1,29 @@
+id: delivery-plan
+name: Delivery plan
+max_turns: 3
+steps:
+  - id: assign_carrier
+    prompt: "Choose a carrier for {{params.destinations}}."
+    outputs:
+      - name: carrier
+        type: data
+        schema: {type: string}
+  - id: build_routes
+    depends_on: [assign_carrier]
+    prompt: "Create routes for {{params.destinations}} with {{steps.assign_carrier.outputs.carrier}}."
+    outputs:
+      - name: routes
+        type: data
+        schema:
+          type: array
+          items:
+            type: object
+            required: [destination, carrier]
+            properties:
+              destination: {type: string}
+              carrier: {type: string}
+outputs:
+  - name: routes
+    type: data
+    schema: {type: array, items: {type: object}}
+    value: "{{steps.build_routes.outputs.routes}}"

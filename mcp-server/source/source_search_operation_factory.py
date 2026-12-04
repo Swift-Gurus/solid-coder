@@ -32,9 +32,11 @@ from source.repository_source_snapshots_collector import (
     RepositorySourceSnapshotsCollector,
 )
 from source.repository_source_unit_projector import RepositorySourceUnitProjector
+from source.repository_source_units_resolving import RepositorySourceUnitsResolving
 from source.repository_target_resolver import RepositoryTargetResolver
 from source.source_frontmatter_reader_factory import SourceFrontmatterReaderFactory
 from source.source_frontmatter_selector import SourceFrontmatterSelector
+from source.source_search_matches_resolving import SourceSearchMatchesResolving
 from source.source_search_operation import SourceSearchOperation
 from source.source_unit_exclusion_checker import SourceUnitExclusionChecker
 from source.utf8_source_slice_resolver import UTF8SourceSliceResolver
@@ -71,10 +73,12 @@ class SourceSearchOperationFactory:
     def make(
         self,
         project_directory: ProjectDirectoryReading,
+        matches: SourceSearchMatchesResolving | None = None,
+        units: RepositorySourceUnitsResolving | None = None,
     ) -> SourceSearchOperation:
         targets = RepositoryTargetResolver(find_repository_root)
         frontmatter_reader = SourceFrontmatterReaderFactory().make()
-        units = FrontmatterRepositorySourceUnitsResolver(
+        source_units = units or FrontmatterRepositorySourceUnitsResolver(
             frontmatter_reader=frontmatter_reader,
             unit_builder=WholeFileRepositorySourceUnitBuilder(),
             projector=RepositorySourceUnitProjector(
@@ -88,8 +92,9 @@ class SourceSearchOperationFactory:
                 content_hasher=Sha256ContentHasher(),
                 targets=targets,
             ),
-            units=units,
-            matches=ExactSourceSearchMatchesResolver(
+            units=source_units,
+            matches=matches
+            or ExactSourceSearchMatchesResolver(
                 kind=ExactSourceSearchMatchKindResolver(),
                 evidence=ExactSourceSearchEvidenceResolver(
                     tokens=ExactSourceTokensResolverFactory().make()

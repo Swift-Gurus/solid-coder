@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from harness.operation.operation_handling import OperationHandling
 from source.analysis.operations.discover_source_declaration_input import (
     DiscoverSourceDeclarationInput,
@@ -5,6 +7,9 @@ from source.analysis.operations.discover_source_declaration_input import (
 from source.analysis.operations.source_candidate_analyses import SourceCandidateAnalyses
 from source.analysis.operations.source_declaration_discovery import (
     SourceDeclarationDiscovery,
+)
+from source.analysis.relationships.source_contract_owners_resolver import (
+    SourceContractOwnersResolver,
 )
 from source.analysis.relationships.source_related_declarations_selector import (
     SourceRelatedDeclarationsSelecting,
@@ -44,11 +49,17 @@ class SourceDeclarationDiscoveryOperation(
         analyzer: OperationHandling[ReadSourceCandidatesInput, SourceCandidateAnalyses],
         relationships: SourceRelationshipsResolving,
         related_declarations: SourceRelatedDeclarationsSelecting,
+        contract_owners: SourceContractOwnersResolver,
+        swift_declaration_searcher: OperationHandling[
+            SourceSearchInput, SourceSearchOutput
+        ],
     ) -> None:
         self._searcher = searcher
         self._analyzer = analyzer
         self._relationships = relationships
         self._related_declarations = related_declarations
+        self._contract_owners = contract_owners
+        self._swift_declaration_searcher = swift_declaration_searcher
 
     def execute(
         self, operation_input: DiscoverSourceDeclarationInput
@@ -69,6 +80,11 @@ class SourceDeclarationDiscoveryOperation(
         limitations: list[str] = []
         known_paths = {snapshot.path for snapshot in operation_input.context.sources}
         known_names = {operation_input.target.name}
+        swift_inheritance_only = (
+            operation_input.follow_inherited_declarations
+            and not operation_input.follow_related_declarations
+            and Path(declaration.source_identity).suffix.casefold() == ".swift"
+        )
         for pass_index in range(
             2
             if (
@@ -80,12 +96,17 @@ class SourceDeclarationDiscoveryOperation(
             if not pending:
                 break
             queries.extend(pending)
-            found = self._searcher.execute(
-                SourceSearchInput(
-                    queries=pending,
-                    context=operation_input.context,
-                    max_candidates=operation_input.max_candidates,
+            request = SourceSearchInput(
+                queries=pending,
+                context=operation_input.context,
+                max_candidates=operation_input.max_candidates,
+            )
+            found = (
+                self._swift_declaration_searcher.execute(
+                    request.model_copy(update={"included_file_extensions": [".swift"]})
                 )
+                if swift_inheritance_only
+                else self._searcher.execute(request)
             )
             searches.append(found)
             if len(found.candidates) == operation_input.max_candidates:
@@ -126,16 +147,7 @@ class SourceDeclarationDiscoveryOperation(
                     )
                     known_names.add(item.declaration.name)
             if operation_input.follow_inherited_declarations:
-                owners = [
-                    declaration,
-                    *[
-                        link.reference.owner
-                        for link in inventory.relationships
-                        if link.reference.kind
-                        is SourceRelationshipKind.EXTENSION_TARGET
-                        and declaration in link.candidates
-                    ],
-                ]
+                owners = self._contract_owners.resolve(inventory, declaration)
                 for link in inventory.relationships:
                     if (
                         link.reference.owner not in owners
@@ -143,7 +155,14 @@ class SourceDeclarationDiscoveryOperation(
                         is not SourceRelationshipKind.INHERITED_TYPE
                     ):
                         continue
-                    name = "".join(link.reference.target.tokens)
+                    tokens = link.reference.target.tokens
+                    name = (
+                        "Swift"
+                        if swift_inheritance_only
+                        and len(tokens) == 3
+                        and tokens[:2] == ["Swift", "."]
+                        else "".join(tokens)
+                    )
                     if name not in known_names:
                         pending.append(SourceSearchQuery(id=name, terms=[name]))
                         known_names.add(name)

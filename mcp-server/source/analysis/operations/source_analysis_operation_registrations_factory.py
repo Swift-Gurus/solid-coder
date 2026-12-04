@@ -74,8 +74,8 @@ from source.analysis.operations.review_step_presentation_renderer import (
 from source.analysis.operations.review_step_target_renderer import (
     ReviewStepTargetRenderer,
 )
-from source.analysis.operations.source_contract_members_operation import (
-    SourceContractMembersOperation,
+from source.analysis.operations.source_contract_members_operation_factory import (
+    SourceContractMembersOperationFactory,
 )
 from source.analysis.operations.source_declaration_context import (
     SourceDeclarationContext,
@@ -170,9 +170,7 @@ class SourceAnalysisOperationRegistrationsFactory:
                 name="source.contract_members",
                 input_model=SourceDeclarationMembersInput,
                 output_model=SourceContractMembers,
-                handler=SourceContractMembersOperation(
-                    SourceRequirementMatcherFactory().make()
-                ),
+                handler=SourceContractMembersOperationFactory().make(),
             ),
             OperationRegistration(
                 name="source.bind_member_classifications",

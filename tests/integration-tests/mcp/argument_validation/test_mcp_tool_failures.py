@@ -26,4 +26,8 @@ class TestMcpToolFailures(unittest.TestCase):
         self.assertEqual(
             json.loads(result["content"][0]["text"]), {"error": "handler failure"}
         )
+        self.assertEqual(
+            result["structuredContent"],
+            {"code": "solid-coder.handler-failure", "error": "handler failure"},
+        )
         self.case.handler.assert_called_once_with(value=1)

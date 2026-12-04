@@ -8,6 +8,7 @@ import json
 
 from tool.formatting.tool_result_formatting import ToolResultFormatting
 from tool.handling.tools_call_handling import ToolsCallHandling
+from tool.result_error_codes import HANDLER_FAILURE
 from tool.store.handler_storing import HandlerStoring
 from transport.call_meta_providing import CallMetaProviding
 
@@ -29,10 +30,10 @@ class ToolsCallHandler(ToolsCallHandling, CallMetaProviding):
         if handler is None:
             raise LookupError(f"Unknown tool: {name}")
         try:
-            result = handler(**arguments)
+            return self._result_formatter.format(handler(**arguments))
         except Exception as e:  # noqa: BLE001 — MCP boundary serializes arbitrary registered-handler failures as explicit error responses.
             return {
                 "content": [{"type": "text", "text": json.dumps({"error": str(e)})}],
+                "structuredContent": {"code": HANDLER_FAILURE, "error": str(e)},
                 "isError": True,
             }
-        return self._result_formatter.format(result)

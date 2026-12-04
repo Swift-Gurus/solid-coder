@@ -8,6 +8,8 @@ from harness.flow.flow_status_reading import FlowStatusReading
 from harness.flow.flow_status_result import FlowStatusResult
 from harness.interpolation.interpolation_error import InterpolationError
 from harness.run.active_run_locating import ActiveRunLocating
+from harness.run.active_run_location import ActiveRunLocation
+from harness.run.event_replaying import EventReplaying
 from harness.run.run_metadata_persisting import RunMetadataPersisting
 from harness.run.run_snapshot_resolving import RunSnapshotResolving
 from harness.step.step_skip_status import StepSkipStatus
@@ -29,12 +31,14 @@ class FlowStatusReader(FlowStatusReading):
         flow_loader: FlowLoading,
         run_snapshot_resolver: RunSnapshotResolving,
         condition_serializer: ConditionSerializing,
+        event_replayer: EventReplaying,
     ) -> None:
         self._run_locator = run_locator
         self._metadata_store = metadata_store
         self._flow_loader = flow_loader
         self._run_snapshot_resolver = run_snapshot_resolver
         self._condition_serializer = condition_serializer
+        self._event_replayer = event_replayer
 
     def flow_status(self, run_id: str | None = None) -> FlowStatusResult:
         try:
@@ -51,6 +55,29 @@ class FlowStatusReader(FlowStatusReading):
                 pending=[],
             )
 
+        try:
+            return self._read_status(location)
+        except Exception as error:
+            if run_id is not None:
+                try:
+                    state = self._event_replayer.replay(location.events_path)
+                except Exception as replay_error:
+                    raise error from replay_error
+                if state.status == "failed" and state.error is not None:
+                    return FlowStatusResult(
+                        flow="",
+                        run_id=location.run_id,
+                        status=state.status,
+                        turn_count=state.turn_count,
+                        max_turns=0,
+                        completed=list(state.completed),
+                        running=list(state.running),
+                        pending=[],
+                        error=state.error,
+                    )
+            raise
+
+    def _read_status(self, location: ActiveRunLocation) -> FlowStatusResult:
         flow_def = self._flow_loader.load(location.workflow_path, [])
         metadata = self._metadata_store.read(location.run_dir)
 
@@ -117,4 +144,5 @@ class FlowStatusReader(FlowStatusReading):
                 for skip in snapshot.run_state.skipped_instances.values()
             ],
             workflow_condition=workflow_condition,
+            error=snapshot.run_state.error,
         )

@@ -66,6 +66,9 @@ class FlowStepper(FlowStepping):
         )
         if error is not None:
             return FlowNextResult(status="ready", error=error)
+        state = snapshot.run_state
+        if run_id is not None and state.status in {"done", "failed", "timed_out"}:
+            return FlowNextResult(status=state.status, error=state.error)
 
         metadata, ready = self._submission_assignments.restore(
             location.run_dir, metadata, snapshot.ready, snapshot.flow_def

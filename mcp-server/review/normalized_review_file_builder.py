@@ -8,6 +8,7 @@ from harness.rule.rule_applicability_context_resolving import (
 from review.normalized_review_file import NormalizedReviewFile
 from review.normalized_review_input import NormalizedReviewInput
 from review.normalized_review_unit import NormalizedReviewUnit
+from review.review_unit_batch_label_resolver import ReviewUnitBatchLabelResolver
 from source.repository_source_snapshot import RepositorySourceSnapshot
 from source.source_analysis import SourceAnalysis
 from source.source_search_context import SourceSearchContext
@@ -29,9 +30,11 @@ class NormalizedReviewFileBuilder:
         self,
         applicability: RuleApplicabilityContextResolving,
         evidence: TechnologyDetectionsResolving,
+        batch_labels: ReviewUnitBatchLabelResolver,
     ) -> None:
         self._applicability = applicability
         self._evidence = evidence
+        self._batch_labels = batch_labels
 
     def build(
         self,
@@ -52,8 +55,11 @@ class NormalizedReviewFileBuilder:
                     analysis.detections,
                     [analysis.source_identity, unit.identity],
                 ),
+                batch_label=batch_label,
             )
-            for unit, target in zip(analysis.units, unit_targets)
+            for unit, target, batch_label in zip(
+                analysis.units, unit_targets, self._batch_labels.resolve(unit_targets)
+            )
         ]
         return NormalizedReviewInput(
             review_file=NormalizedReviewFile(

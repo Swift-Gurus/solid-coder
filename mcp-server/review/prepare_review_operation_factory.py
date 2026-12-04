@@ -7,6 +7,7 @@ from harness.rule.rule_applicability_context_resolver import (
 from harness.validation.ordered_string_collector import OrderedStringCollector
 from review.normalized_review_file_builder import NormalizedReviewFileBuilder
 from review.prepare_review_operation import PrepareReviewOperation
+from review.review_unit_batch_label_resolver import ReviewUnitBatchLabelResolver
 from source.analysis_source_resolver_factory import AnalysisSourceResolverFactory
 from source.resolved_source_analyzer_factory import ResolvedSourceAnalyzerFactory
 from source.scoped_technology_detections_resolver import (
@@ -37,5 +38,6 @@ class PrepareReviewOperationFactory:
                     tag_collector=OrderedStringCollector()
                 ),
                 evidence=ScopedTechnologyDetectionsResolver(),
+                batch_labels=ReviewUnitBatchLabelResolver(),
             ),
         )

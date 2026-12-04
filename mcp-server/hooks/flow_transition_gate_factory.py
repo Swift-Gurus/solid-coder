@@ -170,6 +170,7 @@ class FlowTransitionGateFactory:
                 ),
             ),
             condition_serializer=make_condition_serializer(),
+            event_replayer=assembly.event_replayer,
         )
         failure_recorder = PendingStepFailureRecorder(
             run_locator=run_locator,

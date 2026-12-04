@@ -8,6 +8,9 @@ from source.analysis.calls.tree_sitter_swift_call_parser import (
 from source.analysis.declarations.source_scope_kind_resolver import (
     SourceScopeKindResolver,
 )
+from source.analysis.declarations.swift_type_declaration_names import (
+    SwiftTypeDeclarationNames,
+)
 from source.analysis.declarations.tree_sitter_leading_comments_parser import (
     TreeSitterLeadingCommentsParser,
 )
@@ -92,6 +95,7 @@ class TreeSitterSwiftInventoryParserFactory:
                 ),
             ),
             imports=TreeSitterSwiftImportsParser(spans),
+            type_names=SwiftTypeDeclarationNames(nodes),
             signals=signals,
             inspections=SourceSyntaxCollectionParser(
                 entries=nodes,

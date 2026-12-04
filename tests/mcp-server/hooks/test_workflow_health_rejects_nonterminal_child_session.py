@@ -18,6 +18,33 @@ solid-description: Verifies prospective review coordination.
 class TestWorkflowRejectsNonterminalChildSession(WorkflowHealthCheckerFixture):
     __test__ = True
 
+    def test_reports_missing_status_with_the_bound_run_id(self) -> None:
+        self.flow.flow_status.return_value = FlowStatusResult(
+            flow="",
+            run_id="",
+            status="no_active_run",
+            turn_count=0,
+            max_turns=0,
+            completed=[],
+            running=[],
+            pending=[],
+        )
+
+        with self.assertRaisesRegex(
+            RuntimeError, r"Gate workflow did not complete: no_active_run.*gate-run"
+        ) as raised:
+            self.sut.check(
+                content="struct NewFeature {}",
+                path="/project/Sources/NewFeature.swift",
+                language="Swift",
+                parent_session_id="parent-session",
+            )
+
+        self.assertIn(
+            "Verify the isolated run and its project context", str(raised.exception)
+        )
+        self.result_reader.read.assert_not_called()
+
     def test_rejects_nonterminal_child_session(self) -> None:
         self.runner.run.return_value = (
             "Script failed\nScript error:\nSyntaxError: Unexpected string"

@@ -19,3 +19,4 @@ class NormalizedReviewUnit(BaseModel):
     target: SourceSearchTarget
     applicability: RuleApplicabilityContext
     tag_evidence: list[TechnologyDetection] = Field(default_factory=list)
+    batch_label: str | None = Field(default=None, min_length=1)

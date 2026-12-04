@@ -23,6 +23,7 @@ class SourceSyntaxInventory(BaseModel):
 
     units: list[SourceUnit] = Field(default_factory=list)
     declarations: list[SourceScopedDeclaration] = Field(default_factory=list)
+    type_aliases: list[str] = Field(default_factory=list)
     imports: list[SourceEvidence] = Field(default_factory=list)
     signals: list[SourceEvidence] = Field(default_factory=list)
     calls: list[SourceCall] = Field(default_factory=list)

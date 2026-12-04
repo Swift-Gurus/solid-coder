@@ -20,7 +20,9 @@ class StopProcessClient(StopCalling):
         self._project = project
         self._script = plugin / "mcp-server/hooks/on_stop.py"
 
-    def stop(self, run_id: str | None, repeated: bool = False) -> dict:
+    def stop(
+        self, run_id: str | None, repeated: bool = False, transcript: Path | None = None
+    ) -> dict:
         command = [sys.executable, str(self._script)]
         if run_id is not None:
             command.extend(["--run-id", run_id])
@@ -31,6 +33,7 @@ class StopProcessClient(StopCalling):
                     "session_id": "child",
                     "cwd": str(self._project),
                     "stop_hook_active": repeated,
+                    "transcript_path": str(transcript) if transcript else None,
                 }
             ),
             text=True,

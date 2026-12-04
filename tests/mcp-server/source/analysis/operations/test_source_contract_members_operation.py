@@ -1,9 +1,6 @@
 import pytest
-from source.analysis.matching.source_requirement_matcher_factory import (
-    SourceRequirementMatcherFactory,
-)
-from source.analysis.operations.source_contract_members_operation import (
-    SourceContractMembersOperation,
+from source.analysis.operations.source_contract_members_operation_factory import (
+    SourceContractMembersOperationFactory,
 )
 from source.analysis.operations.source_declaration_members_input import (
     SourceDeclarationMembersInput,
@@ -64,15 +61,18 @@ def test_contract_members_are_matched_not_guessed(source, members, limitations):
     inventory = SourceRelationshipResolver(SourceReferenceCandidateResolver()).resolve(
         [analysis]
     )
-    result = SourceContractMembersOperation(
-        SourceRequirementMatcherFactory().make()
-    ).execute(
-        SourceDeclarationMembersInput(
-            inventory=inventory,
-            declaration=SourceUnitIdentity(
-                source_identity=analysis.source_identity, unit_identity=owner.identity
+    result = (
+        SourceContractMembersOperationFactory()
+        .make()
+        .execute(
+            SourceDeclarationMembersInput(
+                inventory=inventory,
+                declaration=SourceUnitIdentity(
+                    source_identity=analysis.source_identity,
+                    unit_identity=owner.identity,
+                ),
             ),
-        ),
+        )
     )
 
     assert [member.name for member in result.members] == members

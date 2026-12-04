@@ -1,0 +1,750 @@
+{
+  "spec_number": "SPEC-080",
+  "spec_summary": "Delegate every resolved invocation of any discovered workflow to its own worker while the parent advances and joins persisted child outcomes.",
+  "matched_tags": [
+    "model",
+    "network",
+    "python",
+    "service"
+  ],
+  "acceptance_criteria": [
+    "The existing aggregate bundle, unlinked isolated runs and legacy delegate steps pass their compatibility suites."
+  ],
+  "plan_items": [
+    {
+      "id": "plan-001",
+      "action": "modify",
+      "directive": "Resolve delegate selection on the existing local include policy seam. Add the parallel enum and parse include-local delegate values through WorkflowExecutionMode, WorkflowIncludeRuntime, IncludeAliasGroupEntryParser and the path/catalog include entry readers. Add flow_engine.parallel_delegate to FlowEngineConfig with a validated session default. Explicit include-local session/subagent wins even outside a parallel group. The group mode applies at the include boundary and does not cascade into the child workflow normal entry point. Keep the standalone YAML step syntax `type: delegate` with `mode: session` or `mode: subagent` and `prompt`. Preserve granular and aggregate paths when the new include fields are absent.\n\nRed coverage before implementation\n- Spec case 8. Add the explicit project-session versus direct subagent precedence case.\n- Spec case 9. Add the configured modes and absent-setting matrix.\n\nMust fulfill\n- **AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.",
+      "depends_on": [],
+      "component": "InvocationModeResolver",
+      "notes": "Resolves inheritance for execution and presentation with declared local overrides.",
+      "file": "mcp-server/harness/include/workflow_include_policy_resolver.py",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a direct include selects subagents in a project configured for sessions, advancing the parent returns a subagent start instruction for that include. **(AC1)**",
+          "given": "a direct include selects subagents in a project configured for sessions",
+          "when": "advancing the parent",
+          "expect": "returns a subagent start instruction for that include.",
+          "component": "InvocationModeResolver"
+        },
+        {
+          "type": "integration",
+          "description": "When a parallel include omits its selector, advancing with each configured mode uses that mode and advancing with the setting absent uses sessions. **(AC1)**",
+          "given": "a parallel include omits its selector",
+          "when": "advancing with each configured mode",
+          "expect": "uses that mode and advancing with the setting absent uses sessions.",
+          "component": "InvocationModeResolver"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`."
+      ]
+    },
+    {
+      "id": "plan-002",
+      "action": "create",
+      "directive": "Represent the immutable assignment using resolved workflow ID and canonical selection, include and owner coordinate, original instance ID and source index, item, scoped outputs, and JSON bindings. Keep the stable assignment ID distinct from display labels and child run IDs. Persist the issued delegation_id on its attempt record. Persist expansion completion including zero eligible invocations so empty groups release their dependency.\n\nArchitecture\n- Fields: assignment_id: str, project_identity: str, parent_run_id: str, include_coordinate: str, instance_id: str, source_order: int, flow: str, worker_mode: WorkerMode, params: JSON object, item: JSON value, publication_scope: str",
+      "depends_on": [
+        "plan-001"
+      ],
+      "component": "WorkflowDelegationAssignment",
+      "notes": ""
+    },
+    {
+      "id": "plan-003",
+      "action": "modify",
+      "directive": "Use the existing include traversal, catalog/rule-set resolver, dependency checks, ForEachItemsResolver, condition evaluation and typed input binder. Extract the resolved invocation from the shared preparation seam before the first child template is flattened. Carry a real alias dependency boundary through FlowDefinitionAssembler and the immutable workflow snapshot. Store assignments only after preparation; evaluate when with the same runtime context as inline. Preserve canonical selection for published package IDs and path includes. Reuse cycle guarding across delegated boundaries by preserving ancestry with the assignment; avoid revalidating unrelated catalog entries. Keep source order and instance ID production intrinsic to invocation expansion, independent of label, display mode or launch mode.\n\nRed coverage before implementation\n- Spec case 1. Add the exact two-workflows-by-two-items unit case. Existing catalog coverage is a broader, asymmetric scenario.\n- Spec case 2. Add the single ordinary direct include unit case. Existing integration fixtures exercise multiple assignments.\n- Spec case 3. Add the exact item-condition unit case. Existing catalog exclusion coverage does not test an explicit per-item condition.\n- Spec case 4. Add the empty expansion and dependency release unit case.\n- Spec case 5. Strengthen short/batch integration to compare the same resolved item identity list and add its unit case.\n- Spec case 6. Add the exact binding unit case. Generic workflow MCP cases already assert structured prepared values without testing all three bindings together.\n\nMust fulfill\n- **AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.\n- **AC2** A non-iterated include produces one delegate. Two includes that each iterate over two eligible items produce four delegates, one for each resolved invocation. Existing selectors retain their selection and scope rules. Skipped invocations and empty expansions start zero workers. The existing batch presentation option preserves this cardinality.\n- **AC3** The parent resolves each child’s declared bindings against the eligible item, parent parameters and completed step outputs. The child receives the bound JSON values with their original types, including text that exists only in the parent run. Its steps can consume those values immediately. Preparation runs once per parent.\n- - Use the existing include expansion and condition results as the source of invocation identity. Bind values against the prepared parent snapshot before handing work to a launcher. A child starts at the normal entry point of the selected workflow.",
+      "depends_on": [
+        "plan-002"
+      ],
+      "component": "WorkflowInvocationPlanner",
+      "notes": "Resolves dependency-ready include items, scopes child templates and binds inputs via IncludedWorkflowStepsResolver. Rule-set and path/catalog ID discovery already feed this traversal.",
+      "file": "mcp-server/harness/include/recursive_dynamic_include_group_materializer.py",
+      "test_cases": [
+        {
+          "type": "unit",
+          "description": "When two newly discovered workflows each iterate over two eligible items, expanding both includes creates four assignments with distinct IDs covering every workflow/item pair exactly once. **(AC2)**",
+          "given": "two newly discovered workflows each iterate over two eligible items",
+          "when": "expanding both includes",
+          "expect": "creates four assignments with distinct IDs covering every workflow/item pair exactly once.",
+          "component": "WorkflowInvocationPlanner"
+        },
+        {
+          "type": "unit",
+          "description": "When a parent includes a newly discovered workflow once without iteration, advancing the parent produces one assignment for that exact workflow ID. **(AC2)**",
+          "given": "a parent includes a newly discovered workflow once without iteration",
+          "when": "advancing the parent",
+          "expect": "produces one assignment for that exact workflow ID.",
+          "component": "WorkflowInvocationPlanner"
+        },
+        {
+          "type": "unit",
+          "description": "When an include's condition excludes one of three items, expanding that include creates assignments for only the two eligible items. **(AC2)**",
+          "given": "an include's condition excludes one of three items",
+          "when": "expanding that include",
+          "expect": "creates assignments for only the two eligible items.",
+          "component": "WorkflowInvocationPlanner"
+        },
+        {
+          "type": "unit",
+          "description": "When an iterated workflow receives an empty array, advancing the parent releases its include dependency with an empty result collection. **(AC2)**",
+          "given": "an iterated workflow receives an empty array",
+          "when": "advancing the parent",
+          "expect": "releases its include dependency with an empty result collection.",
+          "component": "WorkflowInvocationPlanner"
+        },
+        {
+          "type": "unit",
+          "description": "When two eligible items have distinct source identities, switching between short iteration syntax and batch presentation with valid labels produces the same two assignments. **(AC2)**",
+          "given": "two eligible items have distinct source identities",
+          "when": "switching between short iteration syntax and batch presentation with valid labels",
+          "expect": "produces the same two assignments.",
+          "component": "WorkflowInvocationPlanner"
+        },
+        {
+          "type": "unit",
+          "description": "When an include binds an item object, a parent string and a prepared array, starting the child exposes the exact values under the parameter names declared by the include. **(AC3)**",
+          "given": "an include binds an item object, a parent string and a prepared array",
+          "when": "starting the child",
+          "expect": "exposes the exact values under the parameter names declared by the include.",
+          "component": "WorkflowInvocationPlanner"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.",
+        "**AC2** A non-iterated include produces one delegate. Two includes that each iterate over two eligible items produce four delegates, one for each resolved invocation. Existing selectors retain their selection and scope rules. Skipped invocations and empty expansions start zero workers. The existing batch presentation option preserves this cardinality.",
+        "**AC3** The parent resolves each child’s declared bindings against the eligible item, parent parameters and completed step outputs. The child receives the bound JSON values with their original types, including text that exists only in the parent run. Its steps can consume those values immediately. Preparation runs once per parent.",
+        "- Use the existing include expansion and condition results as the source of invocation identity. Bind values against the prepared parent snapshot before handing work to a launcher. A child starts at the normal entry point of the selected workflow."
+      ]
+    },
+    {
+      "id": "plan-004",
+      "action": "create",
+      "directive": "Build an immediate-owner assignment journal and a project-scoped lookup for delegation IDs and linked run IDs. Before handoff, durably persist assignment, snapshot, attempt generation and owning-run admission event and produce the delegate directory. Within a process-independent per-run lock, replay, compare identity and append each transition once. Combine a canonical replayable record with recoverable derived index and audit views, atomic replace or exclusive create as applicable. Backfill a missing index/admission projection after crash before offering a call. Keep locks short and avoid holding a parent lock across child replay, backend work or queue waits. Copy existing project binding from trusted context and verify canonical path containment on both index lookups.\n\nRed coverage before implementation\n- Spec case 20. Extend the existing audit checks with two equal display labels and unique directories.\n- Spec case 21. Add a queued launch failure with parent admission and attempt evidence.\n\nMust fulfill\n- **AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.\n\nArchitecture\n- Interfaces: DelegationReading, DelegationTransitionWriting\n- Dependencies: RunStorageLocating, RunLocking\n- Produces: DelegationState",
+      "depends_on": [
+        "plan-002"
+      ],
+      "component": "WorkflowDelegationJournal",
+      "notes": "",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When two inputs share a display label, inspecting their records finds distinct delegation directories linked to the parent and the corresponding workflow snapshot, metadata and child events. **(AC10)**",
+          "given": "two inputs share a display label",
+          "when": "inspecting their records",
+          "expect": "finds distinct delegation directories linked to the parent and the corresponding workflow snapshot, metadata and child events.",
+          "component": "WorkflowDelegationJournal"
+        },
+        {
+          "type": "integration",
+          "description": "When a queued worker fails to start, inspecting the parent's admission event and delegate directory identifies the attempt and launch failure. **(AC10, AC12)**",
+          "given": "a queued worker fails to start",
+          "when": "inspecting the parent's admission event and delegate directory",
+          "expect": "identifies the attempt and launch failure.",
+          "component": "WorkflowDelegationJournal"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.",
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release."
+      ]
+    },
+    {
+      "id": "plan-005",
+      "action": "modify",
+      "directive": "Add a linked-start adapter around the ordinary initialization, rendering and execution path. Under the assignment lock validate isolated=true and compare issued workflow, project, parent and active attempt. Keep the issued flow_start arguments to flow, isolated=true and delegation_id. The opaque delegation_id resolves to the logical assignment, bound inputs and one attempt. Use the first issued ID as the stable assignment and directory ID. Reoffer the same ID for the active attempt and issue a new ID on retry, resolving both through the same assignment record. Reject a delayed start for the closed attempt without changing the current attempt. Reserve the child run ID before scaffolding, and make interrupted provisioning reopen or complete that exact run. Store the first attempt standard files directly under the immediate owner logs/delegate/<id>/ and put later attempts in distinct directories under that same root, preserving every earlier attempt and nested ownership. Record normal workflow.yaml, metadata, events and generated artifacts. Use original server bindings and reject mismatched claims without mutation. Do not move ordinary and legacy unlinked isolated runs or write their active pointer for a linked child.\n\nRed coverage before implementation\n- Spec case 22. Existing Red tests recreate an endpoint and redeliver after claim. Add real process exit/restart before claim and simultaneous same-attempt starts.\n- Spec case 24. Add distinct workflow, parent and project mismatch subcases and assert the owner can still claim.\n- Spec case 28. Existing Red rendered prospective-source prompt in catalog child. Add one preparation event assertion and exact in-memory-value coverage where absent.\n\nMust fulfill\n- **AC3** The parent resolves each child’s declared bindings against the eligible item, parent parameters and completed step outputs. The child receives the bound JSON values with their original types, including text that exists only in the parent run. Its steps can consume those values immediately. Preparation runs once per parent.\n- **AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.\n- - Use the existing include expansion and condition results as the source of invocation identity. Bind values against the prepared parent snapshot before handing work to a launcher. A child starts at the normal entry point of the selected workflow.\n- - The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.\n- - Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location.",
+      "depends_on": [
+        "plan-004",
+        "plan-003"
+      ],
+      "component": "DelegatedChildStarter",
+      "notes": "Loads a selected workflow and provisions a self-contained isolated run with standard startup metadata and event.",
+      "file": "mcp-server/harness/flow/flow_initializer.py",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a process restarts after admission but before claim, delivering the same start twice resolves one child run with the original bound inputs. **(AC11)**",
+          "given": "a process restarts after admission but before claim",
+          "when": "delivering the same start twice",
+          "expect": "resolves one child run with the original bound inputs.",
+          "component": "DelegatedChildStarter"
+        },
+        {
+          "type": "integration",
+          "description": "When a caller supplies another workflow, parent or project identity for a delegation, attempting to claim it fails and leaves the original assignment available to its owner. **(AC11)**",
+          "given": "a caller supplies another workflow, parent or project identity for a delegation",
+          "when": "attempting to claim it",
+          "expect": "fails and leaves the original assignment available to its owner.",
+          "component": "DelegatedChildStarter"
+        },
+        {
+          "type": "integration",
+          "description": "When a prepared value exists only in the parent run, rendering the child's first step that references the value displays the bound data and the parent log records one preparation. **(AC3)**",
+          "given": "a prepared value exists only in the parent run",
+          "when": "rendering the child's first step that references the value",
+          "expect": "displays the bound data and the parent log records one preparation.",
+          "component": "DelegatedChildStarter"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC3** The parent resolves each child’s declared bindings against the eligible item, parent parameters and completed step outputs. The child receives the bound JSON values with their original types, including text that exists only in the parent run. Its steps can consume those values immediately. Preparation runs once per parent.",
+        "**AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.",
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+        "- Use the existing include expansion and condition results as the source of invocation identity. Bind values against the prepared parent snapshot before handing work to a launcher. A child starts at the normal entry point of the selected workflow.",
+        "- The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.",
+        "- Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location."
+      ]
+    },
+    {
+      "id": "plan-006",
+      "action": "modify",
+      "directive": "Add an injected linked-location lookup that reads the validated project-local child index for explicit IDs and keeps the established subagents/<run-id> fallback. Use the same lookup for next, status and Stop. Read/write code must use the returned actual run directory, since a delegate directory name is not necessarily its run ID.",
+      "depends_on": [
+        "plan-005"
+      ],
+      "component": "DelegatedChildStarter",
+      "notes": "",
+      "file": "mcp-server/harness/run/active_run_locator.py"
+    },
+    {
+      "id": "plan-007",
+      "action": "modify",
+      "directive": "Extend the registered flow_start schema and callable with optional delegation_id. For a linked start, flow, isolated=true and the issued delegation_id are sufficient. Resolve the owning project, stable assignment and attempt server-side. Keep ordinary starts, legacy delegate starts, and existing output submission formats compatible. Continue to use optional outputs on flow_next, passing explicit child run_id after every child step. Cover tool call parsing, child and parent routing, and diagnostics via registered JSON-RPC.\n\nMust fulfill\n- **AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.\n- **AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+      "depends_on": [
+        "plan-006"
+      ],
+      "component": "DelegationToolTransport",
+      "notes": "Registers MCP flow start and next and supports outputs omitted at the registration schema boundary.",
+      "file": "mcp-server/flow_engine/flow_tool_registration.py",
+      "acceptance_criteria": [
+        "**AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.",
+        "**AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.",
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged."
+      ]
+    },
+    {
+      "id": "plan-008",
+      "action": "modify",
+      "directive": "Expose delegations as a sibling of ordinary steps or existing flat instructions and expose status waiting with a finite positive retry_after_seconds and accurate outstanding count. Apply corresponding response model and start/result builder changes, including dispatch on first flow_start, and preserve existing response shapes without new applicable data. Never add child output fields to the parent submission schema.\n\nMust fulfill\n- **AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.\n- **AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.\n- - The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.\n- - Parent outputs use the existing submission format for the parent steps returned in the same response. An output-free parent advance can return `{\"status\":\"waiting\",\"wait\":{\"outstanding\":2,\"retry_after_seconds\":1}}`. The delay is a finite positive number of seconds. The example value is illustrative.",
+      "depends_on": [
+        "plan-007"
+      ],
+      "component": "DelegationToolTransport",
+      "notes": "",
+      "file": "mcp-server/harness/flow/flow_result_json_renderer.py",
+      "acceptance_criteria": [
+        "**AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.",
+        "**AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.",
+        "- The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.",
+        "- Parent outputs use the existing submission format for the parent steps returned in the same response. An output-free parent advance can return `{\"status\":\"waiting\",\"wait\":{\"outstanding\":2,\"retry_after_seconds\":1}}`. The delay is a finite positive number of seconds. The example value is illustrative."
+      ]
+    },
+    {
+      "id": "plan-009",
+      "action": "create",
+      "directive": "Use injected time and existing compatible backend timeout values. Represent an owning-run cancellation or elapsed deadline as an internal persisted lifecycle transition. Reuse an existing lifecycle signal if one is available, with no additional model-facing tool required. Distinguish queue time, claim lease, live backend, rejected output, terminal child, timeout and cancellation. Fence every completion and retry by project, parent, invocation, generation and run ID. Advance a timed-out or failed assignment independently, preserve accepted siblings, and stop admissions on deadline or cancellation. Cancel or account for each outstanding attempt through a recorded terminal transition before releasing ownership. Report exhausted required children after active siblings settle. Fence an obsolete worker even if delivery or child completion races the timeout.\n\nRed coverage before implementation\n- Spec case 13. Add missing-capability failure assertions through the production driver/job boundary.\n- Spec case 25. Add deterministic lost-worker expiry and invalid-output subcases, with sibling state snapshots.\n- Spec case 26. Add exhausted attempt with another child active, and failure only after the sibling settles.\n- Spec case 27. Add both cancellation and deadline subcases and assert a late completion cannot mutate outcomes or publish.\n\nMust fulfill\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.\n\nArchitecture\n- Interfaces: DelegationAttemptResolving\n- Dependencies: AttemptPolicyReading, ClockReading\n- Produces: DelegationTransition",
+      "depends_on": [
+        "plan-004",
+        "plan-005"
+      ],
+      "component": "DelegationAttemptPolicy",
+      "notes": "",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a worker host lacks the selected launch capability, dispatch records a failed attempt identifying that invocation. **(AC12)**",
+          "given": "a worker host lacks the selected launch capability",
+          "when": "dispatch",
+          "expect": "records a failed attempt identifying that invocation.",
+          "component": "DelegationAttemptPolicy"
+        },
+        {
+          "type": "integration",
+          "description": "When a lost worker times out or a child submits an invalid output, retrying the affected assignment leaves the accepted sibling's result and attempt count unchanged. **(AC12)**",
+          "given": "a lost worker times out or a child submits an invalid output",
+          "when": "retrying the affected assignment",
+          "expect": "leaves the accepted sibling's result and attempt count unchanged.",
+          "component": "DelegationAttemptPolicy"
+        },
+        {
+          "type": "integration",
+          "description": "When a required child exhausts its attempts with a sibling active, advancing after that sibling settles returns parent failure identifying the failed child and withholds its success-dependent consumer. **(AC12)**",
+          "given": "a required child exhausts its attempts with a sibling active",
+          "when": "advancing after that sibling settles",
+          "expect": "returns parent failure identifying the failed child and withholds its success-dependent consumer.",
+          "component": "DelegationAttemptPolicy"
+        },
+        {
+          "type": "integration",
+          "description": "When cancellation or the parent deadline closes an outstanding attempt, delivering a late result leaves its terminal outcome and publication count unchanged. **(AC11, AC12)**",
+          "given": "cancellation or the parent deadline closes an outstanding attempt",
+          "when": "delivering a late result",
+          "expect": "leaves its terminal outcome and publication count unchanged.",
+          "component": "DelegationAttemptPolicy"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release."
+      ]
+    },
+    {
+      "id": "plan-010",
+      "action": "modify",
+      "directive": "Read the linked child normal terminal state at its exact generation/run ID, resolve the root declared outputs against the child replay and use existing schema and output-kind semantics. Keep the declared root contract through FlowDefinitionResolver/FlowDefinitionAssembler and workflow snapshot serialization where necessary. WorkflowOutputValuesResolver requires included-instance context today; share the underlying projection/validation and WorkflowResultEnvelope/serializer without fabricating completed parent child-steps. Reject premature success reports and rejected data. Publish a single accepted event keyed by stable assignment ID/generation within the parent transaction; rebuild visible scoped workflows.<alias>.results by original source order and retain exact item, instance ID and output types.\n\nRed coverage before implementation\n- Spec case 18. Existing Red uses a passing inline reference and reverse completion.\n- Spec case 19. Add premature backend success with the child run still active.\n- Spec case 23. Existing Red tests recreate the parent endpoint after completion and check parity. Add a restart crash point after durable publication, asserting one event/result.\n- Spec case 29. Existing Red generic fixture has a list and a number. Assert both original workflow output names and exact values at parent publication.\n\nMust fulfill\n- **AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow.\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+      "depends_on": [
+        "plan-006",
+        "plan-009"
+      ],
+      "component": "DelegatedResultReconciler",
+      "notes": "Builds source-ordered alias envelopes and output projections and scopes them by authored alias and owner.",
+      "file": "mcp-server/harness/workflow/workflow_results_context_builder.py",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When children finish in reverse source order, advancing the parent yields the same ordered result envelopes as the inline control. **(AC9)**",
+          "given": "children finish in reverse source order",
+          "when": "advancing the parent",
+          "expect": "yields the same ordered result envelopes as the inline control.",
+          "component": "DelegatedResultReconciler"
+        },
+        {
+          "type": "integration",
+          "description": "When a worker reports success before its child reaches terminal success, advancing the parent leaves its consumer blocked. **(AC9)**",
+          "given": "a worker reports success before its child reaches terminal success",
+          "when": "advancing the parent",
+          "expect": "leaves its consumer blocked.",
+          "component": "DelegatedResultReconciler"
+        },
+        {
+          "type": "integration",
+          "description": "When the child finishes before the parent publishes its result, restarting and advancing the parent twice exposes exactly one result for that assignment. **(AC11)**",
+          "given": "the child finishes before the parent publishes its result",
+          "when": "restarting and advancing the parent twice",
+          "expect": "exposes exactly one result for that assignment.",
+          "component": "DelegatedResultReconciler"
+        },
+        {
+          "type": "integration",
+          "description": "When a new child declares an array output and another child declares a number, completing both workflows preserves the array and number under their original output names. **(AC9)**",
+          "given": "a new child declares an array output and another child declares a number",
+          "when": "completing both workflows",
+          "expect": "preserves the array and number under their original output names.",
+          "component": "DelegatedResultReconciler"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow.",
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged."
+      ]
+    },
+    {
+      "id": "plan-011",
+      "action": "modify",
+      "directive": "Integrate a delegation-aware readiness/settlement decorator into both start and advance. Reconcile admitted/accepted state with RunSnapshotResolver, alias dependencies and RunCompletionChecker before offering a consumer or committing terminal state. Inspect automatic StepExecutionCoordinator and OutputSubmissionAdvancer terminal/timeout short circuits as well as the main readiness coordinator. A poll with no current parent output and only outstanding children reads/reconciles state without passing through model submission, attempt or turn increments. Keep independent work ready. Serialize parent transitions from replay through commit and never hold the owner lock while launching a worker.\n\nRed coverage before implementation\n- Spec case 14. Existing Red independent work and dependency tests.\n- Spec case 15. Existing Red repeated wait tests check turns. Add explicit unchanged attempt counts.\n- Spec case 17. Existing Red with at least two required children in both worker modes.\n\nMust fulfill\n- **AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.\n- **AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.\n- - Parent outputs use the existing submission format for the parent steps returned in the same response. An output-free parent advance can return `{\"status\":\"waiting\",\"wait\":{\"outstanding\":2,\"retry_after_seconds\":1}}`. The delay is a finite positive number of seconds. The example value is illustrative.\n- - Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location.",
+      "depends_on": [
+        "plan-003",
+        "plan-004",
+        "plan-008",
+        "plan-010"
+      ],
+      "component": "DelegationAwareAdvancer",
+      "notes": "Coordinates automated steps, rehydrated readiness and terminal checks for start and next.",
+      "file": "mcp-server/harness/execution/execution_and_readiness_coordinator.py",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a child is held open after preparation, advancing the parent exposes the step whose only dependency is preparation and withholds the step that also depends on the child. **(AC7)**",
+          "given": "a child is held open after preparation",
+          "when": "advancing the parent",
+          "expect": "exposes the step whose only dependency is preparation and withholds the step that also depends on the child.",
+          "component": "DelegationAwareAdvancer"
+        },
+        {
+          "type": "integration",
+          "description": "When only a held child remains, polling the parent three times returns the outstanding count and a positive retry interval each time with unchanged turn and attempt counts. **(AC7)**",
+          "given": "only a held child remains",
+          "when": "polling the parent three times",
+          "expect": "returns the outstanding count and a positive retry interval each time with unchanged turn and attempt counts.",
+          "component": "DelegationAwareAdvancer"
+        },
+        {
+          "type": "integration",
+          "description": "When the first of two required children finishes, advancing the parent still withholds the group consumer until the second child succeeds. **(AC7)**",
+          "given": "the first of two required children finishes",
+          "when": "advancing the parent",
+          "expect": "still withholds the group consumer until the second child succeeds.",
+          "component": "DelegationAwareAdvancer"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.",
+        "**AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.",
+        "- Parent outputs use the existing submission format for the parent steps returned in the same response. An output-free parent advance can return `{\"status\":\"waiting\",\"wait\":{\"outstanding\":2,\"retry_after_seconds\":1}}`. The delay is a finite positive number of seconds. The example value is illustrative.",
+        "- Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location."
+      ]
+    },
+    {
+      "id": "plan-012",
+      "action": "modify",
+      "directive": "Inject an outstanding-delegation guard at the Stop decision boundary for active and explicit linked run IDs. Keep waiting status in progress for Stop; gate both normal transition and isolated transcript-error recovery before granting release to an owner. Deny Stop for a no-consumer owner and for both ancestors when a grandchild is active. Preserve unrelated legacy transcript recovery and terminal status behavior.\n\nRed coverage before implementation\n- Spec case 16. Existing Red short/batch no-consumer Stop case.\n\nMust fulfill\n- **AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.",
+      "depends_on": [
+        "plan-006",
+        "plan-011"
+      ],
+      "component": "DelegationStopGuard",
+      "notes": "Wires normal and explicit isolated Stop evaluation and preserves existing isolated MCP-failure release.",
+      "file": "mcp-server/hooks/stop_hook_dispatcher_factory.py",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a parent with no downstream consumer still owns a child, requesting Stop blocks until that child settles and then permits exit. **(AC8)**",
+          "given": "a parent with no downstream consumer still owns a child",
+          "when": "requesting Stop",
+          "expect": "blocks until that child settles and then permits exit.",
+          "component": "DelegationStopGuard"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild."
+      ]
+    },
+    {
+      "id": "plan-013",
+      "action": "modify",
+      "directive": "Add a linked session launch adapter using the configured backend factory, strict MCP configuration, injected immutable project root, and exact MCP tool names. Reuse SessionDelegateRunner only as its compatible backend/session seam; keep legacy prompt output behavior for step callers. Build both session input and subagent instructions from the same issued start-call builder. A session transport completion is liveness evidence; authoritative results remain child replay. Expose native launch capability and authorized flow_start/flow_next to a session that can become a coordinator. Inspect Claude and Codex command/config builders for actual restrictions and scoped configuration before enabling nesting.\n\nMust fulfill\n- **AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.\n- **AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.\n- **AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.",
+      "depends_on": [
+        "plan-007",
+        "plan-009"
+      ],
+      "component": "SessionWorkerLauncher",
+      "notes": "Runs a configured backend with scoped MCP flow tools and injected working directory support.",
+      "file": "mcp-server/harness/session/session_delegate_runner.py",
+      "acceptance_criteria": [
+        "**AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.",
+        "**AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.",
+        "**AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release."
+      ]
+    },
+    {
+      "id": "plan-014",
+      "action": "create",
+      "directive": "Use an engine-owned supervisor process that survives MCP stdin EOF. Start or wake it from committed admission and on restart using a single project-scoped supervisor lock, detached stdio, and injected process launcher. Require a worker wrapper to register its process identity and durable lease token before invoking the configured backend, then import its outcome as transport evidence. Fence late wrappers before starting a backend. Release a session slot and start the queued next child on worker settlement without another parent poll. Recover after a failed wake-up and restart by replaying leases and reconciling child records before replacement. Fence expired handoffs, use positive lease deadlines and bounded shutdown, and never run two effective owners for one attempt. Queue under existing max_parallel_sessions. Model a coordinator parked on its descendants separately from active execution capacity, release its capacity while blocked, and allow its later productive turns through the same admission rule. Assert progress even at limit one and reuse active work limits for subagent slots where the host exposes them. Keep legacy synchronous batch runner intact.\n\nRed coverage before implementation\n- Spec case 11. Existing Red controlled session limit case. Add real subprocess coverage of automatic slot replenishment after the requesting process exits.\n\nMust fulfill\n- **AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.\n- **AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.\n- - Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location.\n- - The host launching a subagent must expose its launch capability and the flow tools. A missing capability is a launch failure identifying the affected assignment. Apply existing concurrency limits at dispatch and keep waiting ancestors from occupying the worker capacity needed by descendants.\n\nArchitecture\n- Interfaces: SessionDispatchSignalling\n- Dependencies: DelegationReading, DelegationTransitionWriting, DelegationAttemptResolving, SessionWorkerLaunching, WorkerCapacityReserving\n- Produces: SessionLaunchOutcome",
+      "depends_on": [
+        "plan-013",
+        "plan-011"
+      ],
+      "component": "SessionDelegationSupervisor",
+      "notes": "",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When three sessions are ready with a limit of two, holding the first two open leaves the third queued until one worker finishes. **(AC5)**",
+          "given": "three sessions are ready with a limit of two",
+          "when": "holding the first two open",
+          "expect": "leaves the third queued until one worker finishes.",
+          "component": "SessionDelegationSupervisor"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.",
+        "**AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.",
+        "- Record admission before handoff. Keep the parent run, include instance, worker mode, attempt and child run ID correlated across processes. Reconcile pending admissions against existing child state on resume. Use the current attempt and run identity when accepting a result. Existing unlinked isolated runs continue to resolve at their established location.",
+        "- The host launching a subagent must expose its launch capability and the flow tools. A missing capability is a launch failure identifying the affected assignment. Apply existing concurrency limits at dispatch and keep waiting ancestors from occupying the worker capacity needed by descendants."
+      ]
+    },
+    {
+      "id": "plan-015",
+      "action": "create",
+      "directive": "Use a narrow host-capability and capacity adapter; ad hoc availability must not be inferred from workflow naming or a prompt. Return one call per slot for the current driver and explain in the registered runner instructions to spawn one authorized agent per item, continue with that child run_id after every step, and start the second while the first runs when slots permit. A dispatch acknowledgement/capability failure is attributable to the issued generation; stable reoffers after delivery gaps must be deduplicable by the owning driver. For hosted sessions wire concrete native scoped launch permissions and flow-tool access, verify a parent is never asked to execute a child step inline, and keep waiting coordinators eligible to service dispatch instead of consuming capacity.\n\nRed coverage before implementation\n- Spec case 7. Existing Red generic session/subagent parameters. Preserve the passing inline control.\n- Spec case 10. Existing Red subagent/generic cases. Strengthen held-worker overlap and per-step run ID assertions if the scripted endpoints do not establish them.\n- Spec case 12. Existing Red nested case. Add real-transport Stop checks and a one-slot nested liveness case.\n\nMust fulfill\n- **AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.\n- **AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.\n- **AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.\n- **AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.\n- **AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.\n- - The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.\n- - The host launching a subagent must expose its launch capability and the flow tools. A missing capability is a launch failure identifying the affected assignment. Apply existing concurrency limits at dispatch and keep waiting ancestors from occupying the worker capacity needed by descendants.\n\nArchitecture\n- Interfaces: SubagentDispatchPresenting\n- Dependencies: HostCapabilityReading, WorkerCapacityReserving, AssignedStartCallBuilding\n- Produces: DelegationsResponse",
+      "depends_on": [
+        "plan-007",
+        "plan-012",
+        "plan-014"
+      ],
+      "component": "SubagentDelegationPresenter",
+      "notes": "",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a project adds two ordinary workflows with different IDs and output schemas, running their parent in each worker mode starts each discovered workflow once and accepts each workflow’s declared output. **(AC1, AC4, AC5, AC9)**",
+          "given": "a project adds two ordinary workflows with different IDs and output schemas",
+          "when": "running their parent in each worker mode",
+          "expect": "starts each discovered workflow once and accepts each workflow’s declared output.",
+          "component": "DelegationToolTransport"
+        },
+        {
+          "type": "integration",
+          "description": "When two subagent assignments are ready, advancing the parent supplies two isolated start calls with distinct delegation IDs and each child advances its own run. **(AC4)**",
+          "given": "two subagent assignments are ready",
+          "when": "advancing the parent",
+          "expect": "supplies two isolated start calls with distinct delegation IDs and each child advances its own run.",
+          "component": "SubagentDelegationPresenter"
+        },
+        {
+          "type": "integration",
+          "description": "When a session owns a parallel subagent include, advancing that session issues the grandchild start calls to the middle session and keeps both ancestors active until the grandchildren settle. **(AC6, AC8)**",
+          "given": "a session owns a parallel subagent include",
+          "when": "advancing that session",
+          "expect": "issues the grandchild start calls to the middle session and keeps both ancestors active until the grandchildren settle.",
+          "component": "SubagentDelegationPresenter"
+        }
+      ],
+      "acceptance_criteria": [
+        "**AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.",
+        "**AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.",
+        "**AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.",
+        "**AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.",
+        "**AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.",
+        "- The subagent launch response exposes a `delegations` array. Each element carries a tool and its arguments, for example `{\"tool\":\"flow_start\",\"arguments\":{\"flow\":\"count-items\",\"isolated\":true,\"delegation_id\":\"d1\"}}`. The session launcher passes the same call to its worker. The ID resolves the snapshot on the server. The worker then submits outputs using the child run ID on `flow_next`.",
+        "- The host launching a subagent must expose its launch capability and the flow tools. A missing capability is a launch failure identifying the affected assignment. Apply existing concurrency limits at dispatch and keep waiting ancestors from occupying the worker capacity needed by descendants."
+      ]
+    },
+    {
+      "id": "plan-016",
+      "action": "modify",
+      "directive": "Build and inject feature roles using the established FlowRunOrchestratorFactory, with narrow reader/writer, clock, capability, process and backend seams. Wire Phase 1–5 behavior through each affected entry point as it lands, using controlled adapters in tests; complete both modes here. Bind immutable project identity at the request boundary, thread configuration through production FlowRunCreator and WorkflowHealthCheckerFactory where used, and wire Stop independently. Keep signature compatibility for old callers and fixture factories. Add the supervisor executable module under the flow-engine responsibility and include it through established runtime distribution.\n\nMust fulfill\n- **AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.\n- **AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.\n- **AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.\n- **AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.\n- **AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.\n- **AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.\n- **AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged.",
+      "depends_on": [
+        "plan-015",
+        "plan-014",
+        "plan-012"
+      ],
+      "component": "WorkflowDelegationFactory",
+      "notes": "Builds the flow engine, run persistence, strict legacy session runner and bounded legacy batch executor.",
+      "file": "mcp-server/harness/run/flow_run_orchestrator_factory.py",
+      "acceptance_criteria": [
+        "**AC1** A newly added workflow can be delegated by its discovered ID with its own parameter names, steps and output schemas. Adding its package and the parent's include is sufficient. An explicit selector on an include delegates the workflow even outside a parallel group. Inside a parallel group, the include inherits `[flow_engine].parallel_delegate` unless it supplies its own selector. The proposed default is `session`.",
+        "**AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.",
+        "**AC5** In session mode, MCP launches the workers automatically and returns control to the parent while they run. With three ready assignments and `max_parallel_sessions` set to two, the third starts when a slot opens.",
+        "**AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.",
+        "**AC8** Stop is denied for a parent with any outstanding delegation, even when the parent has no downstream consumer. The same rule applies to a coordinator with an active grandchild.",
+        "**AC10** Every admitted invocation has its own log directory and parent event, including a queued invocation that fails to start. A started child has the same workflow snapshot, metadata, event history and produced artifacts as an ordinary run. Nested delegates log under their immediate owner.",
+        "**AC11** Redelivering a start for the same active attempt resolves to one child run. Restarting the parent after child completion publishes that result once. A claim for the wrong workflow, parent or project, or a result from a closed attempt, leaves the assignment unchanged."
+      ]
+    },
+    {
+      "id": "plan-017",
+      "action": "modify",
+      "directive": "Update application instructions and the dedicated worker prompt so both handle mixed ordinary work and launch calls, capacity and the wait response. Preserve normal MCP invocation and scoped project/tool capabilities. Native subagent support must be verified in the configured host, including a session acting as a middle coordinator. Missing capability records an assignment launch failure rather than simulating its outputs.\n\nMust fulfill\n- **AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.\n- **AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.\n- **AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.\n- **AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release.",
+      "depends_on": [
+        "plan-016"
+      ],
+      "component": "DelegationToolTransport",
+      "notes": "",
+      "file": "mcp-server/flow_engine/application_factory.py",
+      "acceptance_criteria": [
+        "**AC4** In subagent mode, the current driver receives a distinct isolated `flow_start` instruction for each dispatchable workflow. Each subagent calls `flow_start` for its assigned workflow. It then calls `flow_next` with its child run ID after each step until the workflow finishes. If two workflows are ready and two worker slots are available, the second can start while the first is still running.",
+        "**AC6** A delegated session can itself drive a parallel subagent include. The middle session receives the inner launch instructions and remains active until its own children settle.",
+        "**AC7** A step that depends only on preparation becomes available while children run. A group-dependent step stays blocked until all required child outputs are accepted. A parent with no remaining independent work receives a wait response. Polling that wait consumes no model turn or step attempt.",
+        "**AC12** A failed launch, lost worker or rejected output follows the assignment's attempt and timeout policy. Accepted siblings retain their results. If a required child exhausts its attempts, its consumers stay blocked and the parent reports the failed assignment after the remaining children settle. A parent deadline or cancellation closes new admissions and settles existing work before release."
+      ]
+    },
+    {
+      "id": "plan-018",
+      "action": "create",
+      "directive": "Add the distributed parallel file-review workflow alongside the existing aggregate package. Use the spec resource as reference and the canonical rule catalog, keeping the prepare-once path and output consumer contract. Start with deterministic inline-versus-parallel parity for prospective source, typed results, skipped rules, empty units, repeated labels, file-scoped rules, observations and scores. Verify package discovery and installed dependencies.\n\nMust fulfill\n- **AC2** A non-iterated include produces one delegate. Two includes that each iterate over two eligible items produce four delegates, one for each resolved invocation. Existing selectors retain their selection and scope rules. Skipped invocations and empty expansions start zero workers. The existing batch presentation option preserves this cardinality.\n- **AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow.",
+      "depends_on": [
+        "plan-017"
+      ],
+      "component": "ParallelReviewWorkflowBundle",
+      "notes": "",
+      "acceptance_criteria": [
+        "**AC2** A non-iterated include produces one delegate. Two includes that each iterate over two eligible items produce four delegates, one for each resolved invocation. Existing selectors retain their selection and scope rules. Skipped invocations and empty expansions start zero workers. The existing batch presentation option preserves this cardinality.",
+        "**AC9** Only validated results from the assigned terminal child run are published. Reverse completion order produces the same ordered instance IDs, items and declared output values as the equivalent inline workflow."
+      ],
+      "design_references": [
+        {
+          "type": "inline",
+          "content": "```mermaid\nflowchart LR\n    Catalog[Workflow catalog and include policy] --> Engine[Flow engine]\n    Inputs[Prepared parent outputs] --> Engine\n    Engine --> Host[Current driver and subagents]\n    Engine --> Sessions[MCP session launcher]\n    Host --> Runs[Child run records]\n    Sessions --> Runs\n    Runs --> Parent[Dependent steps and output consumers]\n    Runs --> Stop[Stop and replay]\n```",
+          "label": "Worker boundaries"
+        },
+        {
+          "type": "inline",
+          "content": "```mermaid\nflowchart LR\n    P[Prepare inputs] --> S[Included workflow A]\n    P --> O[Included workflow B]\n    P --> H[Independent parent step]\n    S --> J[Both child runs complete]\n    O --> J\n    J --> F[Dependent parent step]\n    H --> F\n```",
+          "label": "Parent and child dependencies"
+        },
+        {
+          "type": "inline",
+          "content": "```mermaid\nsequenceDiagram\n    participant P as Current session\n    participant E as Flow engine\n    participant W as Child worker\n    P->>E: Advance parent\n    E->>E: Record assignment and inputs\n    alt Subagent\n        E-->>P: Child launch instruction and independent work\n        P->>W: Spawn subagent with its start call\n    else Session\n        E->>W: Launch configured session asynchronously\n        E-->>P: Independent work\n    end\n    W->>E: flow_start with issued delegation ID\n    P->>E: Submit independent parent output\n    E-->>P: Wait while required child is active\n    W->>E: flow_next with child run ID and outputs\n    E->>E: Validate and reconcile child outcome\n    P->>E: Advance parent\n    E-->>P: Newly ready consumer or terminal result\n```",
+          "label": "MCP launch and join sequence"
+        },
+        {
+          "type": "file",
+          "content": "/Users/dev/Developer/Swift-Gurus/solid-coder/.claude/specs/SPEC-010-mcp-flow-harness/features/SPEC-080-parallel-workflow-delegation/resources/parallel-file-review.yaml",
+          "label": "parallel-file-review.yaml"
+        }
+      ]
+    },
+    {
+      "id": "plan-019",
+      "action": "modify",
+      "directive": "Append include delegation, parallel group syntax, explicit versus inherited selection, session default/cap, unchanged batch cardinality, and nested worker usage to the YAML reference. Link the distributed file-review example and an ordinary workflow example. Explain the distinction from legacy standalone delegate steps.\n\nMust fulfill\n- The YAML reference documents delegation for ordinary project workflows and links to the bundled file-review example.",
+      "depends_on": [
+        "plan-018"
+      ],
+      "component": "WorkflowYamlReference",
+      "notes": "",
+      "file": ".claude/docs/workflow-yaml-reference.md",
+      "acceptance_criteria": [
+        "The YAML reference documents delegation for ordinary project workflows and links to the bundled file-review example."
+      ]
+    },
+    {
+      "id": "plan-020",
+      "action": "create",
+      "directive": "Implement the configured-host test using the existing live MCP/Stop harness and a backend selector. Record parent/child and immediate-owner identities, native child start and per-step run IDs, asserted overlapping starts and session-to-subagent nesting; report turns, tokens, elapsed and artifact locations.\n\nRed coverage before implementation\n- Spec case 30. Add a live case using the configured host for both worker modes. Add a nested live parameter for Definition of Done.\n\nMust fulfill\n- Evidence from the configured host identifies the parent and child runs for session, subagent and nested execution.",
+      "depends_on": [
+        "plan-017",
+        "plan-018"
+      ],
+      "component": "ParallelDelegationLiveAcceptance",
+      "notes": "",
+      "test_cases": [
+        {
+          "type": "integration",
+          "description": "When a real host runs two newly added workflows in either mode, inspecting the correlated child calls shows both workflows started before either completed and each advanced with its own run ID. **(AC4, AC5, AC10)**",
+          "given": "a real host runs two newly added workflows in either mode",
+          "when": "inspecting the correlated child calls",
+          "expect": "shows both workflows started before either completed and each advanced with its own run ID.",
+          "component": null
+        }
+      ],
+      "acceptance_criteria": [
+        "Evidence from the configured host identifies the parent and child runs for session, subagent and nested execution."
+      ]
+    },
+    {
+      "id": "plan-021",
+      "action": "modify",
+      "directive": "Record focused and root non-live command results, configured-host artifacts, compatibility results and outstanding release checks in ExecutionPlan.md. Use the actual dedicated server subprocess and production Stop, then verify installed bundle discovery before declaring the release checks done.\n\nMust fulfill\n- The automated acceptance suite is green and the execution plan records the commands, results and any outstanding release checks.",
+      "depends_on": [
+        "plan-019",
+        "plan-020"
+      ],
+      "component": "ParallelDelegationReleaseEvidence",
+      "notes": "",
+      "file": ".claude/specs/SPEC-010-mcp-flow-harness/features/SPEC-080-parallel-workflow-delegation/ExecutionPlan.md",
+      "acceptance_criteria": [
+        "The automated acceptance suite is green and the execution plan records the commands, results and any outstanding release checks."
+      ]
+    }
+  ],
+  "reconciliation_decisions": [
+    {
+      "component": "InvocationModeResolver",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/include/workflow_include_policy_resolver.py",
+      "reason": "Resolves inheritance for execution and presentation with declared local overrides. There is no parallel execution mode or include-level worker selector and FlowEngineConfig currently only sets process permissions and the session cap."
+    },
+    {
+      "component": "WorkflowInvocationPlanner",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/include/recursive_dynamic_include_group_materializer.py",
+      "reason": "Resolves dependency-ready include items, scopes child templates and binds inputs via IncludedWorkflowStepsResolver. Rule-set and path/catalog ID discovery already feed this traversal. Every resolved item becomes qualified inline steps. The same eligibility and binding need to produce a durable child invocation before child templates enter the parent DAG. Conditions are currently applied to materialized workflow instances."
+    },
+    {
+      "component": "WorkflowDelegationAssignment",
+      "validation_status": "create",
+      "action": "create",
+      "existing_file": null,
+      "reason": "Existing IncludedWorkflowInstance stores inline step identities and binding context. The persisted cross-process assignment is a separate value with immediate ownership, canonical workflow identity, bound inputs and a publication coordinate."
+    },
+    {
+      "component": "WorkflowDelegationJournal",
+      "validation_status": "create",
+      "action": "create",
+      "existing_file": null,
+      "reason": "RunMetadataStore and EventAppender are useful storage infrastructure. ActiveRunPointerStore and POSIXAtomicFileWriter protect pointer creation only. None spans claim, index, admission, attempt and publication invariants."
+    },
+    {
+      "component": "DelegatedChildStarter",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/flow/flow_initializer.py",
+      "reason": "Loads a selected workflow and provisions a self-contained isolated run with standard startup metadata and event. Provisioning allocates a fresh identity and only understands ordinary and unlinked isolated directories. Linked claims need a reserved identity and restart-safe opening at the parent-owned path."
+    },
+    {
+      "component": "DelegatedResultReconciler",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/workflow/workflow_results_context_builder.py",
+      "reason": "Builds source-ordered alias envelopes and output projections and scopes them by authored alias and owner. It reads only inline materialized workflow instances and their parent-local steps. It needs a linked accepted-result source and authoritative root output evaluation."
+    },
+    {
+      "component": "DelegationAwareAdvancer",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/execution/execution_and_readiness_coordinator.py",
+      "reason": "Coordinates automated steps, rehydrated readiness and terminal checks for start and next. The coordinator and earlier execution/submission short-circuits know only parent-local steps. They need an explicit delegation wait and join so untouched polls consume no turn and all terminal writes honor the barrier."
+    },
+    {
+      "component": "DelegationStopGuard",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/hooks/stop_hook_dispatcher_factory.py",
+      "reason": "Wires normal and explicit isolated Stop evaluation and preserves existing isolated MCP-failure release. The Stop composition lacks a guard for owned and unresolved children and its transcript failure recovery can allow early exit without consulting that barrier."
+    },
+    {
+      "component": "DelegationAttemptPolicy",
+      "validation_status": "create",
+      "action": "create",
+      "existing_file": null,
+      "reason": "AttemptExhaustionEvaluator and RunCompletionChecker assess step attempts and parent turns. Linked launch leases, fencing and retry settlement are a separate state machine. Reuse policy values and injected timing seams where their semantics match."
+    },
+    {
+      "component": "SessionDelegationSupervisor",
+      "validation_status": "create",
+      "action": "create",
+      "existing_file": null,
+      "reason": "ConcurrentSessionDelegateBatchRunner and its mapper wait for all results in the caller. The stdio process can exit on EOF. A detached supervisor and durable admission/lease handover are new responsibilities."
+    },
+    {
+      "component": "SessionWorkerLauncher",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/session/session_delegate_runner.py",
+      "reason": "Runs a configured backend with scoped MCP flow tools and injected working directory support. The legacy prompt-only runner reports its parsed JSON as a step outcome. Linked dispatch needs the issued call, capability evidence for nested launch, and transport outcome separate from child results."
+    },
+    {
+      "component": "SubagentDelegationPresenter",
+      "validation_status": "create",
+      "action": "create",
+      "existing_file": null,
+      "reason": "DelegateInstructionBuilder emits a legacy step prompt. It does not negotiate real host capability, reserve slots, or present multiple MCP assignment calls alongside parent work."
+    },
+    {
+      "component": "DelegationToolTransport",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/flow_engine/flow_tool_registration.py",
+      "reason": "Registers MCP flow start and next and supports outputs omitted at the registration schema boundary. The schema and callable omit delegation identity, and responses lack dispatch instructions and wait fields, including the flat-instruction renderer path."
+    },
+    {
+      "component": "WorkflowResultEnvelope",
+      "validation_status": "reuse",
+      "action": "reuse",
+      "existing_file": "mcp-server/harness/workflow/workflow_result_envelope.py",
+      "reason": "The existing immutable value type carries the required instance ID, source item and validated outputs. Linked reconciliation reuses the type and shared serializer."
+    },
+    {
+      "component": "WorkflowDelegationFactory",
+      "validation_status": "adjust",
+      "action": "modify",
+      "existing_file": "mcp-server/harness/run/flow_run_orchestrator_factory.py",
+      "reason": "Builds the flow engine, run persistence, strict legacy session runner and bounded legacy batch executor. No production composition wires durable workflow dispatch, linked child lifecycle, or host capabilities. FlowRunCreator and WorkflowHealthCheckerFactory are entry points with distinct request context."
+    }
+  ],
+  "summary": {
+    "create": 7,
+    "modify": 14,
+    "reuse": 1
+  }
+}
