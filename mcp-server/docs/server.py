@@ -38,13 +38,16 @@ from spec import parse_frontmatter
 from transport.mcp_server_factory import MCPServerFactory
 from utils.debug_logger import DebugLogger
 
-# Legacy handlers remain below for direct CLI/internal callers; only this surface is advertised.
+# Tools used by plugin skills, workflows, and health checks.
 _ENABLED_MCP_TOOLS: frozenset[str] = frozenset(
     {
+        "discover_principles",
         "load_pattern",
         "get_candidate_tags",
         "score_severity",
         "load_fix_for_violation",
+        "load_fix_instructions",
+        "load_fix_instructions_for_findings",
         "load_detection_rules",
         "load_rules",
     }

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -68,12 +69,24 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
             for line in completed.stdout.splitlines()
         ]
 
+    def _skill_tool_dependencies(self) -> dict[str, set[str]]:
+        dependencies: dict[str, set[str]] = {}
+        entries = list((ROOT / "skills").glob("*/SKILL.md")) + list(
+            (ROOT / "agents").glob("*.md")
+        )
+        pattern = r"mcp__plugin_solid-coder_([a-z-]+)__([a-z_]+)"
+        for entry in entries:
+            for namespace, tool in re.findall(pattern, entry.read_text()):
+                dependencies.setdefault(namespace, set()).add(tool)
+        return dependencies
+
     def test_plugin_servers_initialize_through_distributed_configuration(self) -> None:
         configuration = json.loads(
             (ROOT / ".mcp.json").read_text(),
             object_hook=lambda fields: SimpleNamespace(**fields),
         )
 
+        dependencies = self._skill_tool_dependencies()
         for name, server in vars(configuration.mcpServers).items():
             with self.subTest(server=name):
                 responses = self._exchange(server)
@@ -81,6 +94,10 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
                 self.assertEqual([response.id for response in responses], [1, 2])
                 self.assertTrue(responses[0].result.protocolVersion)
                 self.assertTrue(responses[1].result.tools)
+                namespace = name.removeprefix("solid-coder-")
+                tools = {tool.name for tool in responses[1].result.tools}
+                self.assertFalse(dependencies.pop(namespace, set()) - tools)
+        self.assertFalse(dependencies)
 
     def test_claude_manifest_servers_initialize_with_system_python_first(self) -> None:
         configuration = json.loads(
@@ -88,6 +105,7 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
             object_hook=lambda fields: SimpleNamespace(**fields),
         )
 
+        dependencies = self._skill_tool_dependencies()
         for name, server in vars(configuration.mcpServers).items():
             with self.subTest(server=name):
                 command = SimpleNamespace(
@@ -102,6 +120,9 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
                 self.assertEqual([response.id for response in responses], [1, 2])
                 self.assertTrue(responses[0].result.protocolVersion)
                 self.assertTrue(responses[1].result.tools)
+                tools = {tool.name for tool in responses[1].result.tools}
+                self.assertFalse(dependencies.pop(name, set()) - tools)
+        self.assertFalse(dependencies)
 
     def test_legacy_profile_launches_search_and_submission_tools(self) -> None:
         configuration = json.loads(
@@ -118,7 +139,15 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
         tools = {tool.name for tool in responses[1].result.tools}
 
         self.assertEqual([response.id for response in responses], [1, 2])
-        self.assertTrue({"search_codebase", "submit_batch_findings"}.issubset(tools))
+        self.assertFalse(
+            {
+                "search_codebase",
+                "submit_batch_findings",
+                "collect_review_results",
+                "submit_findings",
+            }
+            - tools
+        )
 
     def test_legacy_profile_launches_rule_loading_tools(self) -> None:
         configuration = json.loads(
@@ -133,7 +162,15 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
 
         responses = self._exchange(configuration.mcpServers.docs)
 
-        self.assertIn("load_rules", {tool.name for tool in responses[1].result.tools})
+        self.assertFalse(
+            {
+                "load_rules",
+                "discover_principles",
+                "load_fix_instructions",
+                "load_fix_instructions_for_findings",
+            }
+            - {tool.name for tool in responses[1].result.tools}
+        )
 
     def test_workflow_profile_launches_flow_tools(self) -> None:
         configuration = json.loads(

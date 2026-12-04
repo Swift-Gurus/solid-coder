@@ -34,8 +34,7 @@ from testSupport.harness.principle.interfaces import (
 )
 from testSupport.harness.principle.models import ModelProfile, OutputPaths
 
-# The preserved legacy verification harness reads the archived prompt explicitly.
-_SKILL_PATH = "skills/apply-principle-review/SKILL.md.disabled"
+_SKILL_PATH = "skills/apply-principle-review/SKILL.md"
 _ALLOWED_TOOLS = (
     "Read,"
     "mcp__docs__load_rules,"

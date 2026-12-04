@@ -325,16 +325,13 @@ def smoke(root: Path, interpreter: Path) -> list[str]:
             "docs",
             "flow-engine",
             "pipeline",
+            "specs",
         }:
-            raise ValueError(
-                "Claude manifest must configure all four supported MCP servers"
-            )
+            raise ValueError("Claude manifest must configure all supported MCP servers")
         if set(checkout["mcpServers"]) != {
             f"solid-coder-{name}" for name in claude["mcpServers"]
         }:
-            raise ValueError(
-                "Codex manifest must configure all four supported MCP servers"
-            )
+            raise ValueError("Codex manifest must configure all supported MCP servers")
         checks: list[tuple[str, dict[str, Any]]] = [
             (f"{host}/{name}", server)
             for host, servers in (

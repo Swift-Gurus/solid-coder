@@ -1,4 +1,4 @@
-"""Checks the preserved legacy verification harness can read its disabled skill prompt."""
+"""Checks the legacy verification harness can build the discoverable skill prompt."""
 
 import sys
 from pathlib import Path
@@ -9,7 +9,7 @@ sys.path.insert(0, str(HARNESS))
 from testSupport.harness.principle.apply_flow_invoker import _build_skill_prompt
 
 
-def test_archived_prompt_still_builds_for_explicit_legacy_verification(
+def test_review_prompt_builds_for_explicit_legacy_verification(
     tmp_path: Path,
 ) -> None:
     root = Path(__file__).resolve().parents[3]

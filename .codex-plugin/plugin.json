@@ -1,7 +1,7 @@
 {
   "name": "solid-coder",
   "version": "1.7.28",
-  "description": "Executable SOLID workflows, source health checks, and Apple build/test/lint tooling.",
+  "description": "SOLID coding and spec skills, executable workflows, source health checks, and Apple build/test/lint tools.",
   "author": {
     "name": "Alex Crowe"
   },
@@ -13,11 +13,12 @@
     "refactor",
     "architecture"
   ],
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Solid Coder",
-    "shortDescription": "SOLID workflows and source health checks",
-    "longDescription": "Run executable workflows through flow-engine, review source through legacy or workflow health checks, and use Apple build/test/lint tools. Legacy skills and skill-driven agents are preserved as disabled instructions.",
+    "shortDescription": "SOLID coding, specs, and workflows",
+    "longDescription": "Use SOLID coding and spec skills, run executable workflows through flow-engine, review source with health checks, and use Apple build/test/lint tools.",
     "developerName": "Alex Crowe",
     "category": "Engineering",
     "capabilities": [
@@ -25,7 +26,9 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Run the solid-review workflow"
+      "Run the solid-review workflow",
+      "Use the code skill to implement this change",
+      "Use build-spec to author a feature spec"
     ],
     "brandColor": "#2563EB",
     "screenshots": []

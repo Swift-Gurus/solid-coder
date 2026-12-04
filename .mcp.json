@@ -27,6 +27,13 @@
         "mcp-server/pipeline/server.py"
       ],
       "cwd": "."
+    },
+    "solid-coder-specs": {
+      "command": "python3.12",
+      "args": [
+        "mcp-server/specs/server.py"
+      ],
+      "cwd": "."
     }
   }
 }

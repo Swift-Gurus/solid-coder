@@ -102,25 +102,21 @@ native review rules remain distinct.
 
 - Source-write review through the legacy healthcheck or the flow engine.
 - Executable workflows and bundled principle-review workflows.
+- Plugin skills for authoring and validating specs, implementing changes, reviewing code, and refactoring.
 - Apple build, test, and lint tools, with build logs and test-failure inspection.
 
-Flow-engine is the entrypoint for executable workflows. All solid-coder skills
-and legacy skill-driven plugin agents are preserved as `.disabled` files and
-are excluded from discovery, including spec authoring, spec validation, coding,
-helper skills, and the project version-bumper skill. Their scripts and schemas
-remain available as internal implementation and recovery material.
+The `build-spec`, `implement`, and `code` skills cover spec-driven coding. The
+`code-review` skill starts the aggregate review workflow through `flow-engine`.
+The plugin includes supporting Claude Code agents in `agents/`. The
+`version-bumper` skill is available when working in the repository checkout.
 
-Flow-engine replacements for spec authoring and standalone coding remain
-migration gaps; the archived skills are not fallback entrypoints. The project
-review agent remains a direct flow-engine client. Existing installed plugin
-copies and running sessions need a separate refresh before their advertised
-catalog reflects the checkout retirement; this change does not modify caches
-or global client settings.
+Both plugin manifests register five MCP servers.
 
-The plugin registers four MCP servers: `docs` for principle rules and patterns,
-`pipeline` for preserved healthcheck/search support, `flow-engine` for workflows,
-and `apple-build` for Apple tooling. The `docs` server supplies rule knowledge;
-it is separate from the Markdown guides linked below.
+- `docs` supplies principle rules, patterns, and fix guidance.
+- `pipeline` supplies codebase search, review result collection, and finding submission.
+- `flow-engine` runs executable workflows.
+- `specs` parses and queries specs and loads their ancestor context.
+- `apple-build` runs Apple builds, tests, and linters.
 
 ## Requirements
 

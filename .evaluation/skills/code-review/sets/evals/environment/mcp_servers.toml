@@ -1,8 +1,0 @@
-# Mirrors .claude-plugin/plugin.json flow-engine with ${CLAUDE_PLUGIN_ROOT} = /opt/solid-coder.
-# /opt/solid-coder exists only through the TEMPORARY WORKAROUND in Dockerfile
-# (runtime.txt + `mise run skills:eval:prepare`, .evaluation/prepare.py).
-[[mcp_servers]]
-name = "solid-coder-flow-engine"
-transport = "stdio"
-command = "python3.12"
-args = ["/opt/solid-coder/mcp-server/flow_engine/server.py"]

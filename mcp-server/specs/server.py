@@ -1,10 +1,11 @@
 """solid-coder specs MCP server — spec file operations for subagents.
 
-Tools:
+MCP tools:
   parse_spec        — parse YAML frontmatter from a spec file
   query_specs       — navigate spec hierarchy (scan, children, ancestors, next-number)
   load_spec_context — load full ancestor chain content as readable text
-  update_spec_status — update spec status and propagate up hierarchy
+
+Direct callers can update spec status and propagate changes up the hierarchy.
 
 No external dependencies. Python 3.9+.
 """
@@ -29,7 +30,10 @@ from hooks.support.hook_utils import (
 from spec import parse_frontmatter
 from transport.mcp_server_factory import MCPServerFactory
 
-server = MCPServerFactory().build("solid-coder-specs", "1.0.0")
+_ENABLED_MCP_TOOLS = frozenset({"parse_spec", "query_specs", "load_spec_context"})
+server = MCPServerFactory().build(
+    "solid-coder-specs", "1.0.0", enabled_tools=_ENABLED_MCP_TOOLS
+)
 
 _json_runner = SubprocessJsonRunner(SubprocessAdapter())
 

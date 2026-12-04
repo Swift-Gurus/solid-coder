@@ -1,7 +1,7 @@
 {
   "name": "solid-coder",
   "version": "1.7.28",
-  "description": "Executable SOLID workflows, source health checks, and Apple build/test/lint tooling.",
+  "description": "SOLID coding and spec skills, executable workflows, source health checks, and Apple build/test/lint tools.",
   "author": {
     "name": "Alex Crowe"
   },
@@ -28,6 +28,12 @@
       "command": "python3.12",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/mcp-server/pipeline/server.py"
+      ]
+    },
+    "specs": {
+      "command": "python3.12",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/specs/server.py"
       ]
     }
   }

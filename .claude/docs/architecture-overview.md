@@ -2,11 +2,10 @@
 
 `solid-coder` is a staged workflow system for spec-driven coding.
 
-Flow-engine is the executable workflow entrypoint. All plugin skills, project
-maintenance skills, and legacy skill-driven plugin agents are archived under
-`.disabled` filenames. The map below describes the intended stages, not active
-skill commands or a claim that each replacement workflow is implemented.
-Spec authoring and standalone coding replacements remain migration gaps.
+Plugin skills and their supporting agents cover the spec-driven coding stages
+below. The `code-review` skill and the project review agent start executable
+review workflows through `flow-engine`. The `specs`, `docs`, and `pipeline` MCP
+servers supply the spec context, rules, and review data used by skills and agents.
 
 The main execution model is:
 

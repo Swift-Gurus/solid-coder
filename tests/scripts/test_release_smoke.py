@@ -1,6 +1,10 @@
 """Verifies the release package loads and links bundled workflows."""
 
+import sys
 from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
 
 from testSupport.scripts.release_smoke_module import SMOKE
 
@@ -12,6 +16,21 @@ solid-description: Verifies that the copied release package loads and links work
 
 
 class TestReleaseSmoke:
+    def test_smoke_checks_specs_for_both_hosts(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        for check in ("check_mcp", "check_hook", "check_linked_workflow_bundle"):
+            monkeypatch.setattr(SMOKE, check, Mock())
+
+        failures = SMOKE.smoke(
+            Path(__file__).resolve().parents[2], Path(sys.executable)
+        )
+
+        assert failures == []
+        output = capsys.readouterr().out.splitlines()
+        assert "PASS claude/specs" in output
+        assert "PASS codex/solid-coder-specs" in output
+
     def test_public_package_loads_workflows_without_development_assets(
         self,
         tmp_path: Path,

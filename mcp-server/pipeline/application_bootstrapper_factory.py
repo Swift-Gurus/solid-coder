@@ -33,9 +33,16 @@ from search.tag_codebase_searching import TagCodebaseSearching
 from stdio.message_transport_running import MessageTransportRunning
 from transport.mcp_server_factory import MCPServerFactory
 
-# Preserve legacy helpers while restricting the default MCP surface to retained callers.
+# Tools used by plugin skills and health checks.
 _ENABLED_MCP_TOOLS: frozenset[str] = frozenset(
-    {"submit_fix", "submit_batch_findings", "search_codebase", "get_output_path"}
+    {
+        "collect_review_results",
+        "get_output_path",
+        "search_codebase",
+        "submit_batch_findings",
+        "submit_findings",
+        "submit_fix",
+    }
 )
 
 
