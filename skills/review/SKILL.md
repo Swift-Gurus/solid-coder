@@ -29,7 +29,7 @@ user-invocable: true
 
 ## Phase 3: Generate reports
 
-- [ ] 3.1 Run: `! python3 ${CLAUDE_PLUGIN_ROOT}/mcp-server/gateway.py generate_report --data-dir {OUTPUT_ROOT} --report-dir {OUTPUT_ROOT}`
+- [ ] 3.1 Run: `! sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh mcp-server/gateway.py generate_report --data-dir {OUTPUT_ROOT} --report-dir {OUTPUT_ROOT}`
   - The script aggregates across ALL iteration subdirs (`1/`, `2/`, ...) and produces one deduplicated report organized by file.
 - [ ] 3.2 Parse JSON output. If `success` is false → stop and report the error.
 - [ ] 3.3 Report both paths: `{OUTPUT_ROOT}/report.md` and `{OUTPUT_ROOT}/report.html`.

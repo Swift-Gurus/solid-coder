@@ -1,5 +1,5 @@
 """
-solid-description: Blocks releases whose packaged plugin cannot serve MCP or enforce deterministic hook denials using the Desktop Python outside the development environment.
+solid-description: Blocks releases whose packaged plugin cannot provision its own runtime, serve MCP or enforce deterministic hook denials on a host that only provides python3.12 (or uv) outside the development environment.
 solid-category: utility
 """
 
@@ -128,8 +128,15 @@ def check_mcp(
         )
 
 
+LAUNCHER = "mcp-server/runtime/run-python.sh"
+
+
+def launcher_command(plugin: Path, script: Path, *arguments: str) -> list[str]:
+    return ["sh", str(plugin / LAUNCHER), str(script), *arguments]
+
+
 def check_linked_workflow_bundle(
-    interpreter: Path, plugin: Path, project: Path, environment: dict[str, str]
+    plugin: Path, project: Path, environment: dict[str, str]
 ) -> None:
     discovery = """
 from pathlib import Path
@@ -145,20 +152,23 @@ expected = package / "workflows/review/bundles/solid-file-review-parallel/workfl
 if bundle is None or bundle.entry_path != expected.resolve():
     raise RuntimeError("The installed parallel review bundle is not discoverable by ID")
 """
+    discovery_script = plugin.parent / "discover_parallel_bundle.py"
+    discovery_script.write_text(discovery, encoding="utf-8")
     found = run_process(
-        [str(interpreter), "-I", "-c", discovery, str(plugin)], "", project, environment
+        launcher_command(plugin, discovery_script, str(plugin)),
+        "",
+        project,
+        environment,
     )
     if found.returncode:
         raise RuntimeError(found.stderr or found.stdout)
     supervisor = run_process(
-        [
-            str(interpreter),
-            str(
-                plugin
-                / "mcp-server/harness/delegation/session/session_supervisor_process.py"
-            ),
+        launcher_command(
+            plugin,
+            plugin
+            / "mcp-server/harness/delegation/session/session_supervisor_process.py",
             "--help",
-        ],
+        ),
         "",
         project,
         environment,
@@ -190,7 +200,7 @@ if bundle is None or bundle.entry_path != expected.resolve():
             json.dumps({"id": name, "name": name, "max_turns": 4, "steps": steps}),
             encoding="utf-8",
         )
-    command = [str(interpreter), str(plugin / "mcp-server/flow_engine/server.py")]
+    command = launcher_command(plugin, plugin / "mcp-server/flow_engine/server.py")
     parent = call_workflow_tool(
         command,
         project,
@@ -312,9 +322,9 @@ def smoke(root: Path, interpreter: Path) -> list[str]:
         selected = shutil.which("python3.12", path=environment["PATH"])
         if selected is None or Path(selected).resolve() != interpreter.resolve():
             raise ValueError(
-                "Selected Desktop interpreter must provide python3.12 in its bin directory"
+                "Selected host interpreter must provide python3.12 in its bin directory"
             )
-        print(f"Desktop Python: {selected}", flush=True)
+        print(f"Host Python: {selected}", flush=True)
         claude = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
         codex = json.loads((plugin / ".codex-plugin/plugin.json").read_text())
         if claude["version"] != codex["version"]:
@@ -380,7 +390,7 @@ def smoke(root: Path, interpreter: Path) -> list[str]:
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             failures.append(f"write gate invalid-config denial: {error}")
         try:
-            check_linked_workflow_bundle(interpreter, plugin, project, environment)
+            check_linked_workflow_bundle(plugin, project, environment)
             print(
                 "PASS installed parallel workflow discovery and linked execution",
                 flush=True,
@@ -406,7 +416,7 @@ def main() -> int:
         "--python",
         type=Path,
         default=Path(os.environ.get("DESKTOP_PYTHON", sys._base_executable)),
-        help="Desktop's Python 3.12 executable; defaults to base Python, never the active virtualenv",
+        help="Host python3.12 executable that only bootstraps the plugin's own runtime; defaults to base Python, never the active virtualenv",
     )
     options = parser.parse_args()
     try:
@@ -426,7 +436,7 @@ def main() -> int:
     if failures:
         return 1
     print(
-        "Release smoke passed: copied package, Desktop Python, both hosts, all hook startups, config-error denial, and linked workflows"
+        "Release smoke passed: copied package, self-provisioned runtime, both hosts, all hook startups, config-error denial, and linked workflows"
     )
     return 0
 

@@ -1,39 +1,44 @@
 {
   "name": "solid-coder",
-  "version": "1.7.28",
+  "version": "1.7.29",
   "description": "SOLID coding and spec skills, executable workflows, source health checks, and Apple build/test/lint tools.",
   "author": {
     "name": "Alex Crowe"
   },
   "mcpServers": {
     "apple-build": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/build/apple/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/build/apple/server.py"
       ]
     },
     "docs": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/docs/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/docs/server.py"
       ]
     },
     "flow-engine": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/flow_engine/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/flow_engine/server.py"
       ]
     },
     "pipeline": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/pipeline/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/pipeline/server.py"
       ]
     },
     "specs": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/specs/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/specs/server.py"
       ]
     }
   }

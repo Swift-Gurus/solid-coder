@@ -39,7 +39,7 @@ Loads ancestor and blocked-by spec content as readable text. Use this when you n
 
 - Run:
   ```
-  python3 {GATEWAY} load_spec_context --spec {SPEC_NUMBER} [--blocked]
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh {GATEWAY} load_spec_context --spec {SPEC_NUMBER} [--blocked]
   ```
 - Returns full content of each spec in the chain, with clear separators. No JSON parsing needed.
 
@@ -47,7 +47,7 @@ Loads ancestor and blocked-by spec content as readable text. Use this when you n
 
 - Run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/find-spec/scripts/find-spec-query.py next-number
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py next-number
   ```
 - Return the JSON result to the caller.
 
@@ -55,7 +55,7 @@ Loads ancestor and blocked-by spec content as readable text. Use this when you n
 
 - Run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/find-spec/scripts/find-spec-query.py ancestors {SPEC_NUMBER} [--blocked]
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py ancestors {SPEC_NUMBER} [--blocked]
   ```
 - Return the JSON array result to the caller. When `--blocked` is present, blocked-by specs are appended after the ancestor chain.
 
@@ -63,7 +63,7 @@ Loads ancestor and blocked-by spec content as readable text. Use this when you n
 
 - Run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/find-spec/scripts/find-spec-query.py scan {SCAN_ARGS}
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan {SCAN_ARGS}
   ```
 - Return the JSON array result to the caller. Supports all script scan flags: `--type <type>`, `--status <statuses>`, `--no-parent`, `--parent <SPEC-NNN>`.
 
@@ -75,7 +75,7 @@ Enter the interactive drill-down phases below.
 
 - [ ] 1. **Root level** — run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/find-spec/scripts/find-spec-query.py scan --type epic --no-parent
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan --type epic --no-parent
   ```
   Filter results to STATUS. If empty: report "No specs found matching status filter." and exit with error.
   Present results + "Create new root epic" (if caller supports creation) using AskUserQuestion (`"SPEC-NNN — <feature> [<status>]"` per option).
@@ -83,7 +83,7 @@ Enter the interactive drill-down phases below.
 - [ ] 2. **Drill down** — repeat until user selects the action or "Create new":
   - Run:
     ```
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/find-spec/scripts/find-spec-query.py scan --parent <current-SPEC-NNN>
+    sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan --parent <current-SPEC-NNN>
     ```
     Filter results to STATUS.
   - Present results + `{ACTION}` for current item using AskUserQuestion.

@@ -1,36 +1,41 @@
 {
   "mcpServers": {
     "solid-coder-apple-build": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
+        "mcp-server/runtime/run-python.sh",
         "mcp-server/build/apple/server.py"
       ],
       "cwd": "."
     },
     "solid-coder-docs": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
+        "mcp-server/runtime/run-python.sh",
         "mcp-server/docs/server.py"
       ],
       "cwd": "."
     },
     "solid-coder-flow-engine": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
+        "mcp-server/runtime/run-python.sh",
         "mcp-server/flow_engine/server.py"
       ],
       "cwd": "."
     },
     "solid-coder-pipeline": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
+        "mcp-server/runtime/run-python.sh",
         "mcp-server/pipeline/server.py"
       ],
       "cwd": "."
     },
     "solid-coder-specs": {
-      "command": "python3.12",
+      "command": "sh",
       "args": [
+        "mcp-server/runtime/run-python.sh",
         "mcp-server/specs/server.py"
       ],
       "cwd": "."

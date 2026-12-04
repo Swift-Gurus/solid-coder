@@ -16,6 +16,6 @@ user-invocable: false
 ## Workflow
 - [ ] 1.1 Run:
     ```bash
-        python3 {SKILL_ROOT}/scripts/validate-findings.py {OUTPUT_ROOT} {PLUGIN_ROOT}
+        sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/validate-findings.py {OUTPUT_ROOT} {PLUGIN_ROOT}
     ```
 - [ ] 1.2 Report the output summary and list files in `{OUTPUT_ROOT}/by-file/`

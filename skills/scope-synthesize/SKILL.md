@@ -17,7 +17,7 @@ user-invocable: false
 
 - [ ] 1.1 Run the synthesis script:
     ```bash
-    python3 {SKILL_ROOT}/scripts/synthesize-scope.py {OUTPUT_DIR}
+    sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/synthesize-scope.py {OUTPUT_DIR}
     ```
 - [ ] 1.2 Report the verdict (`compliant` / `advisory` / `needs_split`), consensus LOC, cohesion group count, and split-recommendation summary from `{OUTPUT_DIR}/scope-assessment.json`.
 - [ ] 1.3 If the script exits non-zero, fail with the script's error message.

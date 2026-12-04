@@ -122,8 +122,7 @@ Both plugin manifests register five MCP servers.
 
 | Requirement | When needed |
 | --- | --- |
-| Python 3.12 available as `python3.12` to the host | Plugin MCP servers and hooks |
-| Packages in `requirements-runtime.txt`, installed into that host interpreter | Plugin runtime; a checkout's `.venv` does not supply these automatically |
+| `uv` or `python3.12` on the host's `PATH` | Creating the plugin's own runtime on first use |
 | The selected Claude or Codex CLI, configured and authenticated | Reviews using that backend |
 | A running local inference server | Reviews using `backend = "local"` |
 | Xcode and its Swift/SourceKit toolchain on macOS | Apple builds/tests and Swift semantic analysis |
@@ -145,18 +144,12 @@ This creates the project `.venv` and installs development dependencies. Ruby is
 inherited from the machine's global setup; the existing Lefthook and
 conventional-commit setup is preserved.
 
-Provision the **exact Python interpreter the host uses** separately. For a host
-using mise's global Python 3.12:
-
-```bash
-DESKTOP_PYTHON="$HOME/.local/share/mise/installs/python/3.12/bin/python3.12" mise run install:desktop
-```
-
-Set `DESKTOP_PYTHON` to a different absolute interpreter path when appropriate.
-This installs the pinned runtime packages and checks their dependencies. The
-plugin does not install dependencies automatically at startup. Repeat this
-step when changing the host interpreter or the runtime requirements, then
-restart the host session to relaunch its MCP servers.
+The plugin needs no manual Python provisioning. On first use its launcher
+creates a private runtime from `requirements-runtime.txt` at
+`~/.local/share/solid-coder/runtime/venvs/<hash>` (override the location with
+`SOLID_CODER_RUNTIME_HOME`) and runs every MCP server and hook inside it. A
+repository's or checkout's Python selection therefore does not matter, and a
+changed `requirements-runtime.txt` gets a fresh runtime automatically.
 
 ## Configuration
 

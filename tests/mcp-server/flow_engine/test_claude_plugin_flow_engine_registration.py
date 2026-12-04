@@ -24,10 +24,13 @@ class TestClaudePluginFlowEngineRegistration(unittest.TestCase):
         )
 
         registration = manifest["mcpServers"]["flow-engine"]
-        self.assertEqual(registration["command"], "python3.12")
+        self.assertEqual(registration["command"], "sh")
         self.assertEqual(
             registration["args"],
-            ["${CLAUDE_PLUGIN_ROOT}/mcp-server/flow_engine/server.py"],
+            [
+                "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+                "mcp-server/flow_engine/server.py",
+            ],
         )
 
 

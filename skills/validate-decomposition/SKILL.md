@@ -65,7 +65,7 @@ For each flagged component:
 
 - [ ] 4.1 Assemble adjusted arch.json — same schema as input (`skills/plan/arch.schema.json`). Preserve all fields not modified (spec_summary, spec_number, mode, acceptance_criteria, design_references, technical_requirements, test_plan).
 - [ ] 4.2 Validate adjusted arch.json:
-  `! python3 {GATEWAY} validate_architecture --arch-path {OUTPUT_PATH}`
+  `! sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh {GATEWAY} validate_architecture --arch-path {OUTPUT_PATH}`
 - [ ] 4.3 Write to OUTPUT_PATH.
 - [ ] 4.4 Log adjustments: for each change, note what was flagged, which principle, and what was done.
 

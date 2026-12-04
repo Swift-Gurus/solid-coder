@@ -1,6 +1,6 @@
 {
   "name": "solid-coder",
-  "version": "1.7.28",
+  "version": "1.7.29",
   "description": "SOLID coding and spec skills, executable workflows, source health checks, and Apple build/test/lint tools.",
   "author": {
     "name": "Alex Crowe"

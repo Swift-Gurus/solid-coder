@@ -15,7 +15,7 @@ Generates a unified, cross-principle-aware fix plan for each file. Unlike per-pr
 
 ## Phase 1: Load Context
 
-- [ ] 1.1 Run: `! python3 ${CLAUDE_PLUGIN_ROOT}/mcp-server/gateway.py load_synthesis_context --output-root {OUTPUT_ROOT}`
+- [ ] 1.1 Run: `! sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh mcp-server/gateway.py load_synthesis_context --output-root {OUTPUT_ROOT}`
 - [ ] 1.2 The result contains `files[]` (with per-file principle summaries), `active_principles[]`, and `summary`
 - [ ] 1.3 If `all_compliant` is true → write empty plans and stop
 - [ ] 1.4 For each file in `files[]` that has non-COMPLIANT principles, read the source file referenced in `file_path`

@@ -22,7 +22,7 @@ output_schema: output.schema.json
 
     - [ ] 1.1.3 **Frontmatter search (script)** — run the search script to find files with `solid-` frontmatter matching the synonyms:
         ```
-        python3 ${CLAUDE_PLUGIN_ROOT}/skills/validate-plan/scripts/search-codebase.py \
+        sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/validate-plan/scripts/search-codebase.py \
           --sources <sources-dir> \
           --synonyms '<json-array-string>'
         ```

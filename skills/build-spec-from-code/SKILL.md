@@ -167,14 +167,14 @@ Use skill **solid-coder:validate-spec** with `--interactive` on each generated s
 - [ ] 8.1 Derive slug for each spec: lowercase, spaces → hyphens, strip special chars.
 - [ ] 8.2 Resolve output path for parent — run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/build-spec/scripts/build-spec-query.py resolve-path feature <SPEC-NNN> <slug> [--parent <parent-SPEC-NNN>]
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path feature <SPEC-NNN> <slug> [--parent <parent-SPEC-NNN>]
   ```
   If non-zero exit: stop and report error.
 - [ ] 8.3 **Write parent spec first.** Create `Spec.md` + empty `resources/` directory at the resolved path. The parent folder must exist before subtask paths can be resolved.
 - [ ] 8.4 Move provided resources into the parent's /resources folder.
 - [ ] 8.5 For each subtask, resolve output path — run:
   ```
-  python3 ${CLAUDE_PLUGIN_ROOT}/skills/build-spec/scripts/build-spec-query.py resolve-path subtask <SPEC-NNN> <slug> --parent <parent-SPEC-NNN>
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path subtask <SPEC-NNN> <slug> --parent <parent-SPEC-NNN>
   ```
 - [ ] 8.6 Write each subtask spec file. Create empty `resources/` directory alongside each.
 - [ ] 8.7 Confirm to user with list of all files written.

@@ -21,8 +21,12 @@ class TestReleaseSmokeLinkedWorkflow:
         home = tmp_path / "home"
         project.mkdir()
         home.mkdir()
-        SMOKE.copy_package(Path(__file__).resolve().parents[2], package)
-        executable = Path(sys.executable)
-        environment = SMOKE.clean_environment(home, executable.parent, package, project)
+        root = Path(__file__).resolve().parents[2]
+        SMOKE.copy_package(root, package)
+        host_bin = Path(sys._base_executable).parent
+        environment = SMOKE.clean_environment(home, host_bin, package, project)
+        environment["SOLID_CODER_RUNTIME_HOME"] = str(
+            root / ".solid-coder/.artifacts/test/plugin-runtime"
+        )
 
-        SMOKE.check_linked_workflow_bundle(executable, package, project, environment)
+        SMOKE.check_linked_workflow_bundle(package, project, environment)

@@ -1,4 +1,4 @@
-"""Verifies the release smoke checks use the intended Python environment."""
+"""Verifies the release smoke reports runtime provisioning failures."""
 
 import subprocess
 import sys
@@ -11,12 +11,12 @@ from testSupport.scripts.release_smoke_module import SMOKE
 """
 solid-name: TestReleaseSmokeUnprovisionedHost
 solid-category: unit-test
-solid-description: Verifies that the release smoke checks exclude development-only Python dependencies.
+solid-description: Verifies that the release smoke reports a failure when the plugin cannot provision its own runtime on the host.
 """
 
 
 class TestReleaseSmokeUnprovisionedHost:
-    def test_unprovisioned_desktop_python_fails_without_development_dependencies(
+    def test_unprovisioned_host_fails_when_the_runtime_cannot_be_installed(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         package = tmp_path / "installed package"
@@ -27,9 +27,10 @@ class TestReleaseSmokeUnprovisionedHost:
             check=True,
         )
         monkeypatch.setenv("PYTHONPATH", "/developer/.venv/site-packages")
+        monkeypatch.setenv("PIP_NO_INDEX", "1")
 
         failures = SMOKE.smoke(package, host / "bin/python3.12")
 
         assert failures
-        assert "claude/docs" in failures[0]
-        assert "No module named 'pydantic'" in failures[0]
+        assert "claude/apple-build" in failures[0]
+        assert "failed to install runtime" in failures[0]

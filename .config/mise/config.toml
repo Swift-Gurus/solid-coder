@@ -15,13 +15,6 @@ LEFTHOOK_EXCLUDE = "skills-eval"
 description = "Install Python dependencies into the project virtualenv"
 run = "python -m pip install -r requirements.txt"
 
-[tasks."install:desktop"]
-description = "Install runtime dependencies into the explicitly selected Desktop Python, outside the project virtualenv"
-run = [
-    '"${DESKTOP_PYTHON:?Set DESKTOP_PYTHON to the absolute Python 3.12 path used by Desktop}" -I -m pip install --requirement requirements-runtime.txt',
-    '"${DESKTOP_PYTHON:?Set DESKTOP_PYTHON to the absolute Python 3.12 path used by Desktop}" -I -m pip check',
-]
-
 [tasks.lint]
 description = "Apply Ruff safe fixes, then check remaining Python findings"
 run = ["ruff check --fix .", "ruff check ."]

@@ -111,7 +111,7 @@ Only runs if there are actionable findings from any source: unmet criteria (Phas
   - `summary`: counts by source (completeness, visual, user feedback)
 
 - [ ] 5.4 Validate before writing — run:
-  `! python3 ${CLAUDE_PLUGIN_ROOT}/skills/prepare-review-input/scripts/validate-output.py {OUTPUT_ROOT}/design-fix-plan.json ${CLAUDE_PLUGIN_ROOT}/skills/synthesize-implementation/implementation-plan.schema.json`
+  `! sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/prepare-review-input/scripts/validate-output.py {OUTPUT_ROOT}/design-fix-plan.json ${CLAUDE_PLUGIN_ROOT}/skills/synthesize-implementation/implementation-plan.schema.json`
   If validation fails, fix the JSON and re-validate.
 - [ ] 5.5 Write validated `design-fix-plan.json` to `{OUTPUT_ROOT}/`
 

@@ -41,12 +41,12 @@ Create Preparation task list and execute it.
 #### Phase 2.1: Changes
 - [ ] 2.1.1 **Run prepare-changes script** —
     ```bash
-        python3 {SKILL_ROOT}/scripts/prepare-changes.py -o OUTPUT_PATH/review-input.json
+        sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/prepare-changes.py -o OUTPUT_PATH/review-input.json
     ```
   - Collects staged + unstaged + untracked changes, parses diffs, writes per-file `changed_ranges`.
 - [ ] 2.1.2 **Extract units + compute has_changes** — Run:
     ```bash
-        python3 {SKILL_ROOT}/scripts/extract-units.py OUTPUT_PATH/review-input.json
+        sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/extract-units.py OUTPUT_PATH/review-input.json
     ```
   - Updates the JSON in place: fills `files[].units` with `{name, kind, line_start, line_end, has_changes}` and recomputes `summary.total_units` / `summary.changed_units`.
   - `has_changes` is `true` if any `changed_range` overlaps the unit's line span, else `false`. For files with null/empty `changed_ranges` (untracked), all units are `has_changes: true`.

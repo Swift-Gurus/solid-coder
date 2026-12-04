@@ -19,7 +19,9 @@ prints `<old> -> <new>` on success.
 Before changing either manifest, the CLI runs the clean installed-plugin release
 smoke check. A failure blocks the bump and leaves both versions unchanged. It
 uses `DESKTOP_PYTHON` when supplied, otherwise the runner's base Python 3.12,
-without the repository's virtualenv packages. Provision that interpreter with
-`requirements-runtime.txt` first; the smoke check never installs dependencies.
+without the repository's virtualenv packages. That interpreter only bootstraps
+the plugin's own runtime: the copied plugin's launcher installs
+`requirements-runtime.txt` into a fresh runtime inside the smoke check's
+temporary home, so the first run needs network access.
 
 Report the resulting version change to the user.

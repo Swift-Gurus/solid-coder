@@ -18,7 +18,7 @@ user-invocable: false
 
 - [ ] 1.1 Run the counting script:
     ```bash
-    python3 {SKILL_ROOT}/scripts/count-spec.py {SPEC_PATH} {OUTPUT_DIR}/heuristic.json
+    sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/count-spec.py {SPEC_PATH} {OUTPUT_DIR}/heuristic.json
     ```
 - [ ] 1.2 Report the predicted LOC, severity, and per-story AC counts from the resulting JSON.
 - [ ] 1.3 If the script exits non-zero, fail with the script's error message.

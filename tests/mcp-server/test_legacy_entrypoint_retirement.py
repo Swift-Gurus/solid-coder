@@ -63,9 +63,13 @@ def test_both_hosts_register_the_specs_server() -> None:
     claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["mcpServers"]
     assert set(claude) == {"apple-build", "docs", "flow-engine", "pipeline", "specs"}
     assert set(checkout) == {f"solid-coder-{name}" for name in claude}
-    assert checkout["solid-coder-specs"]["args"] == ["mcp-server/specs/server.py"]
+    assert checkout["solid-coder-specs"]["args"] == [
+        "mcp-server/runtime/run-python.sh",
+        "mcp-server/specs/server.py",
+    ]
     assert claude["specs"]["args"] == [
-        "${CLAUDE_PLUGIN_ROOT}/mcp-server/specs/server.py"
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh",
+        "mcp-server/specs/server.py",
     ]
 
 
