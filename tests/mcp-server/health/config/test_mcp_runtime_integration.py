@@ -7,12 +7,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
 from health.config.mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
 from serialization.json_serializer import JsonSerializer
+
+CodexMcpConfig = import_module(
+    "testSupport.mcp-server.runtime.codex_mcp_config"
+).CodexMcpConfig
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -82,7 +87,7 @@ class TestMcpRuntimeIntegration(unittest.TestCase):
 
     def test_plugin_servers_initialize_through_distributed_configuration(self) -> None:
         configuration = json.loads(
-            (ROOT / ".mcp.json").read_text(),
+            CodexMcpConfig(ROOT).text(),
             object_hook=lambda fields: SimpleNamespace(**fields),
         )
 

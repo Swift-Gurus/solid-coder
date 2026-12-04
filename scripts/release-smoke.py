@@ -18,7 +18,7 @@ from typing import Any
 PACKAGE_PATHS = (
     ".claude-plugin",
     ".codex-plugin",
-    ".mcp.json",
+    "codex.mcp.json",
     "agents",
     "hooks",
     "mcp-server",

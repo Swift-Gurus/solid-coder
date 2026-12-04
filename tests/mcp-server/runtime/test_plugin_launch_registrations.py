@@ -2,7 +2,12 @@
 
 import json
 import shlex
+from importlib import import_module
 from pathlib import Path
+
+CodexMcpConfig = import_module(
+    "testSupport.mcp-server.runtime.codex_mcp_config"
+).CodexMcpConfig
 
 LAUNCHER = "mcp-server/runtime/run-python.sh"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -33,11 +38,15 @@ class TestPluginLaunchRegistrations:
         servers = self._json(relative)[key]
         return [(server["command"], server["args"]) for server in servers.values()]
 
+    def _codex_server_launches(self) -> list[tuple[str, list[str]]]:
+        servers = CodexMcpConfig(PROJECT_ROOT).load()["mcpServers"]
+        return [(server["command"], server["args"]) for server in servers.values()]
+
     def _all_launches(self) -> list[tuple[str, list[str]]]:
         return [
             *self._hook_launches(),
             *self._server_launches(".claude-plugin/plugin.json", "mcpServers"),
-            *self._server_launches(".mcp.json", "mcpServers"),
+            *self._codex_server_launches(),
         ]
 
     def _plugin_relative(self, argument: str) -> str:

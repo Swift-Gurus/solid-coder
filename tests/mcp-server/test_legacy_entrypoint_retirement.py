@@ -1,6 +1,7 @@
 """Checks restored plugin discovery and selective MCP tool registration."""
 
 import json
+from importlib import import_module
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -10,6 +11,10 @@ from tool.handling.tools_call_handler import ToolsCallHandler
 from tool.store.handler_store import HandlerStore
 from tool.store.tool_metadata_store import ToolMetadataStore
 from transport.mcp_server_factory import MCPServerFactory
+
+CodexMcpConfig = import_module(
+    "testSupport.mcp-server.runtime.codex_mcp_config"
+).CodexMcpConfig
 
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / ".claude/docs/legacy-entrypoint-retirement-2026-10-23.json"
@@ -59,7 +64,7 @@ def test_registration_policy_filters_metadata_and_invocation_but_keeps_direct_fu
 
 
 def test_both_hosts_register_the_specs_server() -> None:
-    checkout = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]
+    checkout = CodexMcpConfig(ROOT).load()["mcpServers"]
     claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["mcpServers"]
     assert set(claude) == {"apple-build", "docs", "flow-engine", "pipeline", "specs"}
     assert set(checkout) == {f"solid-coder-{name}" for name in claude}
