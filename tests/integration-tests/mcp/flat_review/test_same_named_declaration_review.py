@@ -37,7 +37,7 @@ class TestSameNamedDeclarationReview(unittest.TestCase):
             started["instructions"], "lsp/analyze_substitutability"
         )
         nominal = "struct:Profile:6"
-        extension = "extension:Profile:10"
+        extension = "extension:Profile:12"
         self.assertEqual(set(assignments), {nominal, extension, "ProfileAccess"})
         self.assertIn("Member: load;", assignments[nominal][1])
         self.assertIn("Member: save;", assignments[extension][1])
