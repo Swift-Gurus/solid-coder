@@ -17,6 +17,8 @@ class TestSpecRootInterfaces(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.temporary = Path(directory.name).resolve()
         self.project = self.temporary / "project"
+        self.home = self.temporary / "home"
+        self.home.mkdir()
         config = self.project / ".solid-coder" / "config.toml"
         config.parent.mkdir(parents=True)
         config.write_text(
@@ -42,11 +44,168 @@ class TestSpecRootInterfaces(unittest.TestCase):
             {spec["number"] for spec in json.loads(result)}, {"001", "002"}
         )
 
+    def test_configured_tree_wins_over_duplicate_spec_from_nested_cwd(self):
+        nested = self.project / "ios"
+        self._add_nested_duplicate(nested)
+        config = self.project / ".solid-coder" / "config.toml"
+        config.write_text(
+            config.read_text(encoding="utf-8") + 'root = ".agents/specs"\n',
+            encoding="utf-8",
+        )
+        context = self._mcp("load_spec_context", cwd=nested, spec_number="001")
+        self.assertIn("Parent body", context)
+        self.assertNotIn("Wrong body", context)
+
+        parsed = json.loads(
+            self._mcp("parse_spec", cwd=nested, file_path=str(self.feature))
+        )
+        self.assertEqual(parsed["_specs_root"], str(self.project / self.specs_root))
+        self.assertEqual(parsed["parent"], "001")
+
+    def test_repository_default_wins_over_nested_conventional_tree(self):
+        nested = self.project / "ios"
+        self._add_nested_duplicate(nested)
+
+        context = self._mcp("load_spec_context", cwd=nested, spec_number="001")
+
+        self.assertIn("Parent body", context)
+        self.assertNotIn("Wrong body", context)
+
+    def test_absolute_default_is_registered_without_following_target_root_config(self):
+        spec = self._alternate_spec()
+        config = self.project / ".solid-coder" / "config.local.toml"
+        config.write_text(
+            f"[specs]\nroot = {json.dumps(str(spec.parent))}\n", encoding="utf-8"
+        )
+        target_config = spec.parent / ".solid-coder" / "config.toml"
+        target_config.parent.mkdir()
+        target_config.write_text(
+            '[specs]\nprefix = ""\nextension = ".story"\nroot = "wrong"\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(self._permission(spec), "ask")
+        gateway = self._run("gateway.py", "load_spec_context", "--spec", "001")
+        self.assertEqual(gateway.returncode, 0, gateway.stderr)
+        self.assertIn("Parent body", gateway.stdout)
+        self.assertEqual(self._permission(spec), "allow")
+        self.assertEqual(self._permission(self.epic), "ask")
+
+    def test_user_root_project_override_and_local_reset(self):
+        (self.project / ".git").touch()
+        nested = self.project / "ios"
+        local = nested / ".solid-coder" / "config.local.toml"
+        local.parent.mkdir(parents=True)
+        user = self.home / ".config" / "solid-coder" / "config.toml"
+        user.parent.mkdir(parents=True)
+        self._write_root_config(user, "user-specs")
+        for folder, number in (("user-specs", "007"), ("project-specs", "012")):
+            root = self.project / folder
+            root.mkdir()
+            (root / "Spec.md").write_text(
+                f"---\nnumber: {number}\n---\n", encoding="utf-8"
+            )
+        self.assertEqual(
+            json.loads(self._mcp("query_specs", cwd=nested, action="next-number")),
+            {"next": "008"},
+        )
+        project_local = self.project / ".solid-coder" / "config.local.toml"
+        self._write_root_config(project_local, "project-specs")
+        self.assertEqual(
+            json.loads(self._mcp("query_specs", cwd=nested, action="next-number")),
+            {"next": "013"},
+        )
+        self._write_root_config(local, "")
+        self.assertEqual(
+            json.loads(self._mcp("query_specs", cwd=nested, action="next-number")),
+            {"next": "003"},
+        )
+
+    def test_default_creation_stays_at_nearest_git_root(self):
+        nested_repo = self.project / "ios"
+        cwd = nested_repo / "Sources"
+        cwd.mkdir(parents=True)
+        (nested_repo / ".git").touch()
+        (self.project / ".claude" / "specs").mkdir(parents=True)
+        result = self._run(
+            "../skills/build-spec/scripts/build-spec-query.py",
+            "resolve-path",
+            "epic",
+            "SPEC-001",
+            "new",
+            cwd=cwd,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = nested_repo / ".claude/specs/SPEC-001-new/Spec.md"
+        self.assertEqual(json.loads(result.stdout), {"path": str(expected)})
+
     def test_query_still_accepts_root_in_args(self):
         result = self._mcp(
             "query_specs", action="next-number", args=["--specs-root", self.specs_root]
         )
         self.assertEqual(json.loads(result), {"next": "003"})
+
+    def test_root_folder_alias_selects_same_tree_at_every_entry_point(self):
+        folder = self.project / self.specs_root
+        gateway = self._run(
+            "gateway.py",
+            "load_spec_context",
+            "--spec",
+            "002",
+            "--root-folder",
+            str(folder),
+        )
+        self.assertEqual(gateway.returncode, 0, gateway.stderr)
+        self.assertIn("Parent body", gateway.stdout)
+        for script in ("find-spec", "build-spec"):
+            with self.subTest(script=script):
+                result = self._run(
+                    f"../skills/{script}/scripts/{script}-query.py",
+                    "next-number",
+                    "--root-folder",
+                    self.specs_root,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), {"next": "003"})
+        result = self._mcp(
+            "query_specs", action="next-number", args=["--root-folder", self.specs_root]
+        )
+        self.assertEqual(json.loads(result), {"next": "003"})
+
+    def test_root_flags_reject_missing_and_competing_paths(self):
+        find = "../skills/find-spec/scripts/find-spec-query.py"
+        for flags in (
+            ("--root-folder",),
+            ("--specs-root", "--root-folder", self.specs_root),
+            ("--specs-root", "other", "--root-folder", self.specs_root),
+        ):
+            with self.subTest(flags=flags):
+                script = self._run(find, "scan", *flags)
+                gateway = self._run(
+                    "gateway.py", "load_spec_context", "--spec", "002", *flags
+                )
+                for result in (script, gateway):
+                    self.assertEqual(result.returncode, 1)
+                    self.assertRegex(
+                        result.stderr, "requires a path|Conflicting spec root"
+                    )
+        result = self._mcp(
+            "query_specs",
+            action="scan",
+            args=["--root-folder", "other"],
+            specs_root=self.specs_root,
+        )
+        self.assertIn("Conflicting spec root", result)
+        result = self._run(
+            "gateway.py",
+            "query_specs",
+            "--action",
+            "next-number",
+            "--specs-root",
+            self.specs_root,
+            f"--root-folder={self.project / self.specs_root}",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"next": "003"})
 
     def test_query_prefers_explicit_root_over_legacy_flag(self):
         result = self._mcp(
@@ -289,6 +448,20 @@ class TestSpecRootInterfaces(unittest.TestCase):
         alternate.write_text(self.epic.read_text(encoding="utf-8"), encoding="utf-8")
         return alternate
 
+    def _add_nested_duplicate(self, nested):
+        duplicate = nested / ".claude" / "specs" / "001-duplicate" / "Spec.md"
+        duplicate.parent.mkdir(parents=True)
+        duplicate.write_text(
+            "---\nnumber: 001\nfeature: Wrong parent\n---\nWrong body\n",
+            encoding="utf-8",
+        )
+        (self.project / ".git").touch()
+
+    def _write_root_config(self, destination, root):
+        destination.write_text(
+            f"[specs]\nroot = {json.dumps(root)}\n", encoding="utf-8"
+        )
+
     def _permission(
         self, spec, session="selected-root-test", project=None, tool="Read", cwd=None
     ):
@@ -306,11 +479,13 @@ class TestSpecRootInterfaces(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)["hookSpecificOutput"]["decision"]["behavior"]
 
-    def _mcp(self, name, **arguments):
-        result = self._rpc("tools/call", {"name": name, "arguments": arguments})
+    def _mcp(self, name, *, cwd=None, **arguments):
+        result = self._rpc(
+            "tools/call", {"name": name, "arguments": arguments}, cwd=cwd
+        )
         return result["content"][0]["text"]
 
-    def _rpc(self, method, params):
+    def _rpc(self, method, params, *, cwd=None):
         result = self._run(
             "specs/server.py",
             request={
@@ -319,19 +494,21 @@ class TestSpecRootInterfaces(unittest.TestCase):
                 "method": method,
                 "params": params,
             },
+            cwd=cwd,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)["result"]
 
-    def _run(self, module, *args, request=None, project=None):
+    def _run(self, module, *args, request=None, project=None, cwd=None):
         return subprocess.run(
             [sys.executable, str(MCP_ROOT / module), *args],
-            cwd=self.project,
+            cwd=cwd or self.project,
             env={
                 **os.environ,
                 "CLAUDE_CODE_SESSION_ID": "selected-root-test",
                 "CLAUDE_PROJECT_DIR": str(project or self.project),
                 "TMPDIR": str(self.temporary),
+                "HOME": str(self.home),
             },
             input=json.dumps(request) + "\n" if request else "",
             capture_output=True,

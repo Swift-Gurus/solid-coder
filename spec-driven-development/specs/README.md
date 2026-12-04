@@ -136,16 +136,17 @@ A 1-signal cluster rule is too lax — it folds everything together via shared l
 
 ## Folder Structure
 
-Without a root override, the tools look for `.claude/specs` in the working directory and its parents. If none exists and numbered naming is configured, they can use `.agents/specs` in those directories. If neither tree is selected, new specs use `.claude/specs` in the working directory.
+Choose the tree with `--specs-root <path>` on the build/find scripts and Gateway spec commands, or with `specs_root` on the `query_specs`, `parse_spec`, and `load_spec_context` MCP tools. Those CLIs and `/solid-coder:validate-spec` also accept `--root-folder <path>`. Relative overrides resolve from the caller's working directory. Pass the selected root as an absolute path between agents and tools.
 
-Use `--specs-root <path>` for the build/find scripts and the `load_spec_context` Gateway command to select a spec tree. For `query_specs`, `parse_spec`, and `load_spec_context` MCP calls, set the `specs_root` field. Pass the same absolute root to agents and MCP tools throughout a run.
+With no explicit override, use `[specs].root` if configured. A relative TOML root starts at the nearest Git root, or the invocation directory outside Git. Absolute paths are accepted. Write an absolute path for a home-directory root because TOML values do not expand `~`. `root = ""` clears an inherited root. With no configured root, use the file's enclosing `.claude/specs` or `.agents/specs` tree when the tool has a file path. Otherwise, check the nearest Git root for `.claude/specs`, then for `.agents/specs` if numbered naming is configured. If neither qualifies, search upward from the invocation directory for `.claude/specs`, then for eligible `.agents/specs` trees, within the repository if any. A new tree defaults to `.claude/specs` at the Git root or the invocation directory outside Git. See the [configuration reference](../../README.md#spec-filenames).
 
 The Claude Code permission hook can approve reads of recognized spec files in the selected tree for the current session. Before you select a tree, it recognizes specs under the project's `.agents/specs/`. Existing permissions for legacy spec directories still apply.
 
-Without a `[specs]` section in the effective configuration, new and existing specs use `Spec.md` with numbers such as `SPEC-002`. An empty `[specs]` table enables numbered files with defaults equivalent to the example below. `~/.config/solid-coder/config.toml` supplies user defaults, `.solid-coder/config.toml` sets project values, and `.solid-coder/config.local.toml` overrides them locally. For an external tree, the target's project naming settings take precedence. The caller's project settings apply when the target has no naming section.
+Without a `[specs]` section in the effective configuration, discovery and creation use `Spec.md` with numbers such as `SPEC-002`. A `[specs]` table, including an empty one, enables numbered filenames. For an external tree, the target's project naming settings take precedence over the caller's project settings when the target has a naming section. Both inherit user defaults for keys they omit.
 
 ```toml
 [specs]
+root = ".agents/specs"
 prefix = "SPEC"
 extension = ".spec"
 number_width = 3

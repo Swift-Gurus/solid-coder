@@ -36,7 +36,13 @@ class GatewayApplication:
         self._process = process
 
     def run(self, arguments: list[str]) -> None:
-        parsed = self._normalizer.normalize(self._parser.parse(arguments))
+        try:
+            parsed = self._parser.parse(arguments)
+        except ValueError as error:
+            self._errors.log(f"Error: {error}")
+            self._process.exit(1)
+            return
+        parsed = self._normalizer.normalize(parsed)
         tool_name = parsed.tool_name
         if tool_name is None or tool_name in ("-h", "--help", "help"):
             self._errors.log("Usage: python3 gateway.py <tool-name> [--arg value ...]")

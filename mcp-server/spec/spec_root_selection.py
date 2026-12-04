@@ -2,6 +2,7 @@
 
 import os
 from contextlib import suppress
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import gettempdir
 
@@ -9,6 +10,18 @@ from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
 from health.config.hc_config_core import find_repository_root
 
 from spec.selected_spec_root_store import SelectedSpecRootStore
+
+"""
+solid-name: SpecRootSelection
+solid-category: model
+solid-description: Identifies the chosen specification tree and whether the caller requested it.
+"""
+
+
+@dataclass(frozen=True)
+class SpecRootSelection:
+    path: Path
+    requested: bool
 
 
 def spec_session_project(directory: Path) -> Path:

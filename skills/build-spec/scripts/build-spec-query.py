@@ -1,5 +1,7 @@
 """Build and update spec files.
 
+Use --specs-root <path> or --root-folder <path> to override the configured root.
+
 Subcommands:
     types
                Return the list of valid spec types as JSON.
@@ -44,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 from spec.spec_catalog import SpecCatalog
 from spec.spec_naming import SpecNaming
 from spec.spec_query_runtime import SpecQueryRuntime, open_spec_query
+from spec.spec_root_arguments import SpecRootArguments
 
 VALID_STATUSES = ["draft", "ready", "in-progress", "done"]
 VALID_TYPES = ["bug", "feature", "epic", "subtask"]
@@ -238,14 +241,8 @@ def cmd_update_status(
 
 
 def main() -> None:
-    args = sys.argv[1:]
-
-    specs_root_override: str | None = None
-    if "--specs-root" in args:
-        idx = args.index("--specs-root")
-        if idx + 1 < len(args):
-            specs_root_override = args[idx + 1]
-            args = args[:idx] + args[idx + 2 :]
+    directory = Path.cwd()
+    specs_root_override, args = SpecRootArguments(directory).extract(sys.argv[1:])
 
     if not args:
         print(__doc__, file=sys.stderr)
@@ -257,7 +254,7 @@ def main() -> None:
     elif subcommand == "statuses":
         cmd_statuses()
     else:
-        with open_spec_query(Path.cwd(), specs_root_override) as runtime:
+        with open_spec_query(directory, specs_root_override) as runtime:
             run_query(args, runtime)
 
 

@@ -104,6 +104,7 @@ from diagnostics.stderr_logger import StderrLogger
 from process.system_process_exit import SystemProcessExit
 from spec.context.spec_context_loader import SpecContextLoader
 from spec.context.spec_context_renderer import SpecContextRenderer
+from spec.spec_root_arguments import SpecRootArguments
 from specs.server import query_specs, spec_ancestry
 from stdio.outgoing.stdout_writer import StdoutWriter
 
@@ -139,7 +140,9 @@ if __name__ == "__main__":
     process = SystemProcessExit()
     errors = StderrLogger()
     GatewayApplication(
-        parser=GatewayArgumentParser(TypeAdapter(GatewayArguments)),
+        parser=GatewayArgumentParser(
+            TypeAdapter(GatewayArguments), SpecRootArguments(Path.cwd())
+        ),
         normalizer=SearchGatewayArgumentsNormalizer(),
         validator=GatewayArgumentValidator(),
         runner=GatewayToolRunner(

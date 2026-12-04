@@ -30,7 +30,8 @@ from hooks.support.hook_utils import (
 from spec import parse_frontmatter
 from spec.context.spec_ancestry_retriever import SpecAncestryRetriever
 from spec.spec_file_reader import SPEC_ID_FIELDS, SpecFileReader
-from spec.spec_root_selection import record_spec_root
+from spec.spec_root_arguments import SpecRootArguments
+from spec.spec_root_selection import SpecRootSelection, record_spec_root
 from spec.spec_workspace import SpecWorkspace
 from transport.mcp_server_factory import MCPServerFactory
 
@@ -54,20 +55,21 @@ def _run_json_tool(cmd: list):
         return f"Error: {e}"
 
 
-def _parse_frontmatter_or_error(file_path: Path, specs_root: str | None):
-    workspace = SpecWorkspace(Path.cwd(), read_optional_section)
-    try:
-        root = workspace.root(specs_root, spec_file=file_path).resolve()
-        source = file_path.resolve()
-        anchor = root if specs_root or source.is_relative_to(root) else source.parent
-        reader = SpecFileReader(workspace.naming_for(anchor), _parse_frontmatter)
-        if reader.accepts(file_path):
-            return reader.read(file_path), None
-        if file_path.suffix == ".md":
-            return _parse_frontmatter(file_path), None
-        return None, f"{file_path} does not match any recognized spec filename"
-    except (OSError, RuntimeError, ValueError) as error:
-        return None, str(error)
+def _read_spec_file(
+    file_path: Path, workspace: SpecWorkspace, selection: SpecRootSelection
+) -> dict:
+    source = file_path.resolve()
+    anchor = (
+        selection.path
+        if selection.requested or source.is_relative_to(selection.path)
+        else source.parent
+    )
+    reader = SpecFileReader(workspace.naming_for(anchor), _parse_frontmatter)
+    if reader.accepts(file_path):
+        return reader.read(file_path)
+    if file_path.suffix == ".md":
+        return _parse_frontmatter(file_path)
+    raise ValueError(f"{file_path} does not match any recognized spec filename")
 
 
 def _parse_frontmatter(file_path: Path) -> dict:
@@ -83,7 +85,7 @@ def _parse_frontmatter(file_path: Path) -> dict:
     name="parse_spec",
     description=(
         "Parse YAML frontmatter from a spec file. "
-        "Returns JSON with all frontmatter fields including number, type, status, parent, blocked-by."
+        "Returns the frontmatter along with the selected absolute tree path as _specs_root."
     ),
     input_schema={
         "type": "object",
@@ -101,20 +103,21 @@ def parse_spec(file_path, specs_root: str | None = None):
     p = Path(file_path)
     if not p.is_file():
         return f"File not found: {file_path}. Use `/build-spec` to create a spec file."
-    fm, err = _parse_frontmatter_or_error(p, specs_root)
-    if err is not None:
-        return f"Error reading spec file: {err}"
+    directory = Path.cwd()
+    workspace = SpecWorkspace(directory, read_optional_section)
+    try:
+        selection = workspace.root(specs_root, spec_file=p)
+        fm = _read_spec_file(p, workspace, selection)
+    except (OSError, RuntimeError, ValueError) as error:
+        return f"Error reading spec file: {error}"
     if "number" not in fm:
         return (
             f"Frontmatter in {file_path} is missing the required `number` field. "
             "Use `/build-spec` to generate a properly structured spec."
         )
-    if specs_root:
-        directory = Path.cwd()
-        root = SpecWorkspace(directory, read_optional_section).root(specs_root)
-        if p.resolve().is_relative_to(root):
-            record_spec_root(directory, root)
-    return fm
+    if selection.requested and Path(fm["_source"]).is_relative_to(selection.path):
+        record_spec_root(directory, selection.path)
+    return {**fm, "_specs_root": str(selection.path)}
 
 
 # ---------------------------------------------------------------------------
@@ -155,18 +158,18 @@ def parse_spec(file_path, specs_root: str | None = None):
     },
 )
 def query_specs(action, args=None, specs_root: str | None = None):
-    args = list(args or [])
+    try:
+        override, args = SpecRootArguments(Path.cwd()).extract(
+            list(args or []), preferred=specs_root
+        )
+    except ValueError as error:
+        return f"Error: {error}"
     script = (
         FIND_SPEC_SCRIPT
         if action in ("scan", "children", "ancestors", "next-number")
         else BUILD_SPEC_SCRIPT
     )
-    root_args = []
-    if specs_root:
-        while "--specs-root" in args:
-            index = args.index("--specs-root")
-            del args[index : index + 2]
-        root_args = ["--specs-root", specs_root]
+    root_args = ["--specs-root", override] if override is not None else []
     return _run_json_tool([sys.executable, str(script), action, *root_args, *args])
 
 
@@ -190,20 +193,6 @@ spec_ancestry = SpecAncestryRetriever(
 # ---------------------------------------------------------------------------
 # Tool: load_spec_context
 # ---------------------------------------------------------------------------
-
-
-def _resolve_spec_number(spec_number, file_path, specs_root):
-    """Returns (spec_number, error_message)."""
-    if not spec_number and not file_path:
-        return None, "Error: either spec_number or file_path is required."
-    if file_path and not spec_number:
-        fm, err = _parse_frontmatter_or_error(file_path, specs_root)
-        if err is not None:
-            return None, f"Error parsing spec frontmatter: {err}"
-        spec_number = fm.get("number")
-        if not spec_number:
-            return None, f"Error: no 'number' field found in frontmatter of {file_path}"
-    return spec_number, None
 
 
 def _format_spec_context(spec_number, specs):
@@ -252,17 +241,20 @@ def _format_spec_context(spec_number, specs):
 def load_spec_context(
     spec_number=None, file_path=None, blocked=False, specs_root: str | None = None
 ):
-    path = Path(file_path) if file_path else None
-    spec_number, err = _resolve_spec_number(spec_number, path, specs_root)
-    if err is not None:
-        return err
-    if path is not None and specs_root is None:
-        specs_root = str(
-            SpecWorkspace(Path.cwd(), read_optional_section).root(None, spec_file=path)
-        )
+    if not (spec_number or file_path):
+        return "Error: either spec_number or file_path is required."
     try:
+        if file_path:
+            path = Path(file_path)
+            workspace = SpecWorkspace(Path.cwd(), read_optional_section)
+            selection = workspace.root(specs_root, spec_file=path)
+            if not spec_number:
+                spec_number = _read_spec_file(path, workspace, selection).get("number")
+                if not spec_number:
+                    return f"Error: no 'number' field found in frontmatter of {path}"
+            specs_root = str(selection.path)
         specs = spec_ancestry.retrieve(spec_number, blocked, specs_root)
-    except RuntimeError as error:
+    except (OSError, RuntimeError, ValueError) as error:
         return f"Error: {error}"
     if not specs:
         return f"No ancestors found for {spec_number}."

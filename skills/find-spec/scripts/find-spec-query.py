@@ -1,4 +1,6 @@
-"""Discover and query spec files. The default root is .claude/specs/.
+"""Discover and query spec files.
+
+Use --specs-root <path> or --root-folder <path> to override the configured root.
 
 Subcommands:
     scan   [--type <type>] [--status <status>] [--no-parent] [--parent <number>] [--specs-root <path>]
@@ -35,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
 
 from spec.spec_catalog import SpecCatalog
 from spec.spec_query_runtime import SpecQueryRuntime, open_spec_query
+from spec.spec_root_arguments import SpecRootArguments
 
 # ---------------------------------------------------------------------------
 # Subcommands
@@ -109,20 +112,14 @@ def cmd_ancestors(
 
 
 def main() -> None:
-    args = sys.argv[1:]
-
-    specs_root_override: str | None = None
-    if "--specs-root" in args:
-        idx = args.index("--specs-root")
-        if idx + 1 < len(args):
-            specs_root_override = args[idx + 1]
-            args = args[:idx] + args[idx + 2 :]
+    directory = Path.cwd()
+    specs_root_override, args = SpecRootArguments(directory).extract(sys.argv[1:])
 
     if not args:
         print(__doc__, file=sys.stderr)
         sys.exit(1)
 
-    with open_spec_query(Path.cwd(), specs_root_override) as runtime:
+    with open_spec_query(directory, specs_root_override) as runtime:
         run_query(args, runtime)
 
 

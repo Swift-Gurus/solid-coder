@@ -34,9 +34,9 @@ def open_spec_query(
     directory: Path, override: str | None
 ) -> Iterator[SpecQueryRuntime]:
     workspace = SpecWorkspace(directory, read_optional_section)
-    root = workspace.root(override)
-    naming = workspace.naming_for(root)
+    selection = workspace.root(override)
+    naming = workspace.naming_for(selection.path)
     reader = SpecFileReader(naming, parse_spec_query_frontmatter)
-    yield SpecQueryRuntime(root, naming, SpecCatalog(reader))
-    if override:
-        record_spec_root(directory, root)
+    yield SpecQueryRuntime(selection.path, naming, SpecCatalog(reader))
+    if selection.requested:
+        record_spec_root(directory, selection.path)

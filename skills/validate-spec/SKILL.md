@@ -4,7 +4,7 @@ description: >-
   Detailed workflow for validating a spec is ready to build — covers buildability rules, required sections, story quality,
   AC-architecture alignment, and what makes a spec concrete vs vague.
   TRIGGER when: checking if a spec is ready for implementation, after editing a spec's content, or when build-spec reaches its buildability gate.
-argument-hint: <spec-file-path> [--specs-root <path>] [--batch | --interactive]
+argument-hint: <spec-file-path> [--specs-root <path> | --root-folder <path>] [--batch | --interactive]
 allowed-tools: Read, Grep, Glob, AskUserQuestion, Task, mcp__plugin_solid-coder_pipeline__get_output_path, mcp__plugin_solid-coder_specs__parse_spec, mcp__plugin_solid-coder_specs__load_spec_context
 user-invocable: true
 context: fork
@@ -17,14 +17,14 @@ Validates that a spec is concrete enough for a developer to implement without lo
 
 ## Input
 
-- SPEC_FILE: `$ARGUMENTS[0]` — path to a spec file with YAML frontmatter and a Markdown body, for example `SPEC-002.spec`, `002.spec`, or legacy `Spec.md`. Resolve to an absolute path.
-- SPECS_ROOT: optional `--specs-root <path>`. Resolve it against the caller's working directory and include it as `specs_root` on both MCP calls below when supplied.
+- Extract `--specs-root` and its alias `--root-folder` from anywhere in `$ARGUMENTS` before reading positional arguments. Both take a separate path or an equals form such as `--root-folder=<path>`. Preserve quoted paths and resolve each root against the caller's working directory. Stop before calling MCP if a root has no path or if the supplied roots resolve to different directories.
+- Preserve `--batch` or `--interactive` as the output mode. Require one remaining positional spec path and resolve it to an absolute `SPEC_FILE` before calling MCP.
 
 ## Phase 1: Load Spec
 
-- [ ] 1.1 Call `mcp__plugin_solid-coder_specs__parse_spec` with `file_path: SPEC_FILE` and the optional `specs_root`. Stop and report a tool error.
-- [ ] 1.2 Read the spec file and retain the parsed `number`, `feature`, `type`, `status`, `blocked-by`, `blocking`, and `parent` fields.
-- [ ] 1.3 If `parent` is set, call `mcp__plugin_solid-coder_specs__load_spec_context` with `spec_number` set to the parent number, `file_path: SPEC_FILE`, and the same optional `specs_root`. Use the returned parent context. If the lookup fails, report the tool error.
+- [ ] 1.1 Call `mcp__plugin_solid-coder_specs__parse_spec` with `file_path: SPEC_FILE`. When the caller supplied an override, pass its absolute path as `specs_root`. On a tool error, report the message and any explicit root, then stop.
+- [ ] 1.2 Retain the parsed frontmatter and the returned absolute `_source` and `_specs_root`. Use `_specs_root` as the selected root for the rest of the run. If `_source` is outside that directory and the caller supplied no override, report both paths and ask the caller to rerun with an explicit root for that file. Stop before looking up a parent. Otherwise, read the spec at `_source`.
+- [ ] 1.3 If `parent` is set, call `mcp__plugin_solid-coder_specs__load_spec_context` with `spec_number` set to that parent ID and `specs_root` set to the returned `_specs_root`, including when TOML or discovery selected it. Find the parent section by exact ID and retain its actual ID and title (or `feature` if there is no title). If the tool returns an error message, no ancestors, or no section for that parent, report the ID, selected root, and tool message if available. Stop before parent-dependent checks or a verdict. Keep every lookup in the selected root, including when it fails.
 
 ## Phase 2: Structural Checks
 
@@ -124,7 +124,7 @@ Runs **Phase C** from the loaded `<type>/review/instructions.md`. Skip this enti
   - `location`: the phrase or section in the spec
   - `question`: what needs to be answered to resolve it
   - For Phase C findings: `severity` (MINOR / SEVERE) and the per-input counts that produced the metric (read from `scope-assessment.json`).
-- [ ] 5.3 Print summary:
+- [ ] 5.3 Include the selected root and, when a parent was loaded, its confirmed ID and title in the summary and in batch output.
 
   | Category | Count |
   |----------|-------|

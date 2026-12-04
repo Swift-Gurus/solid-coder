@@ -15,9 +15,9 @@ Validates that a spec is concrete enough to implement without ambiguity. Catches
 | Direction | Artifact | Format | Location |
 |-----------|------|--------|----------|
 | Input | Spec file | Markdown with YAML frontmatter | Configured spec file or a legacy Markdown spec |
-| Input | Spec root override | Absolute directory after `--specs-root` | Passed to the spec parser and parent lookup |
-| Input | Parent spec (if exists) | Markdown | Resolved from `parent` in the same tree |
-| Output | Validation report | Structured text | Printed to stdout |
+| Input | Spec root override | `--specs-root` or `--root-folder`, resolved against the caller's working directory | Passed as `specs_root` to the parser |
+| Input | Parent spec (if declared) | Markdown | Resolved by ID under the parser's returned `_specs_root` |
+| Output | Validation report | Structured text with selected root and confirmed parent ID/title when applicable | Printed to stdout |
 
 ## Connects To
 
@@ -49,5 +49,5 @@ Validates that a spec is concrete enough to implement without ambiguity. Catches
 ## Gotchas
 
 - Don't invent requirements — only flag what's vague or missing in what's already written. The validator doesn't know what the spec *should* say.
-- Parent context is loaded for reference only — don't flag gaps that are clearly answered in the parent spec.
+- Follow Phase 1 in `SKILL.md` for root conflicts, files outside an inferred tree, and missing parents. Keep parent checks within the selected root. Parent context can answer gaps in the child spec.
 - Vague term detection should be contextual — "handle errors" in a Description is vague, but "handle errors by returning Result<T, Error>" is concrete.
