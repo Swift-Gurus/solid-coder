@@ -70,6 +70,7 @@ GRAMMARS = {
     ".java": ts_java.language(),
 }
 
+
 def extract_metrics(file_path: str) -> dict:
     ext = Path(file_path).suffix
     language = GRAMMARS[ext]

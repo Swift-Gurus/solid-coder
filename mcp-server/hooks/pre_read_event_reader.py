@@ -9,7 +9,6 @@ from __future__ import annotations
 
 
 class PreReadEventReader:
-
     def __init__(self, event: dict) -> None:
         self._event = event
 

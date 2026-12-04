@@ -16,14 +16,20 @@ class EditClassifier:
     )
 
     def is_low_risk(self, old: str, new: str) -> bool:
-        return self.is_frontmatter_only(old, new) or self.is_reorder(old, new) or self.is_rename(old, new)
+        return (
+            self.is_frontmatter_only(old, new)
+            or self.is_reorder(old, new)
+            or self.is_rename(old, new)
+        )
 
     def is_frontmatter_only(self, old: str, new: str) -> bool:
-        return bool(self._SOLID_BLOCK_RE.match(old.strip())) and bool(self._SOLID_BLOCK_RE.match(new.strip()))
+        return bool(self._SOLID_BLOCK_RE.match(old.strip())) and bool(
+            self._SOLID_BLOCK_RE.match(new.strip())
+        )
 
     def is_reorder(self, old: str, new: str) -> bool:
-        return sorted(re.findall(r'\w+', old)) == sorted(re.findall(r'\w+', new))
+        return sorted(re.findall(r"\w+", old)) == sorted(re.findall(r"\w+", new))
 
     def is_rename(self, old: str, new: str) -> bool:
-        skeleton = lambda s: re.sub(r'\b\w+\b', 'X', s)
+        skeleton = lambda s: re.sub(r"\b\w+\b", "X", s)
         return skeleton(old) == skeleton(new)

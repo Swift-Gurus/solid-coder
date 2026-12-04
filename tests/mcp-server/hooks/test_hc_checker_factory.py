@@ -10,7 +10,10 @@ from unittest.mock import MagicMock
 
 from _path_bootstrap import ensure_on_path
 
-ensure_on_path(Path(__file__).resolve().parents[3] / "mcp-server" / "hooks", Path(__file__).resolve().parent)
+ensure_on_path(
+    Path(__file__).resolve().parents[3] / "mcp-server" / "hooks",
+    Path(__file__).resolve().parent,
+)
 
 from code_health_check_request import CodeHealthCheckRequest
 from hc_checker_factory import LegacyHealthCheckerFactory
@@ -30,12 +33,14 @@ class TestLegacyHealthCheckerFactory(unittest.TestCase):
         )
 
     def _make_checker(self):
-        return self.factory.make(CodeHealthCheckRequest(
-            content="class Example {}",
-            path="/project/Example.swift",
-            language="Swift",
-            parent_session_id="parent-123",
-        ))
+        return self.factory.make(
+            CodeHealthCheckRequest(
+                content="class Example {}",
+                path="/project/Example.swift",
+                language="Swift",
+                parent_session_id="parent-123",
+            )
+        )
 
     def test_returns_object_with_check_method(self):
         checker = self._make_checker()

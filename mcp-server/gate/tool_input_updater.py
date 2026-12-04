@@ -8,7 +8,9 @@ from tool_input_updating import ToolInputUpdating
 
 
 class ToolInputUpdater(ToolInputUpdating):
-    def build(self, tool_name: str, tool_input: dict, corrected: str, existing: str) -> dict:
+    def build(
+        self, tool_name: str, tool_input: dict, corrected: str, existing: str
+    ) -> dict:
         updated = dict(tool_input)
         if tool_name == "Write":
             updated["content"] = corrected

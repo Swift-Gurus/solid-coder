@@ -77,20 +77,23 @@ The gate LLM reviews ALL principles in one pass. Makes **ONE** `submit_batch_fin
                     "type": "object",
                     "properties": {
                         "partial_output": {"type": "object"},
-                        "output_path": {"type": "string"}
+                        "output_path": {"type": "string"},
                     },
-                    "required": ["partial_output", "output_path"]
-                }
-            }
+                    "required": ["partial_output", "output_path"],
+                },
+            },
         },
-        "required": ["output_dir", "submissions"]
-    }
+        "required": ["output_dir", "submissions"],
+    },
 )
 def submit_batch_findings(output_dir, submissions):
     for item in submissions:
         r = _gw_pipeline.submit_findings(item["partial_output"], item["output_path"])
         if "error" in r:
-            return {"error": r["error"], "failed_at": item["partial_output"].get("principle")}
+            return {
+                "error": r["error"],
+                "failed_at": item["partial_output"].get("principle"),
+            }
     return {"ok": True, "submitted": len(submissions)}
 ```
 

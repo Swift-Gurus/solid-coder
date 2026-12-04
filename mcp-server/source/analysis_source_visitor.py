@@ -16,6 +16,8 @@ solid-category: abstraction
 solid-spec: [SPEC-040]
 solid-description: Contract for source-specific behavior across sealed file and text analysis variants.
 """
+
+
 class AnalysisSourceVisitor(Protocol, Generic[VisitResult]):
     def visit_file(self, source: FileAnalysisSource) -> VisitResult: ...
 

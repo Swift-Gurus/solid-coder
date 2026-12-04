@@ -19,6 +19,8 @@ solid-category: model
 solid-spec: [SPEC-040]
 solid-description: Identifies one accessible source file for deterministic analysis.
 """
+
+
 class FileAnalysisSource(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

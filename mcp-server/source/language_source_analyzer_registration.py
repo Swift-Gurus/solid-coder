@@ -12,6 +12,8 @@ solid-category: model
 solid-spec: [SPEC-040]
 solid-description: Associates one normalized source language with its deterministic analysis capability.
 """
+
+
 @dataclass(frozen=True)
 class LanguageSourceAnalyzerRegistration(Generic[AnalysisCapability]):
     language: str

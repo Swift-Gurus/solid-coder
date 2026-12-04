@@ -24,6 +24,8 @@ solid-category: model
 solid-spec: [SPEC-040]
 solid-description: Carries a stable query identity and explicit normalized search terms.
 """
+
+
 class SourceSearchQuery(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

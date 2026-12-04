@@ -20,6 +20,8 @@ solid-category: boundary-adapter
 solid-spec: [SPEC-069]
 solid-description: Discovers ordered source metadata documents while preserving comment boundaries and multiline descriptions.
 """
+
+
 class FrontmatterDocumentsParser(SourceSyntaxParsing[str, list[str]]):
     def parse(self, content: str) -> list[str]:
         blocks: list[list[str]] = []
@@ -38,15 +40,13 @@ class FrontmatterDocumentsParser(SourceSyntaxParsing[str, list[str]]):
                 if normalized_line.find(field) >= 0
                 and all(
                     character in _COMMENT_WRAPPER_CHARACTERS
-                    for character in normalized_line[
-                        :normalized_line.find(field)
-                    ]
+                    for character in normalized_line[: normalized_line.find(field)]
                 )
             ]
             if not field_indexes:
                 normalized = line.rstrip()
                 stripped = normalized.lstrip()
-                if stripped in {"*/", "\"\"\"", "'''"}:
+                if stripped in {"*/", '"""', "'''"}:
                     if stripped == "*/":
                         in_block = False
                     if current:
@@ -60,8 +60,12 @@ class FrontmatterDocumentsParser(SourceSyntaxParsing[str, list[str]]):
                         normalized = stripped.removeprefix(prefix).removeprefix(" ")
                         break
                 if current and normalized[:1].isspace() and (in_block or wrapped):
-                    relative_indentation = len(normalized) - len(normalized.lstrip()) - indentation
-                    current.append(" " * max(2, relative_indentation) + normalized.lstrip())
+                    relative_indentation = (
+                        len(normalized) - len(normalized.lstrip()) - indentation
+                    )
+                    current.append(
+                        " " * max(2, relative_indentation) + normalized.lstrip()
+                    )
                 elif current and normalized:
                     blocks.append(current)
                     current = []

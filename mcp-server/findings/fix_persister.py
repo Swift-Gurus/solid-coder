@@ -12,8 +12,8 @@ from typing import Protocol
 
 def violation_key(rule_id: str, file_path: str, unit_name: str) -> str:
     """Stable identifier for a (rule_id, file, unit) triple."""
-    safe_path = re.sub(r'[^\w.-]', '_', file_path)
-    safe_unit = re.sub(r'[^\w.-]', '_', unit_name)
+    safe_path = re.sub(r"[^\w.-]", "_", file_path)
+    safe_unit = re.sub(r"[^\w.-]", "_", unit_name)
     return f"{rule_id}__{safe_path}__{safe_unit}"
 
 
@@ -32,7 +32,9 @@ class FixPersister:
             try:
                 key = violation_key(fix["rule_id"], fix["file_path"], fix["unit_name"])
             except KeyError as exc:
-                return {"error": f"Fix entry missing required field: {exc}. Required: rule_id, file_path, unit_name, suggested_fix"}
+                return {
+                    "error": f"Fix entry missing required field: {exc}. Required: rule_id, file_path, unit_name, suggested_fix"
+                }
             (fixes_dir / f"{key}.json").write_text(json.dumps(fix), encoding="utf-8")
         return {}
 
@@ -42,7 +44,9 @@ class FixPersister:
         for fp in fixes_dir.glob("*.json"):
             try:
                 data = json.loads(fp.read_text(encoding="utf-8"))
-                key = violation_key(data["rule_id"], data["file_path"], data["unit_name"])
+                key = violation_key(
+                    data["rule_id"], data["file_path"], data["unit_name"]
+                )
                 fixes_by_key[key] = data
             except (json.JSONDecodeError, OSError, KeyError):
                 pass

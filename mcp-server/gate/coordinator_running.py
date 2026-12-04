@@ -8,4 +8,12 @@ from typing import Protocol
 
 
 class CoordinatorRunning(Protocol):
-    def run(self, tool_name: str, tool_input: dict, file_path: str, language: str, session_id: str, cwd: str) -> None: ...
+    def run(
+        self,
+        tool_name: str,
+        tool_input: dict,
+        file_path: str,
+        language: str,
+        session_id: str,
+        cwd: str,
+    ) -> None: ...

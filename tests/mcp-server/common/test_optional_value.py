@@ -5,11 +5,7 @@ from common.optional_value import OptionalValue
 
 class TestOptionalValue:
     def test_maps_present_value_and_returns_fallback(self) -> None:
-        result = (
-            OptionalValue.from_nullable("value")
-            .map(str.upper)
-            .value_or("missing")
-        )
+        result = OptionalValue.from_nullable("value").map(str.upper).value_or("missing")
 
         assert result == "VALUE"
 
@@ -21,11 +17,7 @@ class TestOptionalValue:
             transformed = True
             return value.upper()
 
-        result = (
-            OptionalValue.from_nullable(None)
-            .map(transform)
-            .value_or("missing")
-        )
+        result = OptionalValue.from_nullable(None).map(transform).value_or("missing")
 
         assert result == "missing"
         assert transformed is False
@@ -33,9 +25,7 @@ class TestOptionalValue:
     def test_flat_maps_present_value(self) -> None:
         result = (
             OptionalValue.from_nullable("42")
-            .flat_map(
-                lambda value: OptionalValue.from_nullable(int(value))
-            )
+            .flat_map(lambda value: OptionalValue.from_nullable(int(value)))
             .value_or(0)
         )
 

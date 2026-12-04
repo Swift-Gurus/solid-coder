@@ -46,7 +46,9 @@ class TestDebugLogger(DebugLoggerTestBase):
         self.assertEqual(len(self._lines()), 2)
 
     def test_never_raises_on_bad_path(self):
-        bad_logger = DebugLogger(project_dir_fn=lambda: Path("/nonexistent/path/that/cannot/be/created"))
+        bad_logger = DebugLogger(
+            project_dir_fn=lambda: Path("/nonexistent/path/that/cannot/be/created")
+        )
         bad_logger.log("x", "ENTER")  # must not raise
 
 

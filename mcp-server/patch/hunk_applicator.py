@@ -30,8 +30,8 @@ class HunkApplicator:
             return file_lines + replacement
         n = len(find_seg)
         for i in range(len(file_lines) - n + 1):
-            if file_lines[i:i + n] == find_seg:
-                return file_lines[:i] + replacement + file_lines[i + n:]
+            if file_lines[i : i + n] == find_seg:
+                return file_lines[:i] + replacement + file_lines[i + n :]
         return file_lines
 
     def _strip_prefix(self, line: str) -> str:

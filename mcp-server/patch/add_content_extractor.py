@@ -1,4 +1,4 @@
-""" 
+"""\x20
 solid-description: Reconstructs file content by removing the leading character from formatted lines.
 solid-category: service
 solid-tags: [hook, utility]

@@ -9,7 +9,6 @@ from typing import Protocol
 
 
 class ActiveHealthCheckPointerStoring(Protocol):
-
     def write(self, project_dir: Path, health_dir_name: str) -> None: ...
 
     def clear(self, project_dir: Path) -> None: ...

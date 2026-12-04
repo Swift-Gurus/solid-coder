@@ -16,9 +16,9 @@ solid-category: service
 solid-spec: [SPEC-040]
 solid-description: Builds searchable whole-file entries while preserving frontmatter provenance.
 """
-class WholeFileRepositorySourceUnitBuilder(
-    WholeFileRepositorySourceUnitBuilding
-):
+
+
+class WholeFileRepositorySourceUnitBuilder(WholeFileRepositorySourceUnitBuilding):
     def build(
         self,
         snapshot: RepositorySourceSnapshot,

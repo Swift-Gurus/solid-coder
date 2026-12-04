@@ -22,7 +22,7 @@ class ThinkingExtractor:
             return "", content or ""
         match = re.match(r"<think>(.*?)</think>\s*", content, re.DOTALL)
         if match:
-            return match.group(1).strip(), content[match.end():].strip()
+            return match.group(1).strip(), content[match.end() :].strip()
         return "", content
 
     def extract(self, message: dict) -> tuple:

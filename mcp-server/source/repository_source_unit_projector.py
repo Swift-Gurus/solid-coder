@@ -19,6 +19,8 @@ solid-category: service
 solid-spec: [SPEC-040]
 solid-description: Projects analyzed source and metadata into independently searchable repository units.
 """
+
+
 class RepositorySourceUnitProjector(RepositorySourceUnitProjecting):
     def __init__(
         self,

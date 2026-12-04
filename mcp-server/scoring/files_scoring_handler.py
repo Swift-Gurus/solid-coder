@@ -12,11 +12,13 @@ from scoring.principle_scorer import PrincipleScorerProviding
 
 
 class FilesScoringCapable(Protocol):
-    def score_files(self, scorer_provider: PrincipleScorerProviding, files: list) -> tuple: ...
+    def score_files(
+        self, scorer_provider: PrincipleScorerProviding, files: list
+    ) -> tuple: ...
 
 
-_CONDITION_VAR_RE = re.compile(r'\b([a-z][a-z0-9_]*)\b')
-_CONDITION_EXTRACT_RE = re.compile(r'<condition>(.*?)</condition>', re.DOTALL)
+_CONDITION_VAR_RE = re.compile(r"\b([a-z][a-z0-9_]*)\b")
+_CONDITION_EXTRACT_RE = re.compile(r"<condition>(.*?)</condition>", re.DOTALL)
 _PYTHON_KEYWORDS = frozenset({"and", "or", "not", "in", "is", "True", "False", "None"})
 
 
@@ -34,7 +36,9 @@ def _condition_var_names(bands_xml: str) -> set:
 class FilesScoringHandler:
     """Scores units in a list of files using principles from the metrics object."""
 
-    def score_files(self, scorer_provider: PrincipleScorerProviding, files: list) -> tuple:
+    def score_files(
+        self, scorer_provider: PrincipleScorerProviding, files: list
+    ) -> tuple:
         if not hasattr(files, "__iter__") or hasattr(files, "lower"):
             return [], {"error": "'files' must be a list of file objects"}
         scored_files = []
@@ -73,10 +77,12 @@ class FilesScoringHandler:
                                 )
                             }
                         if r["final_severity"] != "COMPLIANT":
-                            unit_violations.append({
-                                "rule_id": metric_id,
-                                "severity": r["final_severity"],
-                            })
+                            unit_violations.append(
+                                {
+                                    "rule_id": metric_id,
+                                    "severity": r["final_severity"],
+                                }
+                            )
 
                 scored_unit = dict(unit)
                 scored_unit["violations"] = unit_violations

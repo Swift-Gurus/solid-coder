@@ -30,8 +30,10 @@ class FixCompletenessValidator:
         missing_keys = violation_keys - fix_keys
         if missing_keys:
             missing_ids = [
-                v["rule_id"] for v in all_violations
-                if violation_key(v["rule_id"], v["file_path"], v["unit_name"]) in missing_keys
+                v["rule_id"]
+                for v in all_violations
+                if violation_key(v["rule_id"], v["file_path"], v["unit_name"])
+                in missing_keys
             ]
             return {
                 "error": (
@@ -44,8 +46,11 @@ class FixCompletenessValidator:
     def violations_with_fixes(self, output_dir: str, fixes_by_key: dict) -> list:
         all_violations = self._reader.read_violations(output_dir)
         return [
-            {**v, "suggested_fix": fixes_by_key.get(
-                violation_key(v["rule_id"], v["file_path"], v["unit_name"]), {}
-            ).get("suggested_fix", "")}
+            {
+                **v,
+                "suggested_fix": fixes_by_key.get(
+                    violation_key(v["rule_id"], v["file_path"], v["unit_name"]), {}
+                ).get("suggested_fix", ""),
+            }
             for v in all_violations
         ]

@@ -330,8 +330,12 @@ class RepositoryFallbackInspectionParser(
 ):
     def __init__(
         self,
-        primary: SourceSyntaxParsing[SourceTypeInspection, SourceTypeInspectionProvenance],
-        repository: SourceSyntaxParsing[SourceTypeInspectionProvenance, SourceTypeInspectionProvenance],
+        primary: SourceSyntaxParsing[
+            SourceTypeInspection, SourceTypeInspectionProvenance
+        ],
+        repository: SourceSyntaxParsing[
+            SourceTypeInspectionProvenance, SourceTypeInspectionProvenance
+        ],
         unresolved: SourceSymbolOwnershipResolving[SourceUnresolvedSymbol],
         project_root: Path,
         recoverable_errors: tuple[type[Exception], ...],
@@ -360,7 +364,9 @@ class RepositoryInspectionProvenanceParser(
         max_bytes_per_candidate: int,
     ) -> None: ...
 
-    def parse(self, source: SourceTypeInspectionProvenance) -> SourceTypeInspectionProvenance: ...
+    def parse(
+        self, source: SourceTypeInspectionProvenance
+    ) -> SourceTypeInspectionProvenance: ...
 
 
 class SwiftInspectionBindingParser(
