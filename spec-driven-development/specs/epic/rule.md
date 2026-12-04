@@ -6,11 +6,11 @@ Large initiative that must be broken down into features or subtasks.
 
 ```yaml
 ---
-number: SPEC-NNN
+number: <number>
 feature: <slug>
 type: epic
 status: draft          # draft | ready | in-progress | done
-parent: SPEC-NNN       # omit for root epic
+parent: <parent-number>       # omit for root epic
 blocked-by: []
 blocking: []
 mode: rewrite          # optional — only for rewrite epics from build-spec-from-code
@@ -48,8 +48,8 @@ An ordered list with assigned spec numbers:
 
 | # | Feature | Spec | Scope |
 |---|---------|------|-------|
-| 1 | <name>  | SPEC-NNN | <1-line scope> |
-| 2 | <name>  | SPEC-NNN | <1-line scope> |
+| 1 | <name>  | <number> | <1-line scope> |
+| 2 | <name>  | <number> | <1-line scope> |
 ```
 
 ## What an Epic Does NOT Have

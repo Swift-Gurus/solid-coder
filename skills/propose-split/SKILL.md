@@ -10,7 +10,7 @@ user-invocable: false
 
 ## Input
 
-- SPEC_PATH: `$ARGUMENTS[0]` — absolute path to the spec's `Spec.md`
+- SPEC_PATH: `$ARGUMENTS[0]` — absolute path to the spec file (for example, `SPEC-002.spec` or legacy `Spec.md`)
 - OUTPUT_DIR: `$ARGUMENTS[1]` — directory containing `scope-assessment.json` from the synthesis pass; the skill writes `split-plan.json` here.
 
 ## Workflow
@@ -87,7 +87,7 @@ When the parent is being converted to an index:
 
 ## Constraints
 
-- Do NOT generate Spec.md files. The plan is a blueprint; materialisation is a separate concern (build-spec or human).
+- Write the split plan only. Build-spec or the user can turn it into spec files.
 - Do NOT invent ACs, TR bullets, or connections that don't exist in the parent spec. Partition only.
 - Do NOT modify the parent spec.
 - Do NOT propose a split when the verdict is not `needs_split` — exit early with `applicable: false`.

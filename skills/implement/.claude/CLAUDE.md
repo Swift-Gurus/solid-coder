@@ -17,13 +17,15 @@ Top-level orchestrator that takes a feature spec file and coordinates sub-skills
 | Direction | What | Format | Location |
 |-----------|------|--------|----------|
 | Input | Feature spec | Markdown with YAML frontmatter (`number` field required) | User-provided path |
+| Input | Spec root override | Absolute directory after `--specs-root` | Passed to the spec parser and plan agent |
+| Output | Spec copy for implementation validation | Same contents as the original | `{OUTPUT_ROOT}/spec.spec` |
 | Output | Architecture decomposition | JSON | `{OUTPUT_ROOT}/arch.json` |
 | Output | Codebase validation | JSON | `{OUTPUT_ROOT}/validation.json` |
 | Output | Implementation plan | JSON | `{OUTPUT_ROOT}/implementation-plan.json` |
 | Output | Source files | Swift | Created/modified by code-agent |
 | Output | Orchestrator log | JSON | `{OUTPUT_ROOT}/implement-log.json` |
 
-`OUTPUT_ROOT` = `CURRENT_PROJECT/.solid_coder/implement-{spec-number}-<YYYYMMDDhhmmss>/`
+The plan agent receives the original spec path and the same optional spec root.
 
 ## Flow
 

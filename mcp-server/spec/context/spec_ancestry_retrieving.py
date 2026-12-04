@@ -10,4 +10,6 @@ solid-description: Contract for retrieving ancestry records for one specificatio
 
 
 class SpecAncestryRetrieving(Protocol):
-    def retrieve(self, spec_number: str, blocked: bool) -> list[dict]: ...
+    def retrieve(
+        self, spec_number: str, blocked: bool, specs_root: str | None
+    ) -> list[dict]: ...

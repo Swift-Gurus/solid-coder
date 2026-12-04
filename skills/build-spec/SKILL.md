@@ -5,8 +5,8 @@ description: >-
   dependency wiring (blocked-by/blocking), subtask breakdown, and rules for what belongs in a spec vs what doesn't.
   TRIGGER when: creating a new spec, modifying or editing an existing spec, updating a spec's status,
   adding or removing blocked-by/blocking dependencies, breaking a spec into subtasks, or resuming a draft spec.
-argument-hint: ""
-allowed-tools: Read, Write, Bash, Skill, AskUserQuestion
+argument-hint: "[prompt or spec number] [--specs-root <path>]"
+allowed-tools: Read, Write, Bash, Skill, AskUserQuestion, mcp__plugin_solid-coder_pipeline__get_output_path
 user-invocable: true
 ---
 
@@ -14,6 +14,8 @@ user-invocable: true
 
 ## Execution Rules
 
+- Extract optional `--specs-root <path>` before interpreting the prompt. Resolve it to an absolute path against the caller's working directory and pass it to every `find-spec`, `validate-spec`, and tree-specific `build-spec-query.py` call when supplied.
+- Use the tool-returned number and path directly, including numbers without a prefix. See `spec-driven-development/specs/README.md` for naming and root conventions.
 - **Sub-skill returns are internal values** — when a skill invocation produces JSON output, capture it silently and proceed immediately. Do NOT present the result to the user or pause for confirmation.
 - **Only pause for user input at explicit `AskUserQuestion` steps** — all other steps run to completion without stopping.
 
@@ -26,13 +28,13 @@ user-invocable: true
 
 ## Phase 0: Entry Point
 
-- [ ] 0.1 If the user provided a spec number (e.g. `SPEC-003`) as an argument or in their prompt:
+- [ ] 0.1 If the user provided a spec number (e.g. `SPEC-003` or `003`) as an argument or in their prompt:
   - Look it up — use skill **solid-coder:find-spec** with `scan --status draft,ready,in-progress`. Find the matching spec in the results.
   - If not found: report error and stop.
-  - If found: load the spec, then load ancestors — use skill **solid-coder:find-spec** with `ancestors <target-SPEC-NNN>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
+  - If found: load the spec, then load ancestors — use skill **solid-coder:find-spec** with `ancestors <target-number>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
   - Ask using AskUserQuestion:
     ```
-    Found: SPEC-NNN — <feature> [<type>, <status>]
+    Found: <number> — <feature> [<type>, <status>]
     What would you like to do?
     1. Edit or extend this spec
     2. Break down into subtasks
@@ -97,7 +99,7 @@ user-invocable: true
   - "Give it a short title." — ask using AskUserQuestion free-text only.
   - "What are we building?" — ask using AskUserQuestion free-text description only.
 
-- [ ] 1.4 Get next spec number — use skill **solid-coder:find-spec** with `next-number`. Store result as `next_number`.
+- [ ] 1.4 Get the next spec number with **solid-coder:find-spec** in `next-number` mode. Store the returned `next` value as `next_number`.
 
 Continue to Phase 4. If stories were inferred in 1.1, Phase 4.4 presents them as `[default]` for confirmation instead of asking from scratch. Same for any other Phase 4 question where the answer is already inferred from the prompt.
 
@@ -107,7 +109,7 @@ Continue to Phase 4. If stories were inferred in 1.1, Phase 4.4 presents them as
 
 - [ ] 2.1 **Find target** — use skill **solid-coder:find-spec** with `navigate draft Resume this`. Returns selected spec as `target_spec`.
 
-- [ ] 2.2 **Load context** — use skill **solid-coder:find-spec** with `ancestors <target-SPEC-NNN>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
+- [ ] 2.2 **Load context** — use skill **solid-coder:find-spec** with `ancestors <target-number>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
 
 Continue to Phase 4.
 
@@ -119,7 +121,7 @@ Continue to Phase 4.
 
 - [ ] 3.2 **Load spec** — read the target spec file. Hold its full content as context.
 
-- [ ] 3.3 **Load ancestors** — use skill **solid-coder:find-spec** with `ancestors <target-SPEC-NNN>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
+- [ ] 3.3 **Load ancestors** — use skill **solid-coder:find-spec** with `ancestors <target-number>`. Read each file in the returned `path` fields (root → leaf). Hold all content as context.
 
 - [ ] 3.4 Ask using AskUserQuestion:
   ```
@@ -164,7 +166,7 @@ Continue to Phase 4.
     - Run Phase 6 (Buildability Gate).
     - Present each child draft to the user with a single AskUserQuestion: "Write this subtask spec, or adjust?"
     - If "adjust": user provides changes in one free-text response, apply, then write.
-    - Run Phase 8 (Write) — each subtask gets its own folder with `Spec.md` + `resources/`.
+    - Run Phase 8 (Write) for each subtask.
 
   - [ ] 3.6.4 After all subtasks are written, confirm to user with list of all files created.
 
@@ -276,13 +278,17 @@ These are generated automatically and shown in the draft for review in Phase 7. 
 - [ ] 5.2 **Generate the draft** following the rule's required frontmatter, required sections (in order), and conditional sections. Apply the common section rules (story format, AC verifiability, no implementation leaking, test case format) and the type-specific Story Depth guidance from `rule.md`.
 - [ ] 5.3 **Bug-specific** — For `type: bug`, generate ONLY Phase 1 (report) sections: Description, Steps to Reproduce, Expected vs Actual, Affected Component. Leave Phase 2 (Root Cause, Fix Plan, Diagrams, Test Plan, Definition of Done) for a later pass after investigation. The spec starts at `status: draft` as a report artifact.
 
-The template is the single source of truth for structure — do NOT invent sections or omit required ones. For `epic_mode = split`: Epic = `next_number`, children = `next_number+1…N`, children get `status: draft`.
+Follow the template's required sections. In split mode use `next_number` for the epic, and assign each draft child its number during Phase 8.
 
 ---
 
 ## Phase 6: Buildability Gate (max 2 rounds)
 
 Use skill **solid-coder:validate-spec** with `--batch` on the draft spec. Batch mode returns all findings at once instead of asking one-by-one.
+
+Use the target spec's existing path for an edit. For a new spec, follow Phase 8.1–8.2 now to resolve its intended path. Use that path's basename for the draft file.
+
+Call `mcp__plugin_solid-coder_pipeline__get_output_path` with `{operation: "validate-spec"}` and create a temporary `draft/` directory under the returned `output_root`. Before each validation round, write the current draft there with its assigned number and parent. Pass the absolute draft path and `--specs-root` set to the absolute project spec root. When no override was supplied, use the default tree described in `spec-driven-development/specs/README.md` relative to the caller's working directory. Remove the temporary draft directory when the gate finishes.
 
 For `epic` specs, validate-spec applies epic-specific rules (scope clarity, subtask breakdown completeness) instead of the standard buildability scan. See validate-spec for details.
 
@@ -317,13 +323,13 @@ For `epic` specs, validate-spec applies epic-specific rules (scope clarity, subt
 ## Phase 8: Write Spec File(s)
 
 - [ ] 8.1 Derive slug: lowercase, spaces → hyphens, strip special chars.
-- [ ] 8.2 Resolve output path — run:
+- [ ] 8.2 Use the known output path when available. For a new spec without a resolved path, run:
   ```
-  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path <type> <SPEC-NNN> <slug> [--parent <parent-SPEC-NNN>]
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path <type> <number> <slug> [--parent <parent-number>] [--specs-root <path>]
   ```
   If non-zero exit: stop and report error.
-- [ ] 8.3 Create empty `resources/` directory alongside each `Spec.md` written.
-- [ ] 8.4 If `epic_mode = split`: write epic first (`status: ready`), then scaffold each child with frontmatter only — `number`, `feature`, `type`, `status: draft`, `parent: SPEC-{epic-N}`. No `blocked-by` wiring — dependencies are set later. Each child gets its own folder with `Spec.md` + `resources/`.
+- [ ] 8.3 Write the spec to that path. Create `resources/` beside a newly written spec.
+- [ ] 8.4 If `epic_mode = split`, write the epic first (`status: ready`). For each child in turn, request `next-number`, resolve its path with the epic's number as `--parent`, and write the frontmatter (`number`, `feature`, `type`, `status: draft`, `parent`) and a sibling `resources/` directory before requesting the next number. Fill the epic's `## Features` table with those numbers. Dependency wiring comes later.
 - [ ] 8.5 Confirm to user with list of all files written.
 
 ---

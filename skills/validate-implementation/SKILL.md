@@ -21,7 +21,7 @@ The skill discovers what's available in OUTPUT_ROOT:
 
 | File | Contains | Used for |
 |------|----------|----------|
-| `spec.md` | Original spec with user stories, acceptance criteria, definition of done | Verify all requirements are met |
+| `spec.spec` (legacy `spec.md`) | Scratch copy of the original spec with user stories, acceptance criteria, definition of done | Verify all requirements are met |
 | `resources/` | Design screenshots, mockups, schemas | Visual comparison with user screenshots |
 | `arch.json` | Components, protocols, wiring, acceptance_criteria[], design_references[] | Verify all planned components exist |
 | `validation.json` | Codebase matches, reuse annotations | Verify reuse decisions were followed |
@@ -30,7 +30,7 @@ The skill discovers what's available in OUTPUT_ROOT:
 ## Phase 1: Load Context
 
 - [ ] 1.1 Glob `{OUTPUT_ROOT}/*` to discover available artifacts
-- [ ] 1.2 Read `spec.md` — extract user stories, acceptance criteria, definition of done
+- [ ] 1.2 Read `spec.spec`, falling back to `spec.md` for older runs when `spec.spec` is absent. Extract user stories, acceptance criteria, and the definition of done.
 - [ ] 1.3 Read `arch.json` — extract components[], acceptance_criteria[], design_references[]
 - [ ] 1.4 Read `implementation-plan.json` — extract plan_items[], per-item acceptance_criteria
 - [ ] 1.5 Check if `resources/` exists — list design files if present

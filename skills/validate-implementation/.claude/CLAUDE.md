@@ -14,7 +14,7 @@ Post-implementation checkpoint that gates the expensive refactor phase. Reads th
 
 | Direction | What | Format |
 |-----------|------|--------|
-| Input | Output root directory | Path containing spec.md, arch.json, validation.json, implementation-plan.json, resources/ |
+| Input | Output root directory | Path containing `spec.spec` (legacy `spec.md`), `arch.json`, `validation.json`, `implementation-plan.json`, and `resources/` |
 | Input | User screenshots | Images provided via AskUserQuestion |
 | Input | User feedback | Text provided via AskUserQuestion |
 | Output | Fix plan | JSON at `{OUTPUT_ROOT}/design-fix-plan.json` (implementation-plan schema) |

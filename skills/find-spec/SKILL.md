@@ -1,7 +1,7 @@
 ---
 name: find-spec
 description: Navigate the spec hierarchy interactively, query ancestors, scan specs, or get next available spec number.
-argument-hint: <mode> [mode-specific args]
+argument-hint: <mode> [mode-specific args] [--specs-root <path>]
 allowed-tools: Read, Bash, AskUserQuestion
 user-invocable: false
 ---
@@ -14,11 +14,12 @@ Query the spec tree or drill down interactively. Returns JSON.
 
 - GATEWAY: ${CLAUDE_PLUGIN_ROOT}/mcp-server/gateway.py
 - MODE: $ARGUMENTS[0] — one of `load`, `next-number`, `ancestors`, `scan`, or `navigate`
+- SPECS_ROOT: extract optional `--specs-root <path>` before parsing mode-specific arguments. Resolve it against the caller's working directory and append `--specs-root "{SPECS_ROOT}"` to each command below when supplied.
 - Arguments per mode:
   - `load`: SPEC_NUMBER = $ARGUMENTS[1], BLOCKED = `--blocked` flag if present — loads ancestor/blocked-by spec content as readable text
   - `next-number`: (no additional arguments)
   - `ancestors`: SPEC_NUMBER = $ARGUMENTS[1], BLOCKED = `--blocked` flag if present in $ARGUMENTS[2]
-  - `scan`: SCAN_ARGS = $ARGUMENTS[1..] (passed through to script — supports `--type`, `--status`, `--no-parent`, `--parent`)
+  - `scan`: SCAN_ARGS = remaining arguments (supports `--type`, `--status`, `--no-parent`, `--parent`)
   - `navigate`: STATUS = $ARGUMENTS[1] (comma-separated statuses), ACTION = $ARGUMENTS[2] (label for select option, defaults to `Select this`)
 
 ## Output
@@ -26,7 +27,7 @@ Query the spec tree or drill down interactively. Returns JSON.
 | Mode | Output |
 |------|--------|
 | `load` | Readable text — full content of each ancestor/blocked-by spec file |
-| `next-number` | `{"next": "SPEC-NNN"}` |
+| `next-number` | `{"next": "<number>"}` with the configured prefix and padding |
 | `ancestors` | JSON array of `{number, feature, type, status, path}`, ordered root → leaf |
 | `scan` | JSON array of `{number, feature, type, status, path}` matching filters |
 | `navigate` | Single `{number, feature, type, status, path}` |
@@ -65,7 +66,7 @@ Loads ancestor and blocked-by spec content as readable text. Use this when you n
   ```
   sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan {SCAN_ARGS}
   ```
-- Return the JSON array result to the caller. Supports all script scan flags: `--type <type>`, `--status <statuses>`, `--no-parent`, `--parent <SPEC-NNN>`.
+- Return the JSON array result to the caller. Supports all script scan flags: `--type <type>`, `--status <statuses>`, `--no-parent`, `--parent <number>`.
 
 ### Mode: navigate
 
@@ -78,12 +79,12 @@ Enter the interactive drill-down phases below.
   sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan --type epic --no-parent
   ```
   Filter results to STATUS. If empty: report "No specs found matching status filter." and exit with error.
-  Present results + "Create new root epic" (if caller supports creation) using AskUserQuestion (`"SPEC-NNN — <feature> [<status>]"` per option).
+  Present results + "Create new root epic" (if caller supports creation) using AskUserQuestion (`"<number> — <feature> [<status>]"` per option).
 
 - [ ] 2. **Drill down** — repeat until user selects the action or "Create new":
   - Run:
     ```
-    sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan --parent <current-SPEC-NNN>
+    sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/find-spec/scripts/find-spec-query.py scan --parent <current-number>
     ```
     Filter results to STATUS.
   - Present results + `{ACTION}` for current item using AskUserQuestion.

@@ -1,7 +1,7 @@
 ---
 name: validate-completeness-agent
 description: Compares reconstructed spec against original spec, flags gaps, adds missing components to arch.json.
-argument-hint: <arch-json-path> --spec <spec-path> --reconstructed <reconstructed-spec-path> --output <output-path>
+argument-hint: <arch-json-path> --spec <spec-path> --reconstructed <dir>/reconstructed-spec.spec --output <output-path>
 allowed-tools: Read, Grep, Glob, Bash, Write, Skill
 skills:
   - validate-completeness

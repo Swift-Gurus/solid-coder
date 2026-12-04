@@ -10,7 +10,7 @@ user-invocable: false
 
 ## Input
 
-- SPEC_PATH: `$ARGUMENTS[0]` — absolute path to the spec's `Spec.md`
+- SPEC_PATH: `$ARGUMENTS[0]` — absolute path to the spec file (for example, `SPEC-002.spec` or legacy `Spec.md`)
 - OUTPUT_DIR: `$ARGUMENTS[1]` — absolute path to the output directory; the skill writes `cohesion.json` there.
 
 ## Workflow

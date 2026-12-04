@@ -20,13 +20,13 @@ When called by `/implement`, the orchestrator provides the output path. When cal
 
 ## Input
 
-- **spec**: a prompt string OR a filepath to a markdown spec file. If a filepath is provided, the skill reads the file. If a prompt string is provided, the skill uses it directly.
+- **spec**: a prompt string OR the original spec file path. If a file path is provided, validate and load context from that path with the optional `--specs-root`. If a prompt string is provided, the skill uses it directly.
 - **output-path**: filepath where `arch.json` will be written (e.g. `./arch.json` or `.solid_coder/implement-001-xxx/arch.json`). Parent directories are created automatically by the Write tool.
 
 ## Flow
 
 ```
-Input: spec (prompt or markdown filepath) + output-path
+Input: spec (prompt or spec file path) + output-path
           │
           ▼
 ┌──────────────────────────────────┐
@@ -127,7 +127,7 @@ Output: arch.json → written to output-path
 - [ ] Module spec exists at `skills/plan/.claude/CLAUDE.md`
 - [ ] Registered in root `.claude/CLAUDE.md` internal skills table
 - [ ] Corresponding plan-agent wrapper exists
-- [ ] Accepts spec as input (prompt string or markdown filepath)
+- [ ] Accepts spec as input (prompt string or spec file path)
 - [ ] Accepts `output-path` argument for where to write `arch.json`
 - [ ] Produces `arch.json` matching the output schema
 - [ ] All component names follow **solid-coder:create-type** naming conventions

@@ -12,16 +12,18 @@ Validates that a spec is concrete enough to implement without ambiguity. Catches
 
 ## Inputs / Outputs
 
+| Direction | Artifact | Format | Location |
 |-----------|------|--------|----------|
-| Input | Spec file | Markdown with YAML frontmatter | Any `.claude/specs/` or module spec path |
-| Input | Parent spec (if exists) | Markdown | Resolved from `parent` frontmatter field |
+| Input | Spec file | Markdown with YAML frontmatter | Configured spec file or a legacy Markdown spec |
+| Input | Spec root override | Absolute directory after `--specs-root` | Passed to the spec parser and parent lookup |
+| Input | Parent spec (if exists) | Markdown | Resolved from `parent` in the same tree |
 | Output | Validation report | Structured text | Printed to stdout |
 
 ## Connects To
 
 | Upstream | Relationship |
 |----------|-------------|
-| `skills/build-spec` | Invokes validate-spec in Phase 4 (buildability gate) with `--interactive` |
+| `skills/build-spec` | Invokes validate-spec in Phase 6 with `--batch` |
 | Any spec file | Read-only input |
 
 | Downstream | Relationship |

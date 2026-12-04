@@ -1,10 +1,22 @@
-"""Retrieves specification ancestry through the installed query script."""
+"""Retrieves specification ancestry through the spec query capability."""
 
 from collections.abc import Callable
-from pathlib import Path
+from typing import Protocol
 
-from process.subprocess.subprocess_running import SubprocessRunning
 from spec.context.spec_ancestry_retrieving import SpecAncestryRetrieving
+
+"""
+solid-name: SpecAncestryQuerying
+solid-category: abstraction
+solid-description: Contract for querying ancestor records for a specification.
+"""
+
+
+class SpecAncestryQuerying(Protocol):
+    def __call__(
+        self, spec_number: str, blocked: bool, specs_root: str | None
+    ) -> list[dict]: ...
+
 
 """
 solid-name: SpecAncestryRetriever
@@ -16,22 +28,25 @@ solid-description: Retrieves specification ancestry records from the configured 
 class SpecAncestryRetriever(SpecAncestryRetrieving):
     def __init__(
         self,
-        script: Path,
-        executable: str,
-        process: SubprocessRunning,
-        deserializer: Callable[[str], object],
+        query: SpecAncestryQuerying,
+        read_text: Callable[[str], str],
     ) -> None:
-        self._script = script
-        self._executable = executable
-        self._process = process
-        self._deserialize = deserializer
+        self._query = query
+        self._read_text = read_text
 
-    def retrieve(self, spec_number: str, blocked: bool) -> list[dict]:
-        command = [self._executable, str(self._script), "ancestors", spec_number]
-        if blocked:
-            command.append("--blocked")
-        succeeded, output, error = self._process.run(command)
-        if not succeeded:
-            raise RuntimeError(error)
-        specs = self._deserialize(output)
-        return specs if isinstance(specs, list) else []
+    def retrieve(
+        self, spec_number: str, blocked: bool, specs_root: str | None
+    ) -> list[dict]:
+        specs = self._query(spec_number, blocked, specs_root)
+        return [{**spec, "content": self._content(spec)} for spec in specs]
+
+    def _content(self, spec: dict) -> str:
+        if spec.get("content"):
+            return spec["content"].strip()
+        path = spec.get("path")
+        if not path:
+            return ""
+        try:
+            return self._read_text(path).strip()
+        except (OSError, UnicodeError) as error:
+            return f"(Could not read: {error})"

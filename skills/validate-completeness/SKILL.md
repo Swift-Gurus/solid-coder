@@ -14,7 +14,7 @@ Reads a reconstructed spec (what the architecture would deliver) and the origina
 
 - ARCH_PATH: $ARGUMENTS[0] — path to arch.json
 - SPEC_PATH: value after `--spec` flag — path to original spec file
-- RECONSTRUCTED_PATH: value after `--reconstructed` flag — path to reconstructed-spec.md (from reconstruct-spec agent)
+- RECONSTRUCTED_PATH: value after `--reconstructed` flag — path to `reconstructed-spec.spec` (from reconstruct-spec agent)
 - OUTPUT_PATH: value after `--output` flag — path to write adjusted arch.json
 
 ## Phase 1: Normalize Original Spec

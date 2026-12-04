@@ -7,19 +7,22 @@ Subcommands:
     statuses
                Return the list of valid spec statuses as JSON.
 
-    resolve-path <type> <SPEC-NNN> <slug> [--parent <SPEC-NNN>] [--specs-root <path>]
+    resolve-path <type> <number> <slug> [--parent <number>] [--specs-root <path>]
                Return the output file path for a new spec.
-               Every spec is a folder containing Spec.md + resources/.
+               Every spec folder contains a spec file and optional resources/.
                Path depends on parent type:
-                 - Root epic (no parent)       → .claude/specs/SPEC-N-slug/Spec.md
-                 - Child epic (under epic)     → {parent}/SPEC-N-slug/Spec.md
-                 - feature (under epic)        → {parent}/features/SPEC-N-slug/Spec.md
-                 - subtask (under feature)     → {parent}/subtasks/SPEC-N-slug/Spec.md
-                 - subtask (under epic)        → {parent}/features/subtasks/SPEC-N-slug/Spec.md
-                 - bug (under feature)         → {parent}/bugs/SPEC-N-slug/Spec.md
-                 - bug (under epic)            → {parent}/features/bugs/SPEC-N-slug/Spec.md
+                 - Root epic (no parent)       → .claude/specs/SPEC-N-slug/<filename>
+                 - Child epic (under epic)     → {parent}/SPEC-N-slug/<filename>
+                 - feature (under epic)        → {parent}/features/SPEC-N-slug/<filename>
+                 - subtask (under feature)     → {parent}/subtasks/SPEC-N-slug/<filename>
+                 - subtask (under epic)        → {parent}/features/subtasks/SPEC-N-slug/<filename>
+                 - bug (under feature)         → {parent}/bugs/SPEC-N-slug/<filename>
+                 - bug (under epic)            → {parent}/features/bugs/SPEC-N-slug/<filename>
 
-    update-status <SPEC-NNN> <new-status> [--specs-root <path>]
+    next-number [--specs-root <path>]
+               Return the next available spec number as {"next": "<number>"}.
+
+    update-status <number> <new-status> [--specs-root <path>]
                Write new status to spec file, then propagate up the hierarchy.
                Propagation rules:
                  - All siblings ready  → parent becomes ready
@@ -35,7 +38,12 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mcp-server"))
+
+from spec.spec_catalog import SpecCatalog
+from spec.spec_naming import SpecNaming
+from spec.spec_query_runtime import SpecQueryRuntime, open_spec_query
 
 VALID_STATUSES = ["draft", "ready", "in-progress", "done"]
 VALID_TYPES = ["bug", "feature", "epic", "subtask"]
@@ -45,56 +53,6 @@ STATUS_RANK = {"draft": 0, "ready": 1, "in-progress": 2, "done": 3}
 # ---------------------------------------------------------------------------
 # Frontmatter parsing / writing
 # ---------------------------------------------------------------------------
-
-
-def extract_frontmatter_text(content: str) -> str | None:
-    if not content.startswith("---"):
-        return None
-    end = content.find("---", 3)
-    if end == -1:
-        return None
-    return content[3:end].strip()
-
-
-def parse_frontmatter(content: str) -> dict[str, Any]:
-    yaml_text = extract_frontmatter_text(content)
-    if not yaml_text:
-        return {}
-    result: dict[str, Any] = {}
-    current_key: str | None = None
-    current_list: list[str] | None = None
-
-    for line in yaml_text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        if stripped.startswith("- ") and current_key is not None:
-            if current_list is None:
-                current_list = []
-            current_list.append(stripped[2:].strip())
-            continue
-        if current_key is not None and current_list is not None:
-            result[current_key] = current_list
-            current_list = None
-            current_key = None
-        if ":" in stripped:
-            colon_idx = stripped.index(":")
-            key = stripped[:colon_idx].strip()
-            value = stripped[colon_idx + 1 :].strip()
-            if value:
-                result[key] = value
-                current_key = None
-                current_list = None
-            else:
-                current_key = key
-                current_list = None
-
-    if current_key is not None and current_list is not None:
-        result[current_key] = current_list
-    elif current_key is not None:
-        result[current_key] = None
-
-    return result
 
 
 def write_status(file_path: Path, new_status: str) -> None:
@@ -118,58 +76,6 @@ def write_status(file_path: Path, new_status: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Spec discovery (minimal — only what resolve-path and update-status need)
-# ---------------------------------------------------------------------------
-
-
-def find_specs_root(given: str | None) -> Path:
-    if given:
-        return Path(given).resolve()
-    cwd = Path.cwd()
-    for candidate in [cwd, *cwd.parents]:
-        specs = candidate / ".claude" / "specs"
-        if specs.is_dir():
-            return specs
-    return cwd / ".claude" / "specs"
-
-
-def load_all_specs(specs_root: Path) -> list[dict[str, Any]]:
-    specs = []
-    for md_file in sorted(specs_root.rglob("Spec.md")):
-        content = md_file.read_text(encoding="utf-8")
-        fm = parse_frontmatter(content)
-        if not fm.get("number"):
-            continue
-        specs.append(
-            {
-                "number": fm.get("number"),
-                "feature": fm.get("feature"),
-                "type": fm.get("type"),
-                "status": fm.get("status", "draft"),
-                "parent": fm.get("parent"),
-                "children": [],
-                "path": str(md_file),
-            }
-        )
-    return specs
-
-
-def build_hierarchy(specs: list[dict[str, Any]]) -> None:
-    by_number = {s["number"]: s for s in specs}
-    for s in specs:
-        parent_num = s.get("parent")
-        if parent_num and parent_num in by_number:
-            by_number[parent_num]["children"].append(s["number"])
-
-
-def find_spec(specs: list[dict[str, Any]], number: str) -> dict[str, Any] | None:
-    for s in specs:
-        if s["number"] == number:
-            return s
-    return None
-
-
-# ---------------------------------------------------------------------------
 # Subcommands
 # ---------------------------------------------------------------------------
 
@@ -183,6 +89,8 @@ def cmd_statuses() -> None:
 
 
 def cmd_resolve_path(
+    catalog: SpecCatalog,
+    naming: SpecNaming,
     specs_root: Path,
     spec_type: str,
     number: str,
@@ -203,7 +111,7 @@ def cmd_resolve_path(
     folder_name = f"{number}-{slug}"
 
     if spec_type == "epic" and not parent_number:
-        path = specs_root / folder_name / "Spec.md"
+        path = specs_root / folder_name
     else:
         if not parent_number:
             print(
@@ -215,8 +123,8 @@ def cmd_resolve_path(
                 )
             )
             sys.exit(1)
-        specs = load_all_specs(specs_root)
-        parent = find_spec(specs, parent_number)
+        specs = catalog.load(specs_root)
+        parent = catalog.find(specs, parent_number)
         if not parent:
             print(
                 json.dumps(
@@ -230,24 +138,26 @@ def cmd_resolve_path(
         parent_folder = Path(parent["path"]).parent
         parent_type = parent.get("type", "")
         if spec_type == "epic":
-            path = parent_folder / folder_name / "Spec.md"
+            path = parent_folder / folder_name
         elif spec_type == "feature":
-            path = parent_folder / "features" / folder_name / "Spec.md"
+            path = parent_folder / "features" / folder_name
         elif spec_type == "subtask":
             if parent_type == "feature":
-                path = parent_folder / "subtasks" / folder_name / "Spec.md"
+                path = parent_folder / "subtasks" / folder_name
             else:
-                path = parent_folder / "features" / "subtasks" / folder_name / "Spec.md"
+                path = parent_folder / "features" / "subtasks" / folder_name
         elif spec_type == "bug":
             if parent_type == "feature":
-                path = parent_folder / "bugs" / folder_name / "Spec.md"
+                path = parent_folder / "bugs" / folder_name
             else:
-                path = parent_folder / "features" / "bugs" / folder_name / "Spec.md"
+                path = parent_folder / "features" / "bugs" / folder_name
 
-    print(json.dumps({"path": str(path)}))
+    print(json.dumps({"path": str(path / naming.filename_for(number))}))
 
 
-def cmd_update_status(specs_root: Path, number: str, new_status: str) -> None:
+def cmd_update_status(
+    catalog: SpecCatalog, specs_root: Path, number: str, new_status: str
+) -> None:
     if new_status not in set(VALID_STATUSES):
         print(
             json.dumps(
@@ -259,17 +169,17 @@ def cmd_update_status(specs_root: Path, number: str, new_status: str) -> None:
         )
         sys.exit(1)
 
-    specs = load_all_specs(specs_root)
-    build_hierarchy(specs)
-    spec = find_spec(specs, number)
+    specs = catalog.load(specs_root)
+    catalog.add_children(specs)
+    spec = catalog.find(specs, number)
     if not spec:
         print(json.dumps({"error": "not_found", "message": f"{number} not found"}))
         sys.exit(1)
 
     draft_children = [
-        find_spec(specs, n)
+        catalog.find(specs, n)
         for n in spec.get("children", [])
-        if (s := find_spec(specs, n)) and s["status"] == "draft"
+        if (s := catalog.find(specs, n)) and s["status"] == "draft"
     ]
     draft_children = [c for c in draft_children if c]
     if draft_children and STATUS_RANK.get(new_status, 0) > STATUS_RANK["draft"]:
@@ -298,10 +208,12 @@ def cmd_update_status(specs_root: Path, number: str, new_status: str) -> None:
 
     current = spec
     while current.get("parent"):
-        parent = find_spec(specs, current["parent"])
+        parent = catalog.find(specs, current["parent"])
         if not parent:
             break
-        siblings = [s for n in parent.get("children", []) if (s := find_spec(specs, n))]
+        siblings = [
+            s for n in parent.get("children", []) if (s := catalog.find(specs, n))
+        ]
         sibling_statuses = {s["status"] for s in siblings}
         if sibling_statuses and all(s == "done" for s in sibling_statuses):
             if parent["status"] != "done":
@@ -339,14 +251,21 @@ def main() -> None:
         print(__doc__, file=sys.stderr)
         sys.exit(1)
 
-    specs_root = find_specs_root(specs_root_override)
-
     subcommand = args[0]
     if subcommand == "types":
         cmd_types()
     elif subcommand == "statuses":
         cmd_statuses()
-    elif subcommand == "resolve-path":
+    else:
+        with open_spec_query(Path.cwd(), specs_root_override) as runtime:
+            run_query(args, runtime)
+
+
+def run_query(args: list[str], runtime: SpecQueryRuntime) -> None:
+    catalog = runtime.catalog
+    specs_root = runtime.root
+    subcommand = args[0]
+    if subcommand == "resolve-path":
         if len(args) < 4:
             print(
                 "Usage: spec-query.py resolve-path <type> <SPEC-NNN> <slug> [--parent <SPEC-NNN>]",
@@ -361,7 +280,13 @@ def main() -> None:
                 parent_num = remaining[i + 1]
                 remaining = remaining[:i] + remaining[i + 2 :]
         cmd_resolve_path(
-            specs_root, remaining[0], remaining[1], remaining[2], parent_num
+            catalog,
+            runtime.naming,
+            specs_root,
+            remaining[0],
+            remaining[1],
+            remaining[2],
+            parent_num,
         )
     elif subcommand == "update-status":
         if len(args) < 3:
@@ -370,11 +295,18 @@ def main() -> None:
                 file=sys.stderr,
             )
             sys.exit(1)
-        cmd_update_status(specs_root, args[1], args[2])
+        cmd_update_status(catalog, specs_root, args[1], args[2])
+    elif subcommand == "next-number":
+        print(json.dumps(runtime.next_number()))
     else:
         print(f"Error: unknown subcommand '{subcommand}'", file=sys.stderr)
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        print(json.dumps({"error": "invalid_specs", "message": str(error)}))
+        print(error, file=sys.stderr)
+        sys.exit(1)

@@ -12,6 +12,18 @@
         ]
       }
     ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/hooks/allow_plugin_file_access.py",
+            "timeout": 1200
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "matcher": "",

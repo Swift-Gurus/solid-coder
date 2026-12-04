@@ -7,7 +7,7 @@ solid-tags: [hook]
 import os
 import sys
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
 
@@ -67,11 +67,15 @@ def find_repo_config(_cwd: Path | None = None) -> Path | None:
     )
 
 
-def find_user_config(home: Path) -> Path | None:
-    for candidate in (
+def _user_config_paths(home: Path) -> tuple[Path, Path]:
+    return (
         home / ".config" / "solid-coder" / CONFIG_TOML,
         home / CONFIG_DIR / CONFIG_TOML,
-    ):
+    )
+
+
+def find_user_config(home: Path) -> Path | None:
+    for candidate in _user_config_paths(home):
         if candidate.exists():
             return candidate
     return None
@@ -119,6 +123,25 @@ def load_selected_toml(
         ) from error
 
 
+def _project_config_paths(
+    cwd: Path, *, search_ancestors: bool = False
+) -> Iterator[Path]:
+    root = find_repository_root(cwd)
+    layers = []
+    for directory in parent_chain(cwd):
+        paths = tuple(
+            path
+            for path in (find_repo_config(directory), find_config(directory))
+            if path is not None
+        )
+        layers.append(paths)
+        if directory == root or (root is None and (paths or not search_ancestors)):
+            break
+
+    for paths in reversed(layers):
+        yield from paths
+
+
 def _read_with_overrides(
     extract: Callable[[dict], dict],
     _loader: TomlLoader = load_selected_toml,
@@ -127,24 +150,12 @@ def _read_with_overrides(
 ) -> dict:
     """Merge root-to-leaf project settings, stopping at the nearest Git boundary."""
     effective_cwd = _resolve_project_cwd(_cwd=_cwd).resolve()
-    root = find_repository_root(effective_cwd)
-    directories: list[Path] = []
-    for directory in parent_chain(effective_cwd):
-        directories.append(directory)
-        if root is None or directory == root:
-            break
-
     merged: dict = {}
     user_config = find_user_config(Path.home())
     if user_config is not None:
         merged = extract(_loader(user_config))
-    for directory in reversed(directories):
-        for config_path in (
-            find_repo_config(_cwd=directory),
-            find_config(_cwd=directory),
-        ):
-            if config_path is not None:
-                merged = _merger.merge(merged, extract(_loader(config_path)))
+    for path in _project_config_paths(effective_cwd):
+        merged = _merger.merge(merged, extract(_loader(path)))
     return merged
 
 
@@ -157,6 +168,36 @@ def read_section(
     return _read_with_overrides(
         lambda data: data.get(section, {}), _loader=_loader, _cwd=_cwd
     )
+
+
+def read_optional_section(
+    section: str,
+    _loader: TomlLoader = load_selected_toml,
+    _cwd: Path | None = None,
+    *,
+    _fallback_cwd: Path | None = None,
+) -> dict | None:
+    """Preserve an explicitly empty section and fall back between project trees."""
+    directory = _resolve_project_cwd(_cwd=_cwd).resolve()
+    home = Path.home().resolve()
+    user_paths = _user_config_paths(home)
+    project = [
+        data[section]
+        for path in _project_config_paths(directory, search_ancestors=True)
+        if path not in user_paths and section in (data := _loader(path))
+    ]
+    if (
+        not project
+        and _fallback_cwd is not None
+        and _fallback_cwd.resolve() != directory
+    ):
+        return read_optional_section(section, _loader=_loader, _cwd=_fallback_cwd)
+
+    user_config = find_user_config(home)
+    merged = _loader(user_config).get(section) if user_config is not None else None
+    for layer in project:
+        merged = _DEFAULT_MERGER.merge(merged or {}, layer)
+    return merged
 
 
 def read_root_section(

@@ -46,6 +46,27 @@ class TestSolidCoderConfigLoader(unittest.TestCase):
         self.assertEqual(config.feature_flags.health_check_mode.value, "workflow")
         self.assertEqual(config.frontmatter.additional_categories, [])
 
+    def test_empty_specs_table_activates_defaults_and_preserves_inherited_keys(
+        self,
+    ) -> None:
+        config_path = self.folder / "config.toml"
+        config_path.write_text("[specs]\n", encoding="utf-8")
+        config = self.sut.load(self.root)
+        self.assertEqual(
+            config.specs.model_dump(),
+            {"prefix": "SPEC", "extension": ".spec", "number_width": 3},
+        )
+
+        (self.folder / "config.local.toml").write_text("[specs]\n", encoding="utf-8")
+        config_path.write_text(
+            '[specs]\nprefix = "REQ"\nnumber_width = 4\n', encoding="utf-8"
+        )
+        config = self.sut.load(self.root)
+        self.assertEqual(
+            config.specs.model_dump(),
+            {"prefix": "REQ", "extension": ".spec", "number_width": 4},
+        )
+
     def test_package_import_works_in_a_fresh_process_with_only_the_mcp_root(
         self,
     ) -> None:

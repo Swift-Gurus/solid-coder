@@ -6,8 +6,8 @@ description: >-
   does validation of the implementation with checkpoint asking user validation,
   does on round of refactoring for self-validation
   TRIGGER when: user says "implement spec", "implement" and passes spec file  
-argument-hint: <spec-file-path> [--verbose] [--iterations N]
-allowed-tools: Read, Glob, Bash, Write, Edit, AskUserQuestion, Skill, TaskCreate, TaskUpdate, mcp__plugin_solid-coder_pipeline__get_output_path
+argument-hint: <spec-file-path> [--specs-root <path>] [--verbose] [--iterations N]
+allowed-tools: Read, Glob, Bash, Write, Edit, AskUserQuestion, Skill, TaskCreate, TaskUpdate, mcp__plugin_solid-coder_pipeline__get_output_path, mcp__plugin_solid-coder_specs__parse_spec
 user-invocable: true
 ---
 
@@ -21,7 +21,8 @@ Accepts a feature spec file and coordinates sub-skills to architect, validate, s
 
 ## Input
 
-- SPEC_FILE: $ARGUMENTS[0] — path to a markdown spec file with YAML frontmatter (must contain at least a `number` field)
+- SPEC_FILE: $ARGUMENTS[0] — path to the spec file with YAML frontmatter and a `number` field. Resolve it to an absolute path.
+- SPECS_ROOT: optional `--specs-root <path>`. Resolve it against the caller's working directory before passing it to MCP or the plan agent.
 - --verbose: (optional) Enable per-phase timing and `implement-log.json` output. Default: off.
 - --iterations N: (optional) Number of post-implementation refactor iterations. Default: 1. Use 0 to skip safety review.
 
@@ -30,11 +31,11 @@ Accepts a feature spec file and coordinates sub-skills to architect, validate, s
 - [ ] 0.1 Parse $ARGUMENTS — extract the spec file path and flags. If no spec file provided, fail with: "Input must be a spec file with frontmatter. Use `/build-spec` to create one."
   - Set VERBOSE = true if `--verbose` is present, false otherwise
   - Set ITERATIONS = N if `--iterations N` is present, 1 otherwise
-- [ ] 0.2 Verify the file exists and ends in `.md`. If not, fail with the same message as 0.1.
-- [ ] 0.3 Call `mcp__plugin_solid-coder_specs__parse_spec` with the spec file path. On error, stop and report the message.
+- [ ] 0.2 Verify the file exists. If missing, fail with the same message as 0.1.
+- [ ] 0.3 Call `mcp__plugin_solid-coder_specs__parse_spec` with `file_path: SPEC_FILE` and `specs_root: SPECS_ROOT` when supplied. On error, stop and report the message.
 - [ ] 0.4 Generate timestamp: run `date -u +%Y%m%d-%H%M%S`
 - [ ] 0.5 Call `mcp__plugin_solid-coder_pipeline__get_output_path` with `{operation: "implement", spec_number: "{number}"}` → store result as OUTPUT_ROOT
-- [ ] 0.6 Copy the spec file to `{OUTPUT_ROOT}/spec.md`
+- [ ] 0.6 Copy the spec file to `{OUTPUT_ROOT}/spec.spec` for implementation validation.
 - [ ] 0.7 Check if a `resources/` directory exists as a sibling of the spec file. If yes, copy it to `{OUTPUT_ROOT}/resources/` (preserving all files — screenshots, schemas, etc.)
 - [ ] 0.8 If VERBOSE: initialize `implement-log.json` at `{OUTPUT_ROOT}/implement-log.json` with empty phases array
 
@@ -44,9 +45,11 @@ Accepts a feature spec file and coordinates sub-skills to architect, validate, s
   - subagent_type: `solid-coder:plan-agent`
   - prompt:
     ```
-    spec: {OUTPUT_ROOT}/spec.md
+    spec: {SPEC_FILE}
     output: {OUTPUT_ROOT}/arch.json
+    specs-root: {SPECS_ROOT}
     ```
+    Include `specs-root` only when supplied.
 - [ ] 1.2 Launch Task
 - [ ] 1.3 If VERBOSE: capture timestamps and update `implement-log.json` with `{ "phase": "plan", "status": "success" }`
 - [ ] 1.4 If the Task failed → report: "Phase 1 (plan) failed: {error}. Run `/plan` manually to debug." STOP.

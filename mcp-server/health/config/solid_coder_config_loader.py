@@ -10,9 +10,11 @@ from health.config.config_section_reading import ConfigSectionReading
 from health.config.config_values_reading import ConfigValuesReading
 from health.config.hc_config_core import (
     read_llm_section,
+    read_optional_section,
     read_root_section,
     read_section,
 )
+from health.config.optional_config_section_reading import OptionalConfigSectionReading
 from solid_coder_config import SolidCoderConfig
 from solid_coder_config_error import SolidCoderConfigError
 
@@ -48,6 +50,7 @@ class SolidCoderConfigLoader(SolidCoderConfigLoading):
         llm_reader: ConfigValuesReading | None = None,
         section_reader: ConfigSectionReading | None = None,
         decoder: StructuredModelDecoding[SolidCoderConfig] = _DEFAULT_DECODER,
+        optional_section_reader: OptionalConfigSectionReading | None = None,
     ) -> None:
         self._root_reader = read_root_section if root_reader is None else root_reader
         self._llm_reader = read_llm_section if llm_reader is None else llm_reader
@@ -55,6 +58,11 @@ class SolidCoderConfigLoader(SolidCoderConfigLoading):
             read_section if section_reader is None else section_reader
         )
         self._decoder = decoder
+        self._optional_section_reader = (
+            read_optional_section
+            if optional_section_reader is None
+            else optional_section_reader
+        )
 
     def load(self, cwd: Path | None = None) -> SolidCoderConfig:
         raw = {
@@ -66,6 +74,7 @@ class SolidCoderConfigLoader(SolidCoderConfigLoading):
             "flow_engine": self._section_reader("flow_engine", _cwd=cwd),
             "feature_flags": self._section_reader("feature_flags", _cwd=cwd),
             "frontmatter": self._section_reader("frontmatter", _cwd=cwd),
+            "specs": self._optional_section_reader("specs", _cwd=cwd),
         }
         try:
             return self._decoder.decode(raw, "project configuration")

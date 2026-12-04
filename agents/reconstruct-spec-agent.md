@@ -1,7 +1,7 @@
 ---
 name: reconstruct-spec-agent
 description: Reads arch.json ONLY and reconstructs what this architecture would deliver as a spec document.
-argument-hint: <arch-json-path> --output <reconstructed-spec-path>
+argument-hint: <arch-json-path> --output <dir>/reconstructed-spec.spec
 allowed-tools: Read, Write, Glob, Grep, Skill
 skills:
   - reconstruct-spec

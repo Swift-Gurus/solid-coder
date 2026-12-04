@@ -6,11 +6,11 @@ A scoped unit of work under a parent epic or feature.
 
 ```yaml
 ---
-number: SPEC-NNN
+number: <number>
 feature: <slug>
 type: subtask
 status: draft          # draft | ready | in-progress | done
-parent: SPEC-NNN       # parent epic or feature — required
+parent: <parent-number>       # parent epic or feature — required
 blocked-by: []
 blocking: []
 mode: rewrite          # optional — only for rewrite subtasks

@@ -7,6 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 SCRIPT = os.path.join(
     str(Path(__file__).resolve().parents[4] / "skills/find-spec/scripts"),
@@ -14,11 +15,14 @@ SCRIPT = os.path.join(
 )
 
 
-def run(args: list, specs_root: str | None = None) -> tuple:
+def run(args: list, specs_root: str | None = None, *, cwd: Path | None = None) -> tuple:
     cmd = [sys.executable, SCRIPT] + args
     if specs_root:
         cmd += ["--specs-root", specs_root]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    caller = cwd if cwd is not None else specs_root
+    result = subprocess.run(
+        cmd, cwd=caller, capture_output=True, text=True, check=False
+    )
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
@@ -30,11 +34,13 @@ def make_spec(
     status: str,
     parent: str = "",
     blocked_by: list | None = None,
+    *,
+    filename: str = "Spec.md",
 ) -> Path:
     """Create a spec as folder/Spec.md (new folder-per-spec convention)."""
     spec_folder = folder / f"{number}-{feature}"
     spec_folder.mkdir(parents=True, exist_ok=True)
-    path = spec_folder / "Spec.md"
+    path = spec_folder / filename
     parent_line = f"parent: {parent}" if parent else ""
     blocked_lines = ""
     if blocked_by:
@@ -46,6 +52,153 @@ def make_spec(
 
 
 class TestScanBasic(unittest.TestCase):
+    def test_external_root_falls_back_to_caller_config_before_user_defaults(self):
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            caller = home / "caller"
+            target = home / "target"
+            user_config = home / ".config/solid-coder/config.toml"
+            caller_config = caller / ".solid-coder/config.toml"
+            target_config = target / ".solid-coder/config.toml"
+            for config in (user_config, caller_config, target_config):
+                config.parent.mkdir(parents=True)
+            user_config.write_text('[specs]\nprefix = "USER"\n', encoding="utf-8")
+            caller_config.write_text('[specs]\nprefix = "CALLER"\n', encoding="utf-8")
+            target_config.write_text("[frontmatter]\n", encoding="utf-8")
+            root = target / ".agents/specs"
+            make_spec(
+                root,
+                "CALLER-004",
+                "caller",
+                "epic",
+                "ready",
+                filename="CALLER-004.spec",
+            )
+            make_spec(
+                root,
+                "TARGET-012",
+                "target",
+                "epic",
+                "ready",
+                filename="TARGET-012.spec",
+            )
+
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                code, out, err = run(["next-number"], str(root), cwd=caller)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(json.loads(out), {"next": "CALLER-005"})
+                alternate = home / ".solid-coder/config.toml"
+                alternate.parent.mkdir()
+                user_config.rename(alternate)
+                target_config.unlink()
+                code, out, err = run(["next-number"], str(root), cwd=caller)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(json.loads(out), {"next": "CALLER-005"})
+                target_config.write_text(
+                    '[specs]\nprefix = "TARGET"\n', encoding="utf-8"
+                )
+                code, out, err = run(["next-number"], str(root), cwd=caller)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(json.loads(out), {"next": "TARGET-013"})
+
+    def test_empty_specs_table_activates_defaults_and_agents_root(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / ".solid-coder/config.toml"
+            config.parent.mkdir()
+            config.write_text("[specs]\n", encoding="utf-8")
+            root = project / ".agents/specs"
+            make_spec(
+                root, "SPEC-019", "epic", "epic", "ready", filename="SPEC-019.spec"
+            )
+            with patch.dict(os.environ, {"HOME": tmp}):
+                code, out, err = run(["next-number"], str(root), cwd=project)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(json.loads(out), {"next": "SPEC-020"})
+                code, out, err = run(["ancestors", "SPEC-019"], cwd=project)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(
+                    [record["number"] for record in json.loads(out)], ["SPEC-019"]
+                )
+                legacy_root = project / ".claude/specs"
+                make_spec(legacy_root, "SPEC-001", "legacy", "epic", "ready")
+                code, out, err = run(["next-number"], cwd=project)
+                self.assertEqual(code, 0, err or out)
+                self.assertEqual(json.loads(out), {"next": "SPEC-002"})
+
+    def test_scans_configured_specs_with_relative_root(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / ".solid-coder" / "config.toml"
+            config.parent.mkdir()
+            config.write_text(
+                '[specs]\nprefix = "req"\nextension = ".spec"\n', encoding="utf-8"
+            )
+            root = project / ".agents" / "specs"
+            epic = make_spec(
+                root, "req-001", "epic", "epic", "draft", filename="req-001.spec"
+            )
+            feature = make_spec(
+                epic.parent / "features",
+                "req-002",
+                "feat",
+                "feature",
+                "ready",
+                "req-001",
+                filename="req-002.spec",
+            )
+            make_spec(
+                feature.parent / "subtasks",
+                "req-003",
+                "task",
+                "subtask",
+                "ready",
+                "req-002",
+                filename="req-003.spec",
+            )
+            make_spec(
+                feature.parent / "bugs",
+                "req-004",
+                "bug",
+                "bug",
+                "ready",
+                "req-002",
+                filename="req-004.spec",
+            )
+
+            for args, expected in (
+                (["scan", "--status", "ready"], ["req-004", "req-002", "req-003"]),
+                (["children", "req-002"], ["req-004", "req-003"]),
+                (["ancestors", "req-003"], ["req-001", "req-002", "req-003"]),
+            ):
+                with self.subTest(args=args):
+                    code, out, err = run(args, ".agents/specs", cwd=project)
+                    self.assertEqual(code, 0, err or out)
+                    self.assertEqual(
+                        [entry["number"] for entry in json.loads(out)], expected
+                    )
+
+    def test_number_mismatch_reports_path_and_both_numbers(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / ".solid-coder" / "config.toml"
+            config.parent.mkdir()
+            config.write_text('[specs]\nextension = ".spec"\n', encoding="utf-8")
+            path = make_spec(
+                project / ".agents/specs",
+                "SPEC-006",
+                "wrong",
+                "epic",
+                "draft",
+                filename="SPEC-005.spec",
+            )
+            code, out, err = run(["next-number"], str(path.parents[1]))
+            self.assertEqual(code, 1)
+            message = json.loads(out)["message"]
+            for value in (str(path.resolve()), "SPEC-005", "SPEC-006"):
+                self.assertIn(value, message)
+                self.assertIn(value, err)
+
     def test_returns_all_specs(self):
         with TemporaryDirectory() as tmp:
             make_spec(Path(tmp), "SPEC-001", "epic-a", "epic", "draft")
@@ -235,6 +388,48 @@ class TestAncestors(unittest.TestCase):
 
 
 class TestNextNumber(unittest.TestCase):
+    def test_uses_mixed_specs_and_unprefixed_configured_width(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config_dir = project / ".solid-coder"
+            config_dir.mkdir()
+            (config_dir / "config.toml").write_text(
+                '[specs]\nprefix = "SPEC"\nextension = ".spec"\nnumber_width = 5\n',
+                encoding="utf-8",
+            )
+            (config_dir / "config.local.toml").write_text(
+                '[specs]\nprefix = ""\n', encoding="utf-8"
+            )
+            root = project / ".agents/specs"
+            epic = make_spec(
+                root, "00001", "epic", "epic", "draft", filename="00001.spec"
+            )
+            make_spec(
+                epic.parent / "features",
+                "00002",
+                "child",
+                "feature",
+                "ready",
+                "00001",
+                filename="00002.spec",
+            )
+            make_spec(root, "SPEC-021", "legacy", "epic", "draft")
+            make_spec(
+                root,
+                "SPEC-099",
+                "unconfigured",
+                "epic",
+                "draft",
+                filename="SPEC-099.spec",
+            )
+
+            code, out, err = run(["children", "00001"], str(root))
+            self.assertEqual(code, 0, err or out)
+            self.assertEqual([entry["number"] for entry in json.loads(out)], ["00002"])
+            code, out, err = run(["next-number"], str(root))
+            self.assertEqual(code, 0, err or out)
+            self.assertEqual(json.loads(out), {"next": "00022"})
+
     def test_starts_at_001_when_empty(self):
         with TemporaryDirectory() as tmp:
             code, out, _ = run(["next-number"], tmp)

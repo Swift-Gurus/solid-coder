@@ -11,7 +11,7 @@ blocking: []
 
 ## Description
 
-User-invocable skill that takes a free-text feature prompt and guides the user through a structured interview to produce a well-formed spec file at `{CURRENT_PROJECT}/.claude/specs/SPEC-NNN-<slug>.md`.
+User-invocable skill that takes a free-text feature prompt and guides the user through a structured interview to produce a well-formed spec file at the path returned by `build-spec-query.py resolve-path`.
 
 Generic — not limited to skills or agents. Can produce a spec for any feature, module, bug fix, or epic.
 
@@ -20,10 +20,11 @@ The flow is **hybrid**: the skill classifies the prompt, resolves ambiguity, che
 ## Input
 
 - `$ARGUMENTS[0]` — a free-text prompt describing the feature, bug, or idea (e.g., `"a skill that lints Swift file headers"`).
+- Optional `--specs-root <path>` selects the tree used for all queries and validation.
 
 ## Output
 
-A spec markdown file written to `{CURRENT_PROJECT}/.claude/specs/SPEC-NNN-<slug>.md` with:
+A spec file written to the path returned by `build-spec-query.py resolve-path` with:
 - YAML frontmatter: `number`, `feature`, `type`, `status: draft`, `blocked-by`, `blocking`, `parent` (if subtask)
 - Structured body: Description, Inputs/Outputs, User Stories, Connects To, Technical Requirements, Definition of Done
 
@@ -38,7 +39,7 @@ A spec markdown file written to `{CURRENT_PROJECT}/.claude/specs/SPEC-NNN-<slug>
 
 ## Connects To
 
-None — spec discovery uses direct grep/glob on frontmatter fields rather than delegating to `parse-frontmatter`.
+`find-spec` discovers files and assigns numbers. `build-spec-query.py resolve-path` resolves paths for new spec files.
 
 ## Design Decisions
 
@@ -49,8 +50,8 @@ None — spec discovery uses direct grep/glob on frontmatter fields rather than 
 - **Edge cases and design decisions are acceptance criteria** — no separate `## Edge Cases` or `## Design Decisions` sections. Edge cases (error conditions, boundary values, failure modes) and design choices (patterns, approaches, trade-offs) are captured as concrete, verifiable acceptance criteria on the relevant user stories. This ensures they propagate through the structured AC pipeline (arch.json → implementation-plan → code self-check) instead of being lost as narrative text.
 - **Prompt-aware fast path (Phase 1)** — if the user provides a descriptive prompt, the skill infers type, title, parent, description, and draft stories from it. Presents everything in a single confirmation step. User confirms, adjusts, or opts for the full interview. Rich prompts skip most of Phase 1 and pre-fill Phase 4 answers as `[default]`. No prompt = full interview as before.
 - **Prescriptive interview question format** — all choice questions use a numbered list with "N. other: <describe here>" as the last option and `[default]` marking the inferred answer. Multi-select questions (blocked-by, blocking, parent) list existing specs by number. Free-text questions ask one thing at a time. This prevents unpredictable or inconsistent UX.
-- **Folder-per-spec** — every spec (not just epics) is a folder containing `Spec.md` and `resources/`. Features, bugs, and subtasks are placed inside their parent epic's folder under `features/`, `features/bugs/`, or `features/subtasks/` — each as their own subfolder. Epics can nest: a child epic gets its own subfolder inside the parent epic's folder. The `resources/` directory holds designs, images, and other materials for that spec. This mirrors the logical ownership structure in the filesystem and supports attaching reference materials alongside specs.
-- **Epic split writes all specs in one session** — when the user picks "one spec per subtask", the skill pre-assigns spec numbers (epic = next_number, subtasks = next_number+1…N) and writes all specs immediately, wiring `blocked-by` sequentially between subtasks and `blocking` on the epic. Does not defer to separate `/build-spec` invocations.
+- **Folder-per-spec** — every spec (including epics) is a folder containing the spec file and `resources/`. See the [folder structure](../../../spec-driven-development/specs/README.md#folder-structure) for naming and root settings. Features, bugs, and subtasks are placed inside their parent epic's folder under `features/`, `features/bugs/`, or `features/subtasks/` — each as their own subfolder. Epics can nest: a child epic gets its own subfolder inside the parent epic's folder. The `resources/` directory holds designs, images, and other materials for that spec. This mirrors the logical ownership structure in the filesystem and supports attaching reference materials alongside specs.
+- **Epic split writes all specs in one session** — write the epic first, then request each child's number and write its draft before requesting the next number. Dependency wiring comes later.
 - **Type system (bug / feature / epic / subtask)** — spec type shapes the interview questions, the spec body structure, and the Definition of Done. A bug spec needs reproduction steps; an epic needs a subtask list; a subtask needs a parent reference.
 - **3-step interview (Phase 4)** — redesigned from 9 sequential questions to 3 focused steps: (1) Stories first — the anchor, everything flows from them. (2) Context batch — connections, I/O, tech constraints, and dependencies in a single multi-question AskUserQuestion. (3) Edge cases — asked AFTER stories exist so answers become concrete acceptance criteria. Diagrams and mockups generated silently, shown in draft. Reduces feature spec from 12-18 interactions to 5-7.
 - **Adaptive interview** — ambiguity questions are only asked when gaps are identified. Clear prompts get fewer questions.

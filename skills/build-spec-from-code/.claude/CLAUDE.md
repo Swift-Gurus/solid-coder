@@ -15,15 +15,16 @@ User-invocable skill that reads existing code, extracts functionalities as user 
 ## Input
 
 - `$ARGUMENTS[0]` — file path(s) or directory pointing at existing code to analyze.
+- Optional `--specs-root <path>` selects the spec tree for numbering, writing, and validation.
 
 ## Output
 
-- Parent spec with `mode: rewrite`, `## Current State` section, user stories (target behavior), integration map
-- Rebuild subtask (`mode: rewrite`) — greenfield implementation
-- Bridge subtask (conditional) — adapter between old and new interfaces
-- Migrate subtask (conditional) — update consumers to use new interface directly
+- Parent epic with `mode: rewrite`, `## Current State` section, user stories (target behavior), integration map
+- Rebuild feature (`mode: rewrite`) — greenfield implementation
+- Bridge feature (conditional) — adapter between old and new interfaces
+- Migrate feature (conditional) — update consumers to use new interface directly
 
-All written to `.claude/specs/` following the hierarchy.
+Write each spec to the path returned by `build-spec-query.py resolve-path`.
 
 ## Connects To
 

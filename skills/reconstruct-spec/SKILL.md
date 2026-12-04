@@ -14,7 +14,7 @@ Reads an architecture (arch.json) or implementation (source files) and produces 
 
 - SOURCE_PATH: $ARGUMENTS[0] — path to arch.json (mode=arch) OR directory/file list of implemented code (mode=code)
 - MODE: value after `--mode` flag — `arch` or `code`. Default: `arch`
-- OUTPUT_PATH: value after `--output` flag — path to write reconstructed-spec.md
+- OUTPUT_PATH: value after `--output` flag — path to write `reconstructed-spec.spec`
 
 ## Phase 1: Read Source
 

@@ -1,7 +1,7 @@
 ---
 name: plan-agent
 description: Architecture decomposition — reads a spec and produces arch.json with components, protocols, wiring, and composition root.
-argument-hint: <spec> --output <output-path>
+argument-hint: <spec> --output <output-path> [--specs-root <path>]
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Skill, ToolSearch, mcp__plugin_solid-coder_docs__load_rules, mcp__plugin_solid-coder_specs__parse_spec, mcp__plugin_solid-coder_specs__query_specs, mcp__plugin_solid-coder_specs__load_spec_context, mcp__plugin_solid-coder_pipeline__search_codebase
 skills:
 - plan

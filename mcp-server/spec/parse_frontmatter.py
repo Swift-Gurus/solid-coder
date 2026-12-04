@@ -30,7 +30,12 @@ REFS_PATH_FIELDS = {"required_patterns"}
 PRINCIPLE_FOLDER_TOKEN = "PRINCIPLE_FOLDER_ABSOLUTE_PATH"
 
 
-def parse_yaml_simple(text: str) -> dict[str, Any]:
+def parse_yaml_simple(
+    text: str,
+    *,
+    coerce_scalars: bool = True,
+    text_fields: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
     """Minimal YAML parser for flat frontmatter with optional lists.
 
     Supports:
@@ -75,6 +80,12 @@ def parse_yaml_simple(text: str) -> dict[str, Any]:
                         result[key] = [item.strip() for item in inner.split(",")]
                     else:
                         result[key] = []
+                elif key in text_fields:
+                    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                        value = value[1:-1]
+                    result[key] = value
+                elif not coerce_scalars:
+                    result[key] = value
                 # Scalar value — handle booleans and numbers
                 elif value.lower() in ("true", "yes"):
                     result[key] = True
@@ -162,7 +173,12 @@ def resolve_paths(
 # --- Public API ---
 
 
-def parse(file_path: str, refs_root: str | None = None) -> dict:
+def parse(
+    file_path: str,
+    refs_root: str | None = None,
+    *,
+    text_fields: frozenset[str] = frozenset(),
+) -> dict:
     """Parse YAML frontmatter from a file and resolve all paths.
 
     Returns dict with resolved paths, files_to_load, and metadata.
@@ -180,7 +196,7 @@ def parse(file_path: str, refs_root: str | None = None) -> dict:
     if yaml_text is None:
         raise ValueError(f"no frontmatter found in {fp}")
 
-    data = parse_yaml_simple(yaml_text)
+    data = parse_yaml_simple(yaml_text, text_fields=text_fields)
     file_dir = fp.resolve().parent
 
     # Auto-detect refs-root by walking up from the file

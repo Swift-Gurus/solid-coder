@@ -18,7 +18,9 @@ def run(args: list, specs_root: str | None = None) -> tuple:
     cmd = [sys.executable, SCRIPT] + args
     if specs_root:
         cmd += ["--specs-root", specs_root]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        cmd, cwd=specs_root, capture_output=True, text=True, check=False
+    )
     return result.returncode, result.stdout.strip(), result.stderr.strip()
 
 
@@ -29,11 +31,13 @@ def make_spec(
     spec_type: str,
     status: str,
     parent: str = "",
+    *,
+    filename: str = "Spec.md",
 ) -> Path:
     """Create a spec as folder/Spec.md (new folder-per-spec convention)."""
     spec_folder = folder / f"{number}-{feature}"
     spec_folder.mkdir(parents=True, exist_ok=True)
-    path = spec_folder / "Spec.md"
+    path = spec_folder / filename
     parent_line = f"parent: {parent}" if parent else ""
     path.write_text(
         f"---\nnumber: {number}\nfeature: {feature}\ntype: {spec_type}\nstatus: {status}\n{parent_line}\n---\n\n# {feature}\n"
@@ -66,6 +70,46 @@ class TestStatuses(unittest.TestCase):
 
 
 class TestResolvePath(unittest.TestCase):
+    def test_resolves_configured_filename_and_parent(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / ".solid-coder" / "config.toml"
+            config.parent.mkdir()
+            config.write_text(
+                '[specs]\nprefix = "REQ"\nextension = ".spec"\nnumber_width = 4\n',
+                encoding="utf-8",
+            )
+            root = project / ".agents/specs"
+            parent = make_spec(
+                root, "REQ-0021", "epic", "epic", "draft", filename="REQ-0021.spec"
+            )
+            code, out, err = run(
+                [
+                    "resolve-path",
+                    "feature",
+                    "REQ-0022",
+                    "child",
+                    "--parent",
+                    "REQ-0021",
+                ],
+                str(root),
+            )
+            self.assertEqual(code, 0, err or out)
+            self.assertEqual(
+                Path(json.loads(out)["path"]),
+                parent.resolve().parent / "features/REQ-0022-child/REQ-0022.spec",
+            )
+
+            code, out, err = run(["next-number"], str(root))
+            self.assertEqual(code, 0, err or out)
+            self.assertEqual(json.loads(out), {"next": "REQ-0022"})
+
+            code, out, _ = run(
+                ["resolve-path", "epic", "REQ-22", "unpadded"], str(root)
+            )
+            self.assertEqual(code, 1)
+            self.assertIn("REQ-22", json.loads(out)["message"])
+
     def test_root_epic(self):
         with TemporaryDirectory() as tmp:
             code, out, _ = run(["resolve-path", "epic", "SPEC-001", "my-epic"], tmp)
@@ -183,6 +227,32 @@ class TestResolvePath(unittest.TestCase):
 
 
 class TestUpdateStatus(unittest.TestCase):
+    def test_updates_numbered_child_and_legacy_parent(self):
+        with TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            config = project / ".solid-coder" / "config.toml"
+            config.parent.mkdir()
+            config.write_text('[specs]\nextension = ".spec"\n', encoding="utf-8")
+            root = project / ".agents/specs"
+            parent = make_spec(root, "SPEC-001", "epic", "epic", "draft")
+            child = make_spec(
+                parent.parent / "features",
+                "SPEC-019",
+                "child",
+                "feature",
+                "draft",
+                "SPEC-001",
+                filename="SPEC-019.spec",
+            )
+            code, out, err = run(["update-status", "SPEC-019", "ready"], str(root))
+            self.assertEqual(code, 0, err or out)
+            self.assertEqual(
+                json.loads(out)["modified"],
+                [str(child.resolve()), str(parent.resolve())],
+            )
+            self.assertIn("status: ready", child.read_text())
+            self.assertIn("status: ready", parent.read_text())
+
     def test_updates_status_field(self):
         with TemporaryDirectory() as tmp:
             spec_path = make_spec(Path(tmp), "SPEC-001", "my-epic", "epic", "draft")

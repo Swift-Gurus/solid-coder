@@ -4,8 +4,8 @@ description: >-
   Detailed workflow for validating a spec is ready to build — covers buildability rules, required sections, story quality,
   AC-architecture alignment, and what makes a spec concrete vs vague.
   TRIGGER when: checking if a spec is ready for implementation, after editing a spec's content, or when build-spec reaches its buildability gate.
-argument-hint: <spec-file-path>
-allowed-tools: Read, Grep, Glob, AskUserQuestion, mcp__plugin_solid-coder_pipeline__get_output_path
+argument-hint: <spec-file-path> [--specs-root <path>] [--batch | --interactive]
+allowed-tools: Read, Grep, Glob, AskUserQuestion, Task, mcp__plugin_solid-coder_pipeline__get_output_path, mcp__plugin_solid-coder_specs__parse_spec, mcp__plugin_solid-coder_specs__load_spec_context
 user-invocable: true
 context: fork
 model: sonnet
@@ -17,13 +17,14 @@ Validates that a spec is concrete enough for a developer to implement without lo
 
 ## Input
 
-- SPEC_FILE: `$ARGUMENTS[0]` — path to a spec file (markdown with YAML frontmatter)
+- SPEC_FILE: `$ARGUMENTS[0]` — path to a spec file with YAML frontmatter and a Markdown body, for example `SPEC-002.spec`, `002.spec`, or legacy `Spec.md`. Resolve to an absolute path.
+- SPECS_ROOT: optional `--specs-root <path>`. Resolve it against the caller's working directory and include it as `specs_root` on both MCP calls below when supplied.
 
 ## Phase 1: Load Spec
 
-- [ ] 1.1 Read the spec file
-- [ ] 1.2 Parse frontmatter (number, feature, type, status, blocked-by, blocking, parent)
-- [ ] 1.3 If `parent` is set, read the parent spec for context
+- [ ] 1.1 Call `mcp__plugin_solid-coder_specs__parse_spec` with `file_path: SPEC_FILE` and the optional `specs_root`. Stop and report a tool error.
+- [ ] 1.2 Read the spec file and retain the parsed `number`, `feature`, `type`, `status`, `blocked-by`, `blocking`, and `parent` fields.
+- [ ] 1.3 If `parent` is set, call `mcp__plugin_solid-coder_specs__load_spec_context` with `spec_number` set to the parent number, `file_path: SPEC_FILE`, and the same optional `specs_root`. Use the returned parent context. If the lookup fails, report the tool error.
 
 ## Phase 2: Structural Checks
 

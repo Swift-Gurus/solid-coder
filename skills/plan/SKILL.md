@@ -2,18 +2,19 @@
 
 name: plan
 description: Architecture decomposition — reads a feature spec and produces a high-level component breakdown with protocols, wiring, and composition root.
-argument-hint: <spec> --output <output-path>
-allowed-tools: Read, Glob, Write, Bash, Skill
+argument-hint: <spec> --output <output-path> [--specs-root <path>]
+allowed-tools: Read, Glob, Write, Bash, Skill, mcp__plugin_solid-coder_specs__parse_spec, mcp__plugin_solid-coder_specs__load_spec_context, mcp__plugin_solid-coder_pipeline__search_codebase
 user-invocable: true
 ---
 
 # Architecture Decomposition
 
-Reads a feature spec (prompt string or markdown file) and produces `arch.json` — a high-level architecture decomposition of components, protocols, wiring, and composition root. Designs the ideal solution from the spec alone — no codebase reconciliation.
+Reads a feature spec (prompt string or spec file) and produces `arch.json` — a high-level architecture decomposition of components, protocols, wiring, and composition root. Designs the ideal solution from the spec alone — no codebase reconciliation.
 
 ## Input
 
-- SPEC: $ARGUMENTS[0] — a prompt string OR a filepath to a markdown spec file. If a filepath is provided (ends in `.md`), read the file. Otherwise use the string directly.
+- SPEC: $ARGUMENTS[0] — a prompt string or the original spec file path.
+- SPECS_ROOT: optional `--specs-root <path>` (or `specs-root` in the agent prompt). Resolve relative paths against the caller's working directory.
 
 - OUTPUT\_PATH: value after `--output` flag — filepath where `arch.json` will be written (e.g., `./arch.json`). Parent directories are created automatically.
 
@@ -22,14 +23,13 @@ Reads a feature spec (prompt string or markdown file) and produces `arch.json` �
 ## Phase 1: Parse Spec & Load Context
 
 - [ ] 1.1 Determine if SPEC is a filepath or prompt string
-  - If filepath (ends in `.md` and file exists) → read the file contents
-
-  - Otherwise → use the string as-is
+  - If SPEC is a file path, resolve it to an absolute path. Call `mcp__plugin_solid-coder_specs__parse_spec` with `file_path` and optional `specs_root`. If the file is missing or the tool returns an error, stop and report it. Read the spec file on success.
+  - For a prompt string, use the string as-is.
 
 - [ ] 1.2 **Load ancestors and dependencies** (only if SPEC is a filepath):
-  - Call `mcp__plugin_solid-coder_specs__load_spec_context` with `file_path` and `blocked: true`.
+  - Call `mcp__plugin_solid-coder_specs__load_spec_context` with the original `file_path`, `blocked: true`, and `specs_root` when supplied. If the tool returns an error, stop and report it.
 
-  - Call `mcp__plugin_solid-coder_pipeline__search_codebase` with `sources_dir: "."` and `spec_numbers: [<all SPEC-NNNs from the ancestor chain>]`. Each match is a type already created for a prior spec. Read the matched files to understand what exists — if it fully satisfies a current requirement, reference as dependency; if partially, note gaps for validate-plan to classify as `adjust`.
+  - Call `mcp__plugin_solid-coder_pipeline__search_codebase` with `sources_dir: "."` and `spec_numbers` set to the exact spec numbers from the ancestor chain. Each match is a type already created for a prior spec. Read the matched files to understand what exists — if it fully satisfies a current requirement, reference as dependency; if partially, note gaps for validate-plan to classify as `adjust`.
 
   - Ancestor and blocked-by context provides knowledge of what was built by prior specs. Reference these in the architecture rather than proposing duplicates.
 
@@ -84,7 +84,7 @@ Reads a feature spec (prompt string or markdown file) and produces `arch.json` �
 
 - [ ] 1.5 **Extract mode** — if the spec frontmatter contains a `mode` field (e.g., `mode: rewrite`), store it. Otherwise default to `"default"`. This is passed through to arch.json unchanged.
 
-- [ ] 1.5.1 **Extract spec\_number** — if the spec frontmatter contains a `number` field (e.g., `SPEC-016`), store it as `spec_number`. Otherwise leave empty. This is carried through the pipeline so created types can be tagged with `solid-spec` frontmatter.
+- [ ] 1.5.1 **Extract spec\_number** — store the exact `number` returned by the spec parser as `spec_number`, including its case and leading zeroes. Leave it empty when no number is supplied. This is carried through the pipeline so created types can be tagged with `solid-spec` frontmatter.
 
 - [ ] 1.6 Write a one-line `spec_summary` of what's being built
 

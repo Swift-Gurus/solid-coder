@@ -39,7 +39,6 @@ Exit codes:
     1 — error (error message on stderr)
 """
 
-import json
 import sys
 from pathlib import Path
 
@@ -102,21 +101,14 @@ from cli.arguments.search_gateway_arguments_normalizer import (
 from cli.gateway_application import GatewayApplication
 from cli.gateway_tool_runner import GatewayToolRunner
 from diagnostics.stderr_logger import StderrLogger
-from process.subprocess.subprocess_adapter import SubprocessAdapter
 from process.system_process_exit import SystemProcessExit
-from spec.context.spec_ancestry_retriever import SpecAncestryRetriever
 from spec.context.spec_context_loader import SpecContextLoader
 from spec.context.spec_context_renderer import SpecContextRenderer
-from specs.server import query_specs
+from specs.server import query_specs, spec_ancestry
 from stdio.outgoing.stdout_writer import StdoutWriter
 
 _spec_context = SpecContextLoader(
-    retriever=SpecAncestryRetriever(
-        script=SKILLS_ROOT / "find-spec" / "scripts" / "find-spec-query.py",
-        executable=sys.executable,
-        process=SubprocessAdapter(),
-        deserializer=json.loads,
-    ),
+    retriever=spec_ancestry,
     renderer=SpecContextRenderer(),
 )
 

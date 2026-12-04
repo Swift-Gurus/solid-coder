@@ -13,6 +13,7 @@ if str(_MODULE_DIR) not in sys.path:
 from feature_flags_config import FeatureFlagsConfig
 from flow_engine_config import FlowEngineConfig
 from frontmatter_config import FrontmatterConfig
+from health.config.specs_config import SpecsConfig
 from hook_config import HookConfig
 from inference_config import InferenceConfig
 from llm_config import LlmConfig
@@ -39,6 +40,9 @@ class SolidCoderConfig(BaseModel):
     flow_engine: FlowEngineConfig = Field(default_factory=FlowEngineConfig)
     frontmatter: FrontmatterConfig = Field(default_factory=FrontmatterConfig)
     feature_flags: FeatureFlagsConfig = Field(default_factory=FeatureFlagsConfig)
+    specs: SpecsConfig | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     code_review_on_write_enabled: bool = Field(default=False)
 
     def hook_exclude(self, hook: str) -> list:

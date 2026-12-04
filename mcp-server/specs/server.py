@@ -7,7 +7,6 @@ MCP tools:
 
 Direct callers can update spec status and propagate changes up the hierarchy.
 
-No external dependencies. Python 3.9+.
 """
 
 import sys
@@ -22,15 +21,24 @@ FIND_SPEC_SCRIPT = SKILLS_ROOT / "find-spec" / "scripts" / "find-spec-query.py"
 BUILD_SPEC_SCRIPT = SKILLS_ROOT / "build-spec" / "scripts" / "build-spec-query.py"
 
 sys.path.insert(0, str(MCP_DIR))
+from health.config.hc_config_core import read_optional_section
 from hooks.support.hook_utils import (
     SubprocessAdapter,
     SubprocessError,
     SubprocessJsonRunner,
 )
 from spec import parse_frontmatter
+from spec.context.spec_ancestry_retriever import SpecAncestryRetriever
+from spec.spec_file_reader import SPEC_ID_FIELDS, SpecFileReader
+from spec.spec_root_selection import record_spec_root
+from spec.spec_workspace import SpecWorkspace
 from transport.mcp_server_factory import MCPServerFactory
 
 _ENABLED_MCP_TOOLS = frozenset({"parse_spec", "query_specs", "load_spec_context"})
+_SPECS_ROOT_PROPERTY = {
+    "type": "string",
+    "description": "Override the spec tree root. Relative paths are resolved from the working directory.",
+}
 server = MCPServerFactory().build(
     "solid-coder-specs", "1.0.0", enabled_tools=_ENABLED_MCP_TOOLS
 )
@@ -39,18 +47,31 @@ _json_runner = SubprocessJsonRunner(SubprocessAdapter())
 
 
 def _run_json_tool(cmd: list):
-    """Run cmd and parse JSON stdout. Returns (ok, result_or_error_message)."""
+    """Run a command and return the decoded result or an error message."""
     try:
-        return True, _json_runner.run(cmd)
+        return _json_runner.run(cmd)
     except SubprocessError as e:
-        return False, f"Error: {e}"
+        return f"Error: {e}"
 
 
-def _parse_frontmatter_or_error(file_path):
+def _parse_frontmatter_or_error(file_path: Path, specs_root: str | None):
+    workspace = SpecWorkspace(Path.cwd(), read_optional_section)
     try:
-        return parse_frontmatter.parse(file_path), None
-    except Exception as e:  # noqa: BLE001 — Legacy specs tooling converts parser failures into explicit tool-facing error results.
-        return None, str(e)
+        root = workspace.root(specs_root, spec_file=file_path).resolve()
+        source = file_path.resolve()
+        anchor = root if specs_root or source.is_relative_to(root) else source.parent
+        reader = SpecFileReader(workspace.naming_for(anchor), _parse_frontmatter)
+        if reader.accepts(file_path):
+            return reader.read(file_path), None
+        if file_path.suffix == ".md":
+            return _parse_frontmatter(file_path), None
+        return None, f"{file_path} does not match any recognized spec filename"
+    except (OSError, RuntimeError, ValueError) as error:
+        return None, str(error)
+
+
+def _parse_frontmatter(file_path: Path) -> dict:
+    return parse_frontmatter.parse(str(file_path), text_fields=SPEC_ID_FIELDS)
 
 
 # ---------------------------------------------------------------------------
@@ -69,35 +90,30 @@ def _parse_frontmatter_or_error(file_path):
         "properties": {
             "file_path": {
                 "type": "string",
-                "description": "Absolute path to the spec markdown file.",
+                "description": "Absolute path to the spec file.",
             },
+            "specs_root": _SPECS_ROOT_PROPERTY,
         },
         "required": ["file_path"],
     },
 )
-def parse_spec(file_path):
+def parse_spec(file_path, specs_root: str | None = None):
     p = Path(file_path)
-    if not p.exists():
-        return (
-            f"File not found: {file_path}. "
-            "The input must be a spec markdown file. Use `/build-spec` to create one."
-        )
-    if p.suffix != ".md":
-        return (
-            f"Not a markdown file: {file_path}. "
-            "The input must be a spec .md file with YAML frontmatter."
-        )
-    fm, err = _parse_frontmatter_or_error(file_path)
+    if not p.is_file():
+        return f"File not found: {file_path}. Use `/build-spec` to create a spec file."
+    fm, err = _parse_frontmatter_or_error(p, specs_root)
     if err is not None:
-        return (
-            f"No YAML frontmatter found in {file_path}: {err}. "
-            "Spec files must start with a --- frontmatter block. Use `/build-spec` to create one."
-        )
+        return f"Error reading spec file: {err}"
     if "number" not in fm:
         return (
             f"Frontmatter in {file_path} is missing the required `number` field. "
             "Use `/build-spec` to generate a properly structured spec."
         )
+    if specs_root:
+        directory = Path.cwd()
+        root = SpecWorkspace(directory, read_optional_section).root(specs_root)
+        if p.resolve().is_relative_to(root):
+            record_spec_root(directory, root)
     return fm
 
 
@@ -133,19 +149,42 @@ def parse_spec(file_path):
                 "items": {"type": "string"},
                 "description": "Arguments for the action (e.g. ['SPEC-042'] for children/ancestors, or filter flags for scan).",
             },
+            "specs_root": _SPECS_ROOT_PROPERTY,
         },
         "required": ["action"],
     },
 )
-def query_specs(action, args=None):
-    args = args or []
+def query_specs(action, args=None, specs_root: str | None = None):
+    args = list(args or [])
     script = (
         FIND_SPEC_SCRIPT
         if action in ("scan", "children", "ancestors", "next-number")
         else BUILD_SPEC_SCRIPT
     )
-    _, result = _run_json_tool([sys.executable, str(script), action] + args)
-    return result
+    root_args = []
+    if specs_root:
+        while "--specs-root" in args:
+            index = args.index("--specs-root")
+            del args[index : index + 2]
+        root_args = ["--specs-root", specs_root]
+    return _run_json_tool([sys.executable, str(script), action, *root_args, *args])
+
+
+def _query_ancestry(
+    spec_number: str, blocked: bool, specs_root: str | None
+) -> list[dict]:
+    arguments = [spec_number]
+    if blocked:
+        arguments.append("--blocked")
+    specs = query_specs("ancestors", arguments, specs_root)
+    if isinstance(specs, str) and specs.startswith("Error:"):
+        raise RuntimeError(specs.removeprefix("Error: "))
+    return specs if isinstance(specs, list) else []
+
+
+spec_ancestry = SpecAncestryRetriever(
+    _query_ancestry, lambda path: Path(path).read_text(encoding="utf-8")
+)
 
 
 # ---------------------------------------------------------------------------
@@ -153,27 +192,18 @@ def query_specs(action, args=None):
 # ---------------------------------------------------------------------------
 
 
-def _resolve_spec_number(spec_number, file_path):
+def _resolve_spec_number(spec_number, file_path, specs_root):
     """Returns (spec_number, error_message)."""
     if not spec_number and not file_path:
         return None, "Error: either spec_number or file_path is required."
     if file_path and not spec_number:
-        fm, err = _parse_frontmatter_or_error(file_path)
+        fm, err = _parse_frontmatter_or_error(file_path, specs_root)
         if err is not None:
             return None, f"Error parsing spec frontmatter: {err}"
         spec_number = fm.get("number")
         if not spec_number:
             return None, f"Error: no 'number' field found in frontmatter of {file_path}"
     return spec_number, None
-
-
-def _load_ancestors(spec_number, blocked):
-    """Returns (specs_list, error_message)."""
-    cmd = [sys.executable, str(FIND_SPEC_SCRIPT), "ancestors", spec_number]
-    if blocked:
-        cmd.append("--blocked")
-    ok, result = _run_json_tool(cmd)
-    return (result, None) if ok else (None, result)
 
 
 def _format_spec_context(spec_number, specs):
@@ -183,13 +213,9 @@ def _format_spec_context(spec_number, specs):
         number = s.get("number", "?")
         feature = s.get("feature", "")
         status = s.get("status", "")
-        path = s.get("path", "")
         lines.append(f"\n--- {number} — {feature} [{status}] ---\n")
-        if path:
-            try:
-                lines.append(Path(path).read_text(encoding="utf-8").strip())
-            except OSError as e:
-                lines.append(f"(Could not read: {e})")
+        if content := s.get("content"):
+            lines.append(content)
         lines.append("")
     lines.append(sep)
     return "\n".join(lines)
@@ -199,7 +225,7 @@ def _format_spec_context(spec_number, specs):
     name="load_spec_context",
     description=(
         "Load the full ancestor chain for a spec as readable text. "
-        "Pass either spec_number (e.g. 'SPEC-042') or file_path to a spec markdown file — "
+        "Pass either spec_number (e.g. 'SPEC-042') or file_path to a spec file — "
         "if file_path is given the spec number is parsed from its frontmatter automatically. "
         "Pass blocked=true to also include blocked-by specs."
     ),
@@ -213,22 +239,31 @@ def _format_spec_context(spec_number, specs):
             },
             "file_path": {
                 "type": "string",
-                "description": "Absolute path to a spec markdown file. Spec number is parsed from its frontmatter.",
+                "description": "Absolute path to a spec file. Spec number is parsed from its frontmatter.",
             },
             "blocked": {
                 "type": "boolean",
                 "description": "Also include blocked-by specs.",
             },
+            "specs_root": _SPECS_ROOT_PROPERTY,
         },
     },
 )
-def load_spec_context(spec_number=None, file_path=None, blocked=False):
-    spec_number, err = _resolve_spec_number(spec_number, file_path)
+def load_spec_context(
+    spec_number=None, file_path=None, blocked=False, specs_root: str | None = None
+):
+    path = Path(file_path) if file_path else None
+    spec_number, err = _resolve_spec_number(spec_number, path, specs_root)
     if err is not None:
         return err
-    specs, err = _load_ancestors(spec_number, blocked)
-    if err is not None:
-        return err
+    if path is not None and specs_root is None:
+        specs_root = str(
+            SpecWorkspace(Path.cwd(), read_optional_section).root(None, spec_file=path)
+        )
+    try:
+        specs = spec_ancestry.retrieve(spec_number, blocked, specs_root)
+    except RuntimeError as error:
+        return f"Error: {error}"
     if not specs:
         return f"No ancestors found for {spec_number}."
     return _format_spec_context(spec_number, specs)
@@ -256,15 +291,13 @@ def load_spec_context(spec_number=None, file_path=None, blocked=False):
                 "type": "string",
                 "description": "New status value.",
             },
+            "specs_root": _SPECS_ROOT_PROPERTY,
         },
         "required": ["spec_number", "status"],
     },
 )
-def update_spec_status(spec_number, status):
-    _, result = _run_json_tool(
-        [sys.executable, str(BUILD_SPEC_SCRIPT), "update-status", spec_number, status]
-    )
-    return result
+def update_spec_status(spec_number, status, specs_root: str | None = None):
+    return query_specs("update-status", [spec_number, status], specs_root)
 
 
 if __name__ == "__main__":

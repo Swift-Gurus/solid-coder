@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produces a full split blueprint when `scope-assessment.json` recommends splitting. Reads the original spec for context (TR text, Connects To rows, AC bodies) and partitions content across candidate subtasks. Output is a JSON plan, not Spec.md files — materialisation is downstream (build-spec or human).
+Produces a full split blueprint when `scope-assessment.json` recommends splitting. Reads the original spec for context (TR text, Connects To rows, AC bodies) and partitions content across candidate subtasks. Outputs a JSON plan for build-spec or the user to materialize.
 
 ## Inputs / Outputs
 
@@ -20,7 +20,7 @@ Produces a full split blueprint when `scope-assessment.json` recommends splittin
 | Upstream | `scope-synthesize` | Reads its `scope-assessment.json`; only proceeds when `verdict == needs_split` |
 | Upstream | `validate-spec` | Phase 4.7 spawns this skill |
 | Downstream | `validate-spec` Phase 4 reporting | Embeds the split plan in the `split_recommendation` finding body |
-| Downstream | `build-spec` (future) | Could consume `split-plan.json` to materialise candidate Spec.md files |
+| Downstream | `build-spec` (future) | Could consume `split-plan.json` to materialise candidate spec files |
 
 ## Key Design Decisions
 

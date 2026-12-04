@@ -19,9 +19,9 @@ Internal skill that navigates the spec hierarchy interactively and returns the s
 | Mode | Input | Output | Interactive |
 |------|-------|--------|-------------|
 | `navigate` | `navigate <statuses> [<action label>]` | Single spec JSON `{number, feature, type, status, path}` | Yes |
-| `ancestors` | `ancestors <SPEC-NNN> [--blocked]` | JSON array of specs, root → leaf (+ blocked-by if `--blocked`) | No |
+| `ancestors` | `ancestors <number> [--blocked]` | JSON array of specs, root → leaf (+ blocked-by if `--blocked`) | No |
 | `scan` | `scan [--type X] [--status X] [--no-parent] [--parent X]` | JSON array of matching specs | No |
-| `next-number` | `next-number` | `{"next": "SPEC-NNN"}` | No |
+| `next-number` | `next-number` | `{"next": "<number>"}` | No |
 
 ## Connects To
 
@@ -32,7 +32,7 @@ Internal skill that navigates the spec hierarchy interactively and returns the s
 
 ## Design Decisions
 
-- **Mode-first arguments** — `$ARGUMENTS[0]` is always the mode (`next-number`, `ancestors`, `scan`, `navigate`). Remaining args are mode-specific. Callers never mix flag styles.
+- **Mode-first arguments** — `$ARGUMENTS[0]` is always the mode (`next-number`, `ancestors`, `scan`, `navigate`). Each mode accepts `--specs-root <path>`. Pass it to every query when supplied.
 - **Status filter at call site** — `navigate` mode takes statuses as $ARGUMENTS[1] so callers control which specs are visible (e.g. `draft` for resume, `draft,ready` for parent selection). No logic duplication.
 - **Script owns discovery** — `find-spec/scripts/find-spec-query.py` handles all file system queries. The skill handles only the interactive drill-down.
 - **Returns leaf automatically** — if a level has no matching children, the current item is returned without asking.

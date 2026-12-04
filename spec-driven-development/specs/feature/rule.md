@@ -6,11 +6,11 @@ A new capability or improvement to existing behavior.
 
 ```yaml
 ---
-number: SPEC-NNN
+number: <number>
 feature: <slug>
 type: feature
 status: draft          # draft | ready | in-progress | done
-parent: SPEC-NNN       # parent epic (or root)
+parent: <parent-number>       # parent epic (or root)
 blocked-by: []
 blocking: []
 mode: rewrite          # optional — only for rewrite features from build-spec-from-code

@@ -29,13 +29,13 @@ Every spec file starts with YAML frontmatter. These fields are **common to all t
 
 | Field        | Required             | Values                                     | Notes                                                            |
 | ------------ | -------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `number`     | always               | `SPEC-NNN`                                 | Assigned by `find-spec next-number`                              |
+| `number`     | always               | spec number, e.g. `SPEC-002` or `002`       | Assigned by `find-spec next-number`                              |
 | `feature`    | always               | slug string                                | Lowercase, hyphen-separated                                      |
 | `type`       | always               | `epic` / `feature` / `subtask` / `bug`     | Drives rule selection                                            |
 | `status`     | always               | `draft` / `ready` / `in-progress` / `done` | Lifecycle state                                                  |
-| `parent`     | if non-root          | `SPEC-NNN`                                 | Parent spec number                                               |
-| `blocked-by` | always (can be `[]`) | array of `SPEC-NNN`                        | Permanent record — never remove entries                          |
-| `blocking`   | always (can be `[]`) | array of `SPEC-NNN`                        | Permanent record — never remove entries                          |
+| `parent`     | if non-root          | spec number                                | Parent spec number                                               |
+| `blocked-by` | always (can be `[]`) | array of spec numbers                     | Permanent record — never remove entries                          |
+| `blocking`   | always (can be `[]`) | array of spec numbers                     | Permanent record — never remove entries                          |
 | `mode`       | optional             | `rewrite`                                  | Signals greenfield rebuild — validate-plan skips codebase search |
 
 ## Common Sections (all types)
@@ -136,31 +136,48 @@ A 1-signal cluster rule is too lax — it folds everything together via shared l
 
 ## Folder Structure
 
-Every spec is a folder. Layout:
+Without a root override, the tools look for `.claude/specs` in the working directory and its parents. If none exists and numbered naming is configured, they can use `.agents/specs` in those directories. If neither tree is selected, new specs use `.claude/specs` in the working directory.
+
+Use `--specs-root <path>` for the build/find scripts and the `load_spec_context` Gateway command to select a spec tree. For `query_specs`, `parse_spec`, and `load_spec_context` MCP calls, set the `specs_root` field. Pass the same absolute root to agents and MCP tools throughout a run.
+
+The Claude Code permission hook can approve reads of recognized spec files in the selected tree for the current session. Before you select a tree, it recognizes specs under the project's `.agents/specs/`. Existing permissions for legacy spec directories still apply.
+
+Without a `[specs]` section in the effective configuration, new and existing specs use `Spec.md` with numbers such as `SPEC-002`. An empty `[specs]` table enables numbered files with defaults equivalent to the example below. `~/.config/solid-coder/config.toml` supplies user defaults, `.solid-coder/config.toml` sets project values, and `.solid-coder/config.local.toml` overrides them locally. For an external tree, the target's project naming settings take precedence. The caller's project settings apply when the target has no naming section.
+
+```toml
+[specs]
+prefix = "SPEC"
+extension = ".spec"
+number_width = 3
+```
+
+With these settings, use `SPEC-002.spec` with frontmatter `number: SPEC-002`. Set `prefix = ""` to use `002.spec` with `number: 002`. The width controls zero-padding for new numbers. Discovery includes both matching numbered files and legacy `Spec.md` files, and `next-number` counts them together. If a numbered filename disagrees with its frontmatter, the tools report the file path and both numbers.
+
+Each spec has a `<number>-<slug>` folder with the spec file and optional resources. For example:
 
 ```
-SPEC-NNN-<slug>/
-├── Spec.md
+SPEC-002-login/
+├── SPEC-002.spec
 └── resources/          (designs, images, screenshots)
 ```
 
 Children are nested:
 
 ```
-epic-folder/
-├── Spec.md
+<epic-number>-<slug>/
+├── <spec file>
 ├── resources/
 └── features/
     ├── feature-folder/
-    │   ├── Spec.md
+    │   ├── <spec file>
     │   ├── resources/
     │   └── subtasks/
     │       └── subtask-folder/
-    │           ├── Spec.md
+    │           ├── <spec file>
     │           └── resources/
     └── bugs/
         └── bug-folder/
-            ├── Spec.md
+            ├── <spec file>
             └── resources/
 ```
 

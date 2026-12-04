@@ -1,8 +1,8 @@
 ---
 name: build-spec-from-code
 description: Analyze existing code and produce a rewrite spec with subtasks — extracts functionalities as user stories, builds integration map, interviews about target state.
-argument-hint: <file-or-directory-path>
-allowed-tools: Read, Grep, Glob, Write, Bash, Skill, AskUserQuestion
+argument-hint: <file-or-directory-path> [--specs-root <path>]
+allowed-tools: Read, Grep, Glob, Write, Bash, Skill, AskUserQuestion, mcp__plugin_solid-coder_pipeline__get_output_path
 user-invocable: true
 ---
 
@@ -10,6 +10,8 @@ user-invocable: true
 Analyzes existing code and produces a rewrite spec. Extracts functionalities as user stories with edge cases and acceptance criteria. For UI code: requests screenshots/designs, extracts colors, fonts, spacing. For non-UI code: captures API contracts, performance constraints, threading model. Builds an integration map of consumers, dependencies, and connection points.
 ## Execution Rules
 
+- Extract optional `--specs-root <path>` before reading the source-path arguments. Resolve it to an absolute path and forward it to each `find-spec`, `validate-spec`, and `build-spec-query.py` call when supplied.
+- Use each returned spec number and resolved file path directly.
 - **Sub-skill returns are internal values** — when a skill invocation produces JSON output, capture it silently and proceed immediately. Do NOT present the result to the user or pause for confirmation.
 - **Only pause for user input at explicit `AskUserQuestion` steps** — all other steps run to completion without stopping.
 
@@ -95,11 +97,11 @@ Analyzes existing code and produces a rewrite spec. Extracts functionalities as 
 
 ## Phase 4: Hierarchy Placement
 
-- [ ] 4.1 **Where does it belong?** — use skill **solid-coder:find-spec** with `--status draft,ready --action Select as parent`. Returns selected spec. Store as `parent_spec` (or none if root).
+- [ ] 4.1 **Where does it belong?** — use skill **solid-coder:find-spec** with `navigate draft,ready 'Select as parent'`. Store the selected epic as `parent_spec`, or leave it unset for a root epic.
 
 - [ ] 4.2 "Give it a short title." — ask using AskUserQuestion free-text only. This becomes the `epic` slug.
 
-- [ ] 4.3 Get next spec number — use skill **solid-coder:find-spec** with `next-number`. Store as `parent_number`.
+- [ ] 4.3 Get the next spec number with **solid-coder:find-spec** in `next-number` mode. Store the returned `next` value as `parent_number`.
 
 ---
 
@@ -116,6 +118,7 @@ Follow `epic/rule.md`. Frontmatter requires `mode: rewrite`. Populate sections:
 
 - `## Description` — what this rewrite achieves
 - `## User Stories` — confirmed/adjusted stories from Phase 2.1 describing the TARGET behavior (carried forward from existing code's functionalities)
+- `## Features` — list the rebuild, bridge, and migration features in scope. Fill in their assigned spec numbers after writing them.
 - `## Current State` — summary from Phase 1 (types, responsibilities, integration map). Snapshot for reference, not a target.
 - `## Technical Requirements` — **boundary/external constraints only**. UI code: colors, fonts, spacing, padding, design file/screenshot links. Non-UI: API contracts, performance constraints, threading model, platform requirements. Do NOT carry forward internal implementation details — capture the underlying need, not the concrete type that currently provides it.
 - `## Diagrams` — current state diagrams from Phase 1.3 + target state diagrams generated from interview answers
@@ -126,27 +129,25 @@ Follow `epic/rule.md`. Frontmatter requires `mode: rewrite`. Populate sections:
 
 Follow `feature/rule.md` frontmatter. Scaffold-only — full body deferred to `/build-spec` later.
 
-- Frontmatter: `number` (next from find-spec), `feature`, `type: feature`, `status: draft`, `mode: rewrite`, `parent: <parent_number>`, `blocked-by: []`, `blocking: []`
+- Frontmatter: `number` (assigned when written), `feature`, `type: feature`, `status: draft`, `mode: rewrite`, `parent: <parent_number>`, `blocked-by: []`, `blocking: []`
 
 ### 5.3 Bridge Feature (conditional, scaffold)
 
 Follow `feature/rule.md` frontmatter. No `mode: rewrite` — runs normal `/implement` (validator finds both old and new types).
 
-- Frontmatter: `number` (next from find-spec), `feature`, `type: feature`, `status: draft`, `parent: <parent_number>`, `blocked-by: [<rebuild_number>]`, `blocking: []`
+- Frontmatter: `number` (assigned when written), `feature`, `type: feature`, `status: draft`, `parent: <parent_number>`, `blocked-by: [<rebuild_number>]`, `blocking: []`
 
 ### 5.4 Migrate Feature (conditional, scaffold)
 
 Follow `feature/rule.md` frontmatter. No `mode: rewrite`. User stories describe updating consumers to use the new interface directly (removing the bridge).
 
-- Frontmatter: `number` (next from find-spec), `feature`, `type: feature`, `status: draft`, `parent: <parent_number>`, `blocked-by: [<bridge_number>]`, `blocking: []`
+- Frontmatter: `number` (assigned when written), `feature`, `type: feature`, `status: draft`, `parent: <parent_number>`, `blocked-by: [<bridge_number>]`, `blocking: []`
 
 ---
 
 ## Phase 6: Buildability Gate (max 3 rounds)
 
-Use skill **solid-coder:validate-spec** with `--interactive` on each generated spec.
-
-- [ ] 6.1 Run validate-spec on the parent spec. Incorporate user answers.
+- [ ] 6.1 Resolve the parent epic's intended path using 8.1–8.2. Follow the draft-file procedure in `skills/build-spec/SKILL.md` Phase 6 using that path's basename and the absolute original root. Call **solid-coder:validate-spec** with the draft path, `--interactive`, and `--specs-root` set to that original root. Incorporate user answers.
 
 ---
 
@@ -165,19 +166,19 @@ Use skill **solid-coder:validate-spec** with `--interactive` on each generated s
 ## Phase 8: Write Spec Files
 
 - [ ] 8.1 Derive slug for each spec: lowercase, spaces → hyphens, strip special chars.
-- [ ] 8.2 Resolve output path for parent — run:
+- [ ] 8.2 For the parent epic, use the path resolved during Phase 6 or run:
   ```
-  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path feature <SPEC-NNN> <slug> [--parent <parent-SPEC-NNN>]
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path epic <parent_number> <slug> [--parent <parent_spec.number>] [--specs-root <path>]
   ```
   If non-zero exit: stop and report error.
-- [ ] 8.3 **Write parent spec first.** Create `Spec.md` + empty `resources/` directory at the resolved path. The parent folder must exist before subtask paths can be resolved.
+- [ ] 8.3 Write the parent epic to the returned path and create a sibling `resources/` directory before resolving child feature paths.
 - [ ] 8.4 Move provided resources into the parent's /resources folder.
-- [ ] 8.5 For each subtask, resolve output path — run:
+- [ ] 8.5 For each child feature in rebuild, bridge, migrate order, call `find-spec next-number` and resolve its path:
   ```
-  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path subtask <SPEC-NNN> <slug> --parent <parent-SPEC-NNN>
+  sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh skills/build-spec/scripts/build-spec-query.py resolve-path feature <number> <slug> --parent <parent_number> [--specs-root <path>]
   ```
-- [ ] 8.6 Write each subtask spec file. Create empty `resources/` directory alongside each.
-- [ ] 8.7 Confirm to user with list of all files written.
+- [ ] 8.6 Write each child feature to its returned path, fill in dependencies using the number assigned to the prior child, and create its sibling `resources/` directory before resolving the next child.
+- [ ] 8.7 Fill in the parent epic's `## Features` table with the assigned numbers, then list the written paths for the user.
 
 ---
 

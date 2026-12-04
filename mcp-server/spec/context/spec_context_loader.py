@@ -19,12 +19,13 @@ class SpecContextLoader:
         self._retriever = retriever
         self._renderer = renderer
 
-    def load(self, **arguments) -> str:
-        spec_number = arguments.get("spec")
-        if not spec_number:
+    def load(
+        self,
+        spec: str | None = None,
+        blocked: bool = False,
+        specs_root: str | None = None,
+    ) -> str:
+        if not spec:
             raise ValueError("--spec is required")
-        specs = self._retriever.retrieve(
-            spec_number,
-            arguments.get("blocked", False),
-        )
-        return self._renderer.render(spec_number, specs)
+        specs = self._retriever.retrieve(spec, blocked, specs_root)
+        return self._renderer.render(spec, specs)

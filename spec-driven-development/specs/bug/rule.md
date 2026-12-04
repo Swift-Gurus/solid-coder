@@ -15,11 +15,11 @@ The spec transitions from **report → ready** by appending sections — never r
 
 ```yaml
 ---
-number: SPEC-NNN
+number: <number>
 feature: <slug>
 type: bug
 status: draft          # draft (report) | ready (fix planned) | in-progress | done
-parent: SPEC-NNN       # parent spec where the bug lives
+parent: <parent-number>       # parent spec where the bug lives
 blocked-by: []
 blocking: []
 ---
