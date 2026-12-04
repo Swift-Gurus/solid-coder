@@ -1,5 +1,5 @@
 
-code_review_on_write_enabled = true
+code_review_on_write_enabled = false
 
 # Changes to [llm] take effect on the next write/edit (no restart needed).
 # Changes to [server] apply the next time you run scripts/run-local-llm.sh.
@@ -10,6 +10,8 @@ code_review_on_write_enabled = true
 [hooks.pre_write_gate]
 exclude = [
     "testSupport/**/fixtures/**",
+    "tests/evaluation/**",
+    "testSupport/evaluation/**",
 ]
 
 # ── Flow engine ─────────────────────────────────────────────────────────────
