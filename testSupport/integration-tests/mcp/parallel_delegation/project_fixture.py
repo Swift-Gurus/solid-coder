@@ -19,6 +19,7 @@ class DelegationProjectFixture:
         *,
         parallel_group: bool = False,
         batch: bool = False,
+        batch_label: str = "{{item.symbol}}",
         nested: bool = False,
         catalog: bool = False,
     ) -> None:
@@ -46,7 +47,7 @@ class DelegationProjectFixture:
             include["for_each"] = {
                 "source": include["for_each"],
                 "mode": "batch",
-                "label": "{{item.symbol}}",
+                "label": batch_label,
             }
         if parallel_group:
             parent["steps"][1] = {

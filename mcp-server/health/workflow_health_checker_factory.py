@@ -9,9 +9,11 @@ from flow_review_result_reader import FlowReviewResultReader
 from gate.gate_logger import GateLogger
 from gate_flow_prompt_builder import GateFlowPromptBuilder
 from gate_review_input_builder import GateReviewInputBuilder
+from harness.delegation.subagent.subagent_host_capability import SubagentHostCapability
 from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.path.path_builder import PathBuilder
 from harness.project_context import ProjectDirectory
+from harness.review.review_result_artifact_reader import ReviewResultArtifactReader
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
 from harness.run.runs_base_dir_resolver import RunsBaseDirResolver
 from harness.session.static_session_id_reader import StaticSessionIdReader
@@ -89,6 +91,8 @@ class WorkflowHealthCheckerFactory(HealthCheckerCreating):
             project_directory=project_directory,
             session_reader=StaticSessionIdReader(request.parent_session_id),
             session_delegate_max_workers=(config.flow_engine.max_parallel_sessions),
+            parallel_delegate=lambda: config.flow_engine.parallel_delegate,
+            subagent_capabilities=lambda: SubagentHostCapability(available=False),
             operation_registrations=[
                 *SourceOperationRegistrationsFactory(
                     project_directory=project_directory,
@@ -118,7 +122,7 @@ class WorkflowHealthCheckerFactory(HealthCheckerCreating):
             flow=flow,
             renderer=FlowResultRendererCreator().create(),
             runner_factory=runner_factory,
-            result_reader=FlowReviewResultReader(runs),
+            result_reader=FlowReviewResultReader(runs, ReviewResultArtifactReader()),
             assessor=HealthReviewAssessor(ScoredReviewViolationSelector()),
             introductions=VerifyIntroducedInterfacesOperation(
                 reader=PathSourceBytesReader(),

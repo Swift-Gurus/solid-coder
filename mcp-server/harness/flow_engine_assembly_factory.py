@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from findings.metric_additional_info import MetricAdditionalInfo
 from gate.gate_logger import GateLogger
 from harness.collection.collection_metric_evaluator_factory import (
@@ -39,6 +41,10 @@ from harness.condition.condition_reference_resolver import ConditionReferenceRes
 from harness.condition.condition_serializer_factory import make_condition_serializer
 from harness.condition.condition_value_matcher import ConditionValueMatcher
 from harness.condition.step_condition_qualifier import StepConditionQualifier
+from harness.delegation.delegation_ancestry import DelegationAncestry
+from harness.delegation.worker_mode import WorkerMode
+from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
+from harness.delegation.workflow_invocation_planner import WorkflowInvocationPlanner
 from harness.expression.builtin_attribute_reader import BuiltinAttributeReader
 from harness.expression.expression_evaluating import ExpressionEvaluating
 from harness.expression.expression_resolver import ExpressionResolver
@@ -110,6 +116,9 @@ from harness.include.include_resolver_factory import IncludeResolverFactory
 from harness.include.include_structure_validator import IncludeStructureValidator
 from harness.include.included_workflow_dependencies_resolver import (
     IncludedWorkflowDependenciesResolver,
+)
+from harness.include.included_workflow_invocation_context_builder import (
+    IncludedWorkflowInvocationContextBuilder,
 )
 from harness.include.included_workflow_step_identity_resolver import (
     IncludedWorkflowStepIdentityResolver,
@@ -420,6 +429,8 @@ class FlowEngineAssemblyFactory:
         operation_registry: OperationRegistrationResolving | None = None,
         review_policy_loader: ReviewPolicyLoading | None = None,
         template_renderers: list[TemplateValueRendererRegistration] | None = None,
+        parallel_delegate: Callable[[], WorkerMode] | None = None,
+        delegation_ancestry: DelegationAncestry | None = None,
     ) -> FlowEngineAssembly:
         allowlist_resolver = command_allowlist_resolver or CommandAllowlistResolver()
         catalog_resolver = workflow_catalog_resolver or WorkflowCatalogFactory().make()
@@ -622,6 +633,8 @@ class FlowEngineAssemblyFactory:
             output_parser=workflow_output_parser,
             error_factory=error_factory,
             review_policy_loader=review_policy_loader,
+            parallel_delegate=parallel_delegate or (lambda: WorkerMode.SESSION),
+            ancestry=delegation_ancestry,
         ).make()
         step_resources_factory = ResolvedStepResourcesFactory()
         step_resources_applier = ResolvedStepResourcesApplier()
@@ -662,6 +675,7 @@ class FlowEngineAssemblyFactory:
         base_flow_loader = FlowLoader(
             file_loader=yaml_file_loader,
             definition_resolver=FlowDefinitionResolver(
+                output_parser=workflow_output_parser,
                 config_extractor=FlowConfigExtractor(),
                 condition_parser=condition_parser,
                 path_builder=path_builder,
@@ -700,6 +714,9 @@ class FlowEngineAssemblyFactory:
                         ),
                         output_parser=workflow_output_parser,
                         error_factory=error_factory,
+                        delegation_decoder=PydanticModelDecoder(
+                            model_type=WorkflowDelegationTarget,
+                        ),
                     )
                 ),
                 script_file_resolver=ScriptFileResolver(
@@ -955,6 +972,9 @@ class FlowEngineAssemblyFactory:
         input_bindings_resolver = WorkflowInputBindingsResolver(
             evaluator=expression_resolver,
         )
+        invocation_context = IncludedWorkflowInvocationContextBuilder(
+            input_bindings_resolver
+        )
         workflow_step_context_resolver = WorkflowStepContextResolver(
             results_selector=WorkflowResultsVisibilitySelector()
         )
@@ -977,7 +997,7 @@ class FlowEngineAssemblyFactory:
                         ),
                         items_resolver=items_resolver,
                         included_steps_resolver=IncludedWorkflowStepsResolver(
-                            input_resolver=input_bindings_resolver,
+                            invocation_context=invocation_context,
                             identity_resolver=included_step_identity_resolver,
                             dependency_resolver=IncludedWorkflowDependenciesResolver(),
                             metric_calculation_resolver=IncludedMetricCalculationResolver(),
@@ -995,6 +1015,10 @@ class FlowEngineAssemblyFactory:
                         template_selector=IncludeGroupTemplatesSelector(),
                         instance_collector=MaterializedWorkflowInstancesCollector(),
                         dependency_rebaser=owned_dependency_rebaser,
+                        invocation_planner=WorkflowInvocationPlanner(
+                            invocation_context, condition_evaluator
+                        ),
+                        conditions=condition_evaluator,
                     )
                 ),
                 result_builder=DynamicWorkflowMaterializationBuilder(),

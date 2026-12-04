@@ -11,10 +11,12 @@ from pipeline.tool_registry import ToolRegistry
 from transport.mcp_server_factory import MCPServerFactory
 
 _INSTRUCTIONS = (
-    "Run named workflows with flow_start. Complete the single step returned by "
-    "flow_start or flow_next, then submit its schema-matching output with flow_next. "
-    "Repeat until the response reports completion or failure. Do not inspect other "
-    "tools to run a workflow."
+    "Start with flow_start and submit parent outputs with flow_next. "
+    "Launch each distinct delegation_id concurrently in a native subagent using its exact call; "
+    "reoffers reuse IDs. Each worker must pass its returned child run_id to flow_next. "
+    "Continue independent parent work. Report launch failures in flow_next.delegation_failures "
+    "with delegation_id and reason. On waiting, call flow_next without outputs after the specified "
+    "delay. Continue until your run is terminal."
 )
 
 

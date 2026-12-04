@@ -56,17 +56,81 @@ Start with deterministic parity between the parallel file-review package and the
 
 **Exit check.** A newly authored project workflow delegates through either mode without registration changes. The automated suite, legacy compatibility suites and documentation meet all four Definition of Done checks. Preserve live transcripts, correlated parent and child IDs, overlapping start evidence, per-step child run IDs, elapsed time, turn and token measurement, and original audit directories under the configured ignored artifact location. Report unavailable measurements explicitly.
 
-## Executable checks and baseline
+## Verification
 
-| Check | Command and status |
+| Check | Result |
 | --- | --- |
-| Focused acceptance | `.venv/bin/python -m pytest tests/integration-tests/mcp/parallel_delegation -q --tb=short`. Reproduced **3 passed, 8 failed** before implementation. Five cases fail at parallel-mode parsing, and three fail because direct includes return inline child steps. |
-| Compatibility | `.venv/bin/python -m pytest tests/mcp-server/harness/test_solid_review_bundle_execution.py tests/mcp-server/harness/test_isolated_run_session_handoff.py tests/mcp-server/harness/test_session_delegate_for_each_integration.py tests/mcp-server/harness/test_session_delegate_capabilities_integration.py tests/integration-tests/hooks/stop --ignore-glob='*live.py' -q --tb=short`. Baseline **38 passed**, including all three production Stop transport cases with their loopback provider. |
-| Root non-live | `mise run test`. All root suites are required at delivery. The first suite passed (1,105 tests and 468 subtests). The second stopped the task on one entry-point ledger failure because the existing active `skills/code-review/SKILL.md` differs from the expected empty active skill set. Later root suites did not run in this baseline. |
-| Lint | `mise run lint:check`. The planning baseline reported two import-order failures in `tests/evaluation/prepare/`. |
-| Configured host | Add the SPEC-080 suite to the existing live protocol harness, using the same CLI selectors as `tests/integration-tests/hooks/stop/test_production_child_stop_live.py`. Run the new cases using `.venv/bin/python -m pytest --protocol --model <configured-profile> --case <SPEC-080-case> <new-live-test-path>`. Verify session, subagent and nesting in the configured host. Live evidence is pending implementation. |
-| Installed package | Run `mise run release:check` from the eventual clean release checkout, then record the installed workflow discovery and execution evidence. |
+| Invocation planning | The phase-one parser, include, configuration, and compatibility command passed 137 tests and 16 subtests. The planner tests reload a serialized definition and compare exact invocation IDs, source order, and typed inputs. |
+| Linked run and reconciliation | The production-process tests cover normal and isolated parent admission, concurrent claims after the original MCP process exits, invalid claims, recovery with a failed attempt, typed results, and ordered publication. |
+| Session and native dispatch | The phase-four compatibility run passed 67 tests. Later acceptance adds explicit capability failure, bounded native slots, report feedback, text and flat rendering, and in-flight Stop for the configured nested run. |
+| Final focused suites | 92 passed across delegation, parser and include handling, existing bundled reviews, the review artifact reader, and release-smoke tests. |
+| Bundled parity | Five tests compare exact rule reports, observations, scores and provenance from the canonical inline and parallel bundles. The fixture supplies an unwritten prospective source with repeated labels and a file-scope rule. Empty input preserves the file-scope result. Missing, corrupt, or unreadable terminal artifacts retry only the affected rule. |
+| Installed bundle | The copied-package tests and the Desktop-interpreter release smoke passed. The smoke discovers `solid-file-review-parallel` by ID, imports its detached supervisor, and drives a linked child from the installed MCP server through its join. |
+| Root release | `mise run release:check` passed on December 3, 2026. The release lint task, all five non-live test groups and the installed-package smoke check completed in 313.82 seconds. |
+| Formatting | Ruff checks and formatting passed for the changed Python and Markdown files, and `git diff --check` passed. Repository-wide `mise run lint:check` still reports formatting differences in 42 files. All 42 were present on the base and are outside this feature diff. |
 
-The existing focused suite’s eight Red cases cover ordinary session/subagent fanout, direct subagent joins, short and batch syntax, session overlap, catalog selection, and session-to-subagent nesting. The remaining work includes exact unit cases, selector/default precedence, attempt-count assertions, real process termination and restart, conflicting claims, duplicate-label audit, premature success, missing capability, queued launch failure, expiry and invalid output, exhaustion with a live sibling, cancellation and deadline, and configured-host evidence. The structured plan labels each of the 30 written cases with the corresponding existing coverage or additional Red work. A test listed in the spec is only verified when its executable assertion runs past the earlier Red boundaries.
+The final focused command was:
 
-Implement one chunk at a time using GPT-6.2 Sol at medium reasoning. Use the repository test conventions, reuse controlled workers and cases under `testSupport/`, and mirror production ownership in new focused suites. Write or extend the failing check first, make it pass, then refactor. The primary session reviews each chunk and runs its exit checks before delegating the next one. Prefer injected read and write roles, use existing factories as composition roots, and apply decorators at gating and transport boundaries where they preserve existing callers.
+```sh
+mise exec -- python -m pytest tests/integration-tests/mcp/parallel_delegation tests/mcp-server/harness/include tests/mcp-server/harness/test_dynamic_workflow_include_loading.py tests/mcp-server/harness/test_solid_review_bundle_execution.py tests/mcp-server/hooks/test_flow_review_result_reader.py tests/scripts/test_release_smoke*.py --ignore-glob='*live.py' -q --tb=short
+```
+
+### Configured host
+
+The configured Codex `gpt-5.6-terra` profile ran with shell, web search,
+connectors and image generation disabled. Each worker could call the scoped
+workflow server’s `flow_start` and `flow_next` and launch authorized native
+descendants. The cases use synthetic workflow packages. Run each case from
+the repository root with the following command. Substitute
+`spec-080:subagent` or `spec-080:nested` for the other cases.
+
+```sh
+mise exec -- python -m pytest --live --protocol --model codex --case spec-080:session -q -s --tb=short
+```
+
+| Case | Result | Elapsed | Model turns | Tokens | Evidence |
+| --- | --- | ---: | ---: | ---: | --- |
+| Automatic sessions | Passed | 31.12 s | 15 | 160,219 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/09c56954baca450bb75b1e986f79b192/case-metrics.json) · [Host correlation](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/session/20261203T054334Z-1c4714c9/host-correlation.json) |
+| Native subagents | Passed | 32.50 s | 18 | 216,258 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/e199ab7e3a264d5aa1f14877faa61501/case-metrics.json) · [Host correlation](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/subagent/20261203T054335Z-2dd4d0b5/host-correlation.json) |
+| Session coordinator with native children | Passed | 49.32 s | 29 | 340,691 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/9a5aeb6acd154561999de1a86faced18/case-metrics.json) · [Host correlation](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/nested/20261203T055121Z-9d52763d/host-correlation.json) · [Active Stop decisions](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/nested/20261203T055121Z-9d52763d/active-stop.json) |
+
+The three captures contain three, three, and four sessions, respectively. The
+overlap check requires both child starts before either completion. The native
+checks match actual spawn results to separate child threads, then verify each
+child's successful `flow_start` and its two `flow_next` submissions under the
+assigned run ID. Both ancestor Stop calls were blocked while a native
+grandchild was active. The owner logs, snapshots and metadata are in the
+saved `flow-run` directories. Each `session-artifacts.txt` points to the raw
+capture used for the displayed measurements.
+
+The initial scoped Codex attempts identified two launcher issues. The two
+workflow tools required explicit per-tool approvals, and the bound Stop hook
+needed the same synthetic state directory as the MCP subprocess. A short
+configured probe passed after both fixes before the three cases were rerun.
+[Probe metrics](../../../../../.solid-coder/.artifacts/test/live-cases/33998634a40c41d5aed15325d4446dab/case-metrics.json)
+
+## Version 1.7.28 follow-up review
+
+The review covered all 208 Python files in the original SPEC-080 change. Regression cases reproduced and then verified nested include ownership, admission at the model-turn limit, and Stop protection for an isolated run driven by an unbound session. Additional checks covered recovery after a supervisor exits between failure and retry, early flat retry, terminal driver retirement, and the ten-second worker registration deadline.
+
+The journal now exposes narrow roles for admission, reads, attempts, publication, and worker selection. Production composition supplies each caller's role. The aggregate SOLID review first reported severe OCP, then severe DRY on an intermediate forwarding façade. The final typed bundle was compliant overall, including OCP, DRY, and LSP. Independent re-review confirmed the production and test-support findings were resolved. [Final journal result](../../../../../.solid-coder/.artifacts/review/spec-080-followup/journal-after/2fb4d7823d4d45f892112d2e7f6b4d17/results/review/result.json)
+
+The final configured Codex run at `b4f8ae07` passed all three cases in 146.37 seconds. A test-only rendezvous proves that both workflows are running before either can finish. Native traces identify each worker and its own `flow_next` submissions.
+
+| Mode | Elapsed | Model turns | Evidence |
+| --- | ---: | ---: | --- |
+| Sessions | 33.41 s | 14 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/637dbe3d391142529ebeb417554af9e6/case-metrics.json) |
+| Subagents | 53.01 s | 21 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/ba146890ec65463d91de8401b9623fbe/case-metrics.json) |
+| Session with nested subagents | 59.93 s | 30 | [Metrics](../../../../../.solid-coder/.artifacts/test/live-cases/f14a5cba29424288b42c854f1a0ba559/case-metrics.json) · [Stop decisions](../../../../../.solid-coder/.artifacts/test/codex/e2e/parallel-workflow-delegation/nested/20261203T165828Z-6ae8ec0b/active-stop.json) |
+
+The Python shell-write guard was verified with raw `exec_command` and normalized `Bash` payloads through the packaged hook. The YAML loader was checked by running both the flow and block forms of `execution.mode` through production MCP. Both forms yielded the same two workflow offers and the same independent parent step.
+
+The final `mise run release:check` passed in 324.09 seconds, including release lint, all five non-live test groups, and the installed-package check. Ruff lint and formatting passed for the changed paths. The separate repository-wide formatting check reported the same 42 baseline files, none in the release diff.
+
+### Planning baseline
+
+- The original delegation suite had 3 passing and 8 failing cases. The failures
+  were at parallel-mode parsing or inline expansion.
+- The planning root test reached an existing active-skill entry-point ledger
+  failure after the first test group passed. Planning lint reported two
+  import-order failures under `tests/evaluation/prepare/`.

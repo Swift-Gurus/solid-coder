@@ -69,3 +69,46 @@ class TestCodexWorkflowStopLaunch:
             hook["timeout"] == registration["hooks"]["Stop"][0]["hooks"][0]["timeout"]
         )
         assert set(settings["hooks"]) == {"Stop"}
+
+    def test_linked_session_enables_only_scoped_native_and_workflow_tools(
+        self, review_clients
+    ):
+        config = SolidCoderConfig.model_validate(
+            {"llm": {"backend": "codex", "model": "offline-fixture"}}
+        )
+        strategy = select_strategy(config_loader=lambda: config)
+        runner = strategy.make_linked_runner(
+            run_id="linked-workflow",
+            mcp_config=json.dumps(
+                {
+                    "mcpServers": {
+                        "solid-coder-flow-engine": {
+                            "command": sys.executable,
+                            "args": ["flow_engine/server.py"],
+                        }
+                    }
+                }
+            ),
+            allowed_tools="mcp__solid-coder-flow-engine__flow_start,mcp__solid-coder-flow-engine__flow_next",
+            cwd=str(review_clients),
+            native_subagent_limit=2,
+        )
+
+        received = json.loads(runner.run("Offline scope check", timeout=10))
+        arguments = received["arguments"]
+        settings = codex_effective_configuration(arguments, {})
+
+        assert arguments[arguments.index("--sandbox") + 1] == "read-only"
+        assert "--dangerously-bypass-approvals-and-sandbox" not in arguments
+        assert settings["agents"] == {"enabled": True, "max_threads": 2}
+        assert settings["features"]["multi_agent"] is True
+        assert settings["features"]["shell_tool"] is False
+        assert settings["features"]["apps"] is False
+        assert settings["features"]["image_generation"] is False
+        assert set(settings["mcp_servers"]) == {"solid-coder-flow-engine"}
+        assert set(settings["hooks"]) == {"Stop"}
+        assert settings["web_search"] == "disabled"
+        assert settings["mcp_servers"]["solid-coder-flow-engine"]["enabled_tools"] == [
+            "flow_start",
+            "flow_next",
+        ]

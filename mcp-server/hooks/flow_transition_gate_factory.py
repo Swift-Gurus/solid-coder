@@ -54,6 +54,24 @@ class FlowTransitionGateFactory:
         from harness.condition.condition_serializer_factory import (
             make_condition_serializer,
         )
+        from harness.delegation.delegation_attempt_state_projector import (
+            DelegationAttemptStateProjector,
+        )
+        from harness.delegation.delegation_driver_store_factory import (
+            DelegationDriverStoreFactory,
+        )
+        from harness.delegation.delegation_journal_factory import (
+            DelegationJournalFactory,
+        )
+        from harness.delegation.delegation_retry_policy import (
+            DELEGATION_MAX_ATTEMPTS,
+            DelegationRetryPolicy,
+        )
+        from harness.delegation.delegation_run_paths_factory import (
+            DelegationRunPathsFactory,
+        )
+        from harness.delegation.delegation_state_reader import DelegationStateReader
+        from harness.delegation.linked_run_lookup import LinkedRunLookup
         from harness.flow.flow_file_resolver import FlowFileResolver
         from harness.flow.flow_status_reader import FlowStatusReader
         from harness.flow.flow_validation_error_factory import (
@@ -68,6 +86,7 @@ class FlowTransitionGateFactory:
         from harness.path.path_checking import PathChecker
         from harness.project_context import McpRequestContextProjectDirectoryReader
         from harness.rule.rule_run_finalizer_factory import RuleRunFinalizerFactory
+        from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
         from harness.run.active_run_locator import ActiveRunLocator
         from harness.run.active_run_pointer_store import ActiveRunPointerStore
         from harness.run.run_completion_checker import RunCompletionChecker
@@ -80,6 +99,7 @@ class FlowTransitionGateFactory:
             SessionScopedActivePathResolver,
         )
         from harness.session.static_session_id_reader import StaticSessionIdReader
+        from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
         from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
         from harness.workflow.workflow_context_values_mapper import (
             WorkflowContextValuesMapper,
@@ -105,15 +125,31 @@ class FlowTransitionGateFactory:
                 session_id_reader=StaticSessionIdReader(self._session_id)
             )
         )
-        run_locator = ActiveRunLocator(
-            base_dir_resolver=self._base_dir_resolver or RunsBaseDirResolver(),
-            active_run=active_run,
-        )
         workflow_catalog = WorkflowCatalogFactory().make()
         project_directory = McpRequestContextProjectDirectoryReader(
             session_reader=StaticSessionIdReader(self._session_id),
             session_project_directory=SessionProjectDirectoryReader(
                 SessionProjectContextPathResolver(root_directory=DEFAULT_SESSION_ROOT)
+            ),
+        )
+        runs = self._base_dir_resolver or RunsBaseDirResolver()
+        journal = DelegationJournalFactory().make()
+        delegation_state = DelegationStateReader(
+            runs,
+            journal.records,
+            journal.owner_state,
+            DelegationAttemptStateProjector(
+                DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
+            ),
+        )
+        run_locator = ActiveRunLocator(
+            base_dir_resolver=runs,
+            active_run=active_run,
+            locations=ActiveRunLocationAssembler(),
+            linked_runs=LinkedRunLookup(
+                journal.records,
+                DelegationRunPathsFactory().make(),
+                project_directory,
             ),
         )
         assembly = FlowEngineAssemblyFactory().build(
@@ -139,6 +175,10 @@ class FlowTransitionGateFactory:
             catalog_scope=workflow_catalog,
         )
         completion_checker = RunCompletionChecker(
+            delegations=delegation_state,
+            driver_retirement=DelegationDriverStoreFactory().make(
+                runs, StaticSessionIdReader(self._session_id)
+            ),
             event_appender=assembly.event_appender,
             active_run=active_run,
             exhaustion_evaluator=AttemptExhaustionEvaluator(),
@@ -153,9 +193,10 @@ class FlowTransitionGateFactory:
         )
         status_reader = FlowStatusReader(
             run_locator=run_locator,
-            metadata_store=RunMetadataStore(),
+            metadata_store=RunMetadataStore(POSIXAtomicFileWriter()),
             flow_loader=resolving_flow_loader,
             run_snapshot_resolver=RunSnapshotResolver(
+                delegations=delegation_state,
                 event_replayer=assembly.event_replayer,
                 context_builder=RunContextBuilder(
                     values_mapper=WorkflowContextValuesMapper()

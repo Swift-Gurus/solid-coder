@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from harness.collection.collection_metric_derivation_projection import (
     CollectionMetricDerivationProjection,
 )
+from harness.delegation.delegation_run_state import DelegationRunState
 from harness.include.included_workflow_step_completion import (
     IncludedWorkflowStepCompletion,
 )
@@ -43,4 +44,8 @@ class RunState:
         str,
         CollectionMetricDerivationProjection,
     ] = field(default_factory=dict)
-    error: str | None = None
+    delegation_id: str | None = None
+    run_id: str | None = None
+    started_at: float | None = None
+    terminal_reason: str | None = None
+    delegations: DelegationRunState = field(default_factory=DelegationRunState)

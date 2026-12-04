@@ -17,6 +17,7 @@ from findings.review_severity import ReviewSeverity
 from flow_review_result_reader import FlowReviewResultReader
 from harness.metric.rule_metric_decision import RuleMetricDecision
 from harness.review.review_result import ReviewResult
+from harness.review.review_result_artifact_reader import ReviewResultArtifactReader
 from harness.rule.rule_exception_decision import RuleExceptionDecision
 from harness.rule.rule_review_provenance import RuleReviewProvenance
 from harness.rule.rule_review_result import RuleReviewResult
@@ -36,7 +37,9 @@ class TestFlowReviewResultReader(unittest.TestCase):
         self.runs_root = Path(temporary.name)
         self.base_directory = MagicMock()
         self.base_directory.resolve.return_value = self.runs_root
-        self.sut = FlowReviewResultReader(self.base_directory)
+        self.sut = FlowReviewResultReader(
+            self.base_directory, ReviewResultArtifactReader()
+        )
 
     def test_reads_typed_aggregate_result(self) -> None:
         expected = self._result()

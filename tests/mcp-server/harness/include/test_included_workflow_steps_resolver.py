@@ -21,6 +21,9 @@ from harness.include.included_workflow_dependencies_resolver import (
     IncludedWorkflowDependenciesResolver,
 )
 from harness.include.included_workflow_instance import IncludedWorkflowInstance
+from harness.include.included_workflow_invocation_context_builder import (
+    IncludedWorkflowInvocationContextBuilder,
+)
 from harness.include.included_workflow_step_identities import (
     IncludedWorkflowStepIdentities,
 )
@@ -76,7 +79,9 @@ solid-description: Verifies that every materialized child step retains its ownin
 class TestIncludedWorkflowStepsResolver(unittest.TestCase):
     def test_associates_each_child_step_with_its_source_item(self) -> None:
         sut = IncludedWorkflowStepsResolver(
-            input_resolver=StubInputResolver(),
+            invocation_context=IncludedWorkflowInvocationContextBuilder(
+                StubInputResolver()
+            ),
             identity_resolver=IncludedWorkflowStepIdentityResolver(),
             dependency_resolver=IncludedWorkflowDependenciesResolver(),
             metric_calculation_resolver=IncludedMetricCalculationResolver(),
@@ -168,7 +173,9 @@ class TestIncludedWorkflowStepsResolver(unittest.TestCase):
             expected="struct",
         )
         sut = IncludedWorkflowStepsResolver(
-            input_resolver=StubInputResolver(),
+            invocation_context=IncludedWorkflowInvocationContextBuilder(
+                StubInputResolver()
+            ),
             identity_resolver=IncludedWorkflowStepIdentityResolver(),
             dependency_resolver=IncludedWorkflowDependenciesResolver(),
             metric_calculation_resolver=IncludedMetricCalculationResolver(),
@@ -203,7 +210,9 @@ class TestIncludedWorkflowStepsResolver(unittest.TestCase):
 
     def test_rebases_collection_metric_source_to_instance_local_identity(self) -> None:
         sut = IncludedWorkflowStepsResolver(
-            input_resolver=StubInputResolver(),
+            invocation_context=IncludedWorkflowInvocationContextBuilder(
+                StubInputResolver()
+            ),
             identity_resolver=IncludedWorkflowStepIdentityResolver(),
             dependency_resolver=IncludedWorkflowDependenciesResolver(),
             metric_calculation_resolver=IncludedMetricCalculationResolver(),

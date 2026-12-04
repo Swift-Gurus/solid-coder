@@ -12,6 +12,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str((Path(__file__).resolve().parents[4]) / "mcp-server"))
 
+from harness.delegation.worker_mode import WorkerMode
 from harness.expression.inline_group_source_resolver import InlineGroupSourceResolver
 from harness.flow.flow_validation_error import FlowValidationError
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
@@ -47,6 +48,9 @@ from harness.include.nested_include_resolution_merger import (
 )
 from harness.include.path_include_entry_reader import PathIncludeEntryReader
 from harness.include.path_include_source_resolver import PathIncludeSourceResolver
+from harness.include.workflow_include_policy_resolver import (
+    WorkflowIncludePolicyResolver,
+)
 from harness.include.workflow_include_runtime_parser import WorkflowIncludeRuntimeParser
 from harness.iteration.for_each_reference_parser import ForEachReferenceParser
 from harness.path.path_builder import PathBuilder
@@ -172,7 +176,8 @@ def _make_resolver(loader: StubFileLoader) -> IncludeResolver:
         traverser=IncludeTraverser(
             source_resolver=source_resolver,
             expansion_preparer=IncludeSourceExpansionPreparer(
-                IncludeCycleGuard(error_factory)
+                IncludeCycleGuard(error_factory),
+                WorkflowIncludePolicyResolver(lambda: WorkerMode.SESSION),
             ),
             nested_qualifier=NestedIncludeQualifier(
                 step_qualifier=StepQualifier(

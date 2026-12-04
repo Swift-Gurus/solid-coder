@@ -1,55 +1,45 @@
-"""
-solid-name: test_active_run_locator
-solid-category: unit-test
-solid-spec: [SPEC-031]
-solid-description: Tests deriving the active run's directory and file paths from its id.
-"""
-
 from __future__ import annotations
 
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
 sys.path.insert(0, str((Path(__file__).resolve().parents[4]) / "mcp-server"))
 
+from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
 from harness.run.active_run_locator import ActiveRunLocator
 from harness.run.active_run_pointer_store import ActiveRunPointerStore
+from harness.run.active_run_pointer_storing import ActiveRunPointerStoring
+from harness.run.runs_base_dir_resolving import RunsBaseDirResolving
 from harness.session.session_scoped_active_path_resolver import (
     SessionScopedActivePathResolver,
 )
 from harness.session.static_session_id_reader import StaticSessionIdReader
 
-
-class StubBaseDirResolver:
-    def __init__(self, base_dir: Path) -> None:
-        self._base_dir = base_dir
-
-    def resolve(self) -> Path:
-        return self._base_dir
-
-
-class StubActiveRunPointer:
-    def __init__(self, run_id: str) -> None:
-        self._run_id = run_id
-
-    def read(self, base_dir: Path) -> str:
-        return self._run_id
-
-    def write(self, base_dir: Path, run_id: str) -> None:
-        raise NotImplementedError
-
-    def delete(self, base_dir: Path) -> None:
-        raise NotImplementedError
+"""
+solid-name: TestActiveRunLocator
+solid-category: unit-test
+solid-spec: [SPEC-080]
+solid-description: Verifies active, isolated, and missing workflow run locations.
+"""
 
 
 class TestActiveRunLocator(unittest.TestCase):
+    def setUp(self) -> None:
+        self._locations = ActiveRunLocationAssembler()
+
     def test_locates_run_dir_and_file_paths_from_active_run_id(self):
         base_dir = Path("/runs")
         sut = ActiveRunLocator(
-            base_dir_resolver=StubBaseDirResolver(base_dir),
-            active_run=StubActiveRunPointer("run-123"),
+            locations=self._locations,
+            base_dir_resolver=Mock(
+                spec=RunsBaseDirResolving, **{"resolve.return_value": base_dir}
+            ),
+            active_run=Mock(
+                spec=ActiveRunPointerStoring, **{"read.return_value": "run-123"}
+            ),
         )
 
         location = sut.locate()
@@ -76,7 +66,10 @@ class TestActiveRunLocator(unittest.TestCase):
             )
             active_run.write(isolated_dir, "run-abc")
             sut = ActiveRunLocator(
-                base_dir_resolver=StubBaseDirResolver(base_dir),
+                locations=self._locations,
+                base_dir_resolver=Mock(
+                    spec=RunsBaseDirResolving, **{"resolve.return_value": base_dir}
+                ),
                 active_run=active_run,
             )
 
@@ -107,7 +100,10 @@ class TestActiveRunLocator(unittest.TestCase):
                 )
             )
             sut = ActiveRunLocator(
-                base_dir_resolver=StubBaseDirResolver(base_dir),
+                locations=self._locations,
+                base_dir_resolver=Mock(
+                    spec=RunsBaseDirResolving, **{"resolve.return_value": base_dir}
+                ),
                 active_run=child_pointer,
             )
 
@@ -120,8 +116,11 @@ class TestActiveRunLocator(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             base_dir = Path(tmp)
             sut = ActiveRunLocator(
-                base_dir_resolver=StubBaseDirResolver(base_dir),
-                active_run=StubActiveRunPointer("main-run"),
+                locations=self._locations,
+                base_dir_resolver=Mock(
+                    spec=RunsBaseDirResolving, **{"resolve.return_value": base_dir}
+                ),
+                active_run=ActiveRunPointerStore(),
             )
 
             with self.assertRaises(FileNotFoundError):

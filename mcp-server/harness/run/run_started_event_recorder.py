@@ -15,7 +15,14 @@ class RunStartedEventRecorder(RunStartedEventLogging):
     def __init__(self, event_appender: EventAppending) -> None:
         self._event_appender = event_appender
 
-    def record(self, events_path: str, run_id: str, flow_name: str) -> None:
-        self._event_appender.append(
-            events_path, "run_started", {"run_id": run_id, "flow": flow_name}
-        )
+    def record(
+        self,
+        events_path: str,
+        run_id: str,
+        flow_name: str,
+        delegation_id: str | None = None,
+    ) -> None:
+        payload = {"run_id": run_id, "flow": flow_name}
+        if delegation_id is not None:
+            payload["delegation_id"] = delegation_id
+        self._event_appender.append(events_path, "run_started", payload)

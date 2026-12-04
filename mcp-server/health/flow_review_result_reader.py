@@ -3,11 +3,9 @@
 from pathlib import Path
 
 from harness.review.review_result import ReviewResult
+from harness.review.review_result_artifact_reader import ReviewResultArtifactReading
 from harness.run.isolated_run_paths import ISOLATED_RUNS_DIRNAME
 from harness.run.runs_base_dir_resolving import RunsBaseDirResolving
-
-_RESULT_PATH = Path("results") / "review" / "result.json"
-
 
 """
 solid-name: FlowReviewResultReader
@@ -18,16 +16,16 @@ solid-description: Loads and validates the aggregate review result for one ident
 
 
 class FlowReviewResultReader:
-    def __init__(self, base_directory: RunsBaseDirResolving) -> None:
+    def __init__(
+        self,
+        base_directory: RunsBaseDirResolving,
+        artifacts: ReviewResultArtifactReading,
+    ) -> None:
         self._base_directory = base_directory
+        self._artifacts = artifacts
 
     def read(self, run_id: str) -> ReviewResult:
         if not run_id or Path(run_id).name != run_id:
             raise ValueError("Run ID must be a non-empty path component")
-        result_path = (
-            self._base_directory.resolve()
-            / ISOLATED_RUNS_DIRNAME
-            / run_id
-            / _RESULT_PATH
-        )
-        return ReviewResult.model_validate_json(result_path.read_text(encoding="utf-8"))
+        run_directory = self._base_directory.resolve() / ISOLATED_RUNS_DIRNAME / run_id
+        return self._artifacts.read(run_directory)

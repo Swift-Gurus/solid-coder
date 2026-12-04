@@ -2,8 +2,10 @@
 
 from dataclasses import replace
 
+from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
 from harness.include.include_resolution import IncludeResolution
 from harness.include.include_resolution_merging import IncludeResolutionMerging
+from harness.include.include_source import IncludeSource
 from harness.include.include_source_expansion_preparing import (
     IncludeSourceExpansionPreparing,
 )
@@ -52,12 +54,35 @@ class IncludeTraverser(IncludeTraversing):
                 resolution = self._resolution_merger.append_step(resolution, entry)
                 continue
             nested_context = self._expansion_preparer.prepare(source, context)
-            source = replace(source, runtime=nested_context.runtime)
-            nested = self.traverse(source.steps, search_paths, nested_context)
-            qualified = self._nested_qualifier.qualify(source.alias, nested)
+            source = self._resolve_boundary(source, nested_context)
+            if source.delegation is None:
+                nested = self.traverse(source.steps, search_paths, nested_context)
+                qualified = self._nested_qualifier.qualify(source.alias, nested)
+            else:
+                qualified = IncludeResolution()
             resolution = self._resolution_merger.merge(
                 resolution,
                 source,
                 qualified,
             )
         return resolution
+
+    def _resolve_boundary(
+        self, source: IncludeSource, context: IncludeTraversalContext
+    ) -> IncludeSource:
+        mode = context.runtime.delegate
+        delegation = (
+            WorkflowDelegationTarget(
+                flow=source.selection,
+                source_path=source.source_path,
+                workflow_id=source.workflow_id,
+                worker_mode=mode,
+                ancestor_identities=tuple(context.ancestor_identities),
+                ancestor_labels=tuple(context.ancestor_labels),
+            )
+            if mode is not None
+            and source.selection is not None
+            and source.source_path is not None
+            else None
+        )
+        return replace(source, runtime=context.runtime, delegation=delegation)

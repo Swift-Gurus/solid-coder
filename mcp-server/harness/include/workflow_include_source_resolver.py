@@ -71,6 +71,7 @@ class WorkflowIncludeSourceResolver:
             identity=source_path,
             label=workflow_id,
             source_path=source_path,
+            selection=workflow_id,
             workflow_id=workflow_id,
             rule_workflow=(
                 IncludedRuleWorkflow(

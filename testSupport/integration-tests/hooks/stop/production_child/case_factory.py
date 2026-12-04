@@ -6,6 +6,7 @@ from pathlib import Path
 from string import Template
 
 from harness.project_context import ProjectDirectory
+from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
 from harness.run.active_run_locator import ActiveRunLocator
 from harness.run.active_run_pointer_store import ActiveRunPointerStore
 from harness.run.flow_run_orchestrator_factory import FlowRunOrchestratorFactory
@@ -51,7 +52,9 @@ class ProductionStopCaseFactory:
                     / "testSupport/integration-tests/hooks/stop/production_child/fixtures/fixture-1/instruction.md"
                 ).read_text()
             ),
-            locator=ActiveRunLocator(runs, ActiveRunPointerStore()),
+            locator=ActiveRunLocator(
+                runs, ActiveRunPointerStore(), ActiveRunLocationAssembler()
+            ),
             preserve=WorkflowRunDirectoryPreserver(
                 ArtifactTreeAssertions(assertions).verify
             ).preserve,

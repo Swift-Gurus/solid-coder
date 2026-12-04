@@ -1,0 +1,36 @@
+{
+  "defaults": {
+    "category": "live_protocol_debug",
+    "contract": "tests/integration-tests/mcp/parallel_delegation/test_configured_delegation_live.py:TestConfiguredDelegationLive",
+    "method": "test_configured_host_contract",
+    "backends": [
+      "codex"
+    ]
+  },
+  "cases": [
+    {
+      "id": "spec-080:session",
+      "arguments": {
+        "mode": "session"
+      }
+    },
+    {
+      "id": "spec-080:subagent",
+      "arguments": {
+        "mode": "subagent"
+      }
+    },
+    {
+      "id": "spec-080:nested",
+      "arguments": {
+        "mode": "nested"
+      }
+    },
+    {
+      "id": "spec-080:probe",
+      "arguments": {
+        "mode": "probe"
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from harness.condition.condition_declaration import ConditionDeclaration
+from harness.delegation.worker_mode import WorkerMode
 from harness.iteration.for_each_declaration import ForEachDeclaration
 from harness.workflow.workflow_execution_mode import WorkflowExecutionMode
 from harness.workflow.workflow_input_binding import WorkflowInputBinding
@@ -28,3 +29,4 @@ class WorkflowIncludeRuntime:
     presentation: WorkflowPresentationMode = WorkflowPresentationMode.INDIVIDUAL
     execution_declared: bool = False
     presentation_declared: bool = False
+    delegate: WorkerMode | None = None

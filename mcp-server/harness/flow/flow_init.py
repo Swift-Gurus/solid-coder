@@ -19,3 +19,4 @@ class FlowInit:
     location: ActiveRunLocation
     effective_base_dir: Path
     flow_def: FlowDef
+    bound_params: dict | None = None

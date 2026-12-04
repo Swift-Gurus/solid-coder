@@ -38,6 +38,10 @@ class WorkflowYamlSerializer(WorkflowYamlSerializing):
     def serialize(self, flow_def: FlowDef) -> str:
         snapshot = self._snapshot_converter.convert(flow_def)
         self._condition_field_rewriter.rewrite(snapshot, flow_def.condition)
+        if flow_def.outputs:
+            snapshot["outputs"] = self._output_serializer.serialize(flow_def.outputs)
+        else:
+            snapshot.pop("outputs", None)
 
         serialized_steps = snapshot["steps"]
         for index in range(len(flow_def.steps)):

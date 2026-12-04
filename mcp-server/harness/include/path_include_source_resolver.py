@@ -79,6 +79,7 @@ class PathIncludeSourceResolver:
             identity=source_path,
             label=source_path,
             source_path=source_path,
+            selection=source_path,
             workflow_id=resource.content.get("id"),
             outputs=self._output_parser.parse(
                 resource.content.get("outputs"),

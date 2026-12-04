@@ -3,10 +3,8 @@
 from pathlib import Path
 
 from harness.review.review_result import ReviewResult
+from harness.review.review_result_path import REVIEW_RESULT_PATH
 from harness.review.review_result_persisting import ReviewResultPersisting
-
-_RESULT_PATH = Path("results") / "review" / "result.json"
-
 
 """
 solid-name: ReviewResultPersister
@@ -22,7 +20,7 @@ class ReviewResultPersister(ReviewResultPersisting):
         run_directory: Path,
         result: ReviewResult,
     ) -> None:
-        result_path = run_directory / _RESULT_PATH
+        result_path = run_directory / REVIEW_RESULT_PATH
         result_path.parent.mkdir(parents=True, exist_ok=True)
         result_path.write_text(
             result.model_dump_json(indent=2),

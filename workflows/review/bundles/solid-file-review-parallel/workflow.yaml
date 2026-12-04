@@ -1,0 +1,24 @@
+id: solid-file-review-parallel
+name: SOLID File Review Parallel
+description: Prepares one file and delegates each eligible canonical rule invocation.
+max_turns: 500
+
+steps:
+  - id: prepare_review
+    type: operation
+    operation: review.prepare
+    with:
+      target: "{{params.target}}"
+      context_sources: "{{params.context_sources}}"
+
+  - include:
+      rules: all
+    as: rule_reviews
+    execution:
+      mode: parallel
+    depends_on: [prepare_review]
+    for_each: "{{steps.prepare_review.outputs.units}}"
+    with:
+      review_file: "{{steps.prepare_review.outputs.review_file}}"
+      review_unit: "{{item}}"
+      source_context: "{{steps.prepare_review.outputs.source_context}}"

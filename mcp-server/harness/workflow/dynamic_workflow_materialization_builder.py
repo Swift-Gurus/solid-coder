@@ -27,6 +27,9 @@ class DynamicWorkflowMaterializationBuilder(DynamicWorkflowMaterializationBuildi
     ) -> DynamicWorkflowMaterialization:
         return DynamicWorkflowMaterialization(
             steps=[step for tree in trees for step in tree.steps],
+            invocations=[
+                invocation for tree in trees for invocation in tree.invocations
+            ],
             groups=[group for tree in trees for group in tree.groups],
             authored_group_aliases={group.alias for group in hierarchy.groups},
             authored_member_ids={

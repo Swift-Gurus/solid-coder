@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from harness.condition.condition_serializing import ConditionSerializing
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparing
 from harness.flow.flow_loading import FlowLoading
 from harness.flow.flow_status_reading import FlowStatusReading
 from harness.flow.flow_status_result import FlowStatusResult
@@ -32,6 +33,7 @@ class FlowStatusReader(FlowStatusReading):
         run_snapshot_resolver: RunSnapshotResolving,
         condition_serializer: ConditionSerializing,
         event_replayer: EventReplaying,
+        entry: DelegationEntryPreparing | None = None,
     ) -> None:
         self._run_locator = run_locator
         self._metadata_store = metadata_store
@@ -39,6 +41,7 @@ class FlowStatusReader(FlowStatusReading):
         self._run_snapshot_resolver = run_snapshot_resolver
         self._condition_serializer = condition_serializer
         self._event_replayer = event_replayer
+        self._entry = entry
 
     def flow_status(self, run_id: str | None = None) -> FlowStatusResult:
         try:
@@ -58,12 +61,12 @@ class FlowStatusReader(FlowStatusReading):
         try:
             return self._read_status(location)
         except Exception as error:
-            if run_id is not None:
+            if run_id is not None and not location.linked:
                 try:
                     state = self._event_replayer.replay(location.events_path)
                 except Exception as replay_error:
                     raise error from replay_error
-                if state.status == "failed" and state.error is not None:
+                if state.status == "failed" and state.terminal_reason is not None:
                     return FlowStatusResult(
                         flow="",
                         run_id=location.run_id,
@@ -73,7 +76,7 @@ class FlowStatusReader(FlowStatusReading):
                         completed=list(state.completed),
                         running=list(state.running),
                         pending=[],
-                        error=state.error,
+                        error=state.terminal_reason,
                     )
             raise
 
@@ -82,6 +85,8 @@ class FlowStatusReader(FlowStatusReading):
         metadata = self._metadata_store.read(location.run_dir)
 
         try:
+            if self._entry is not None:
+                self._entry.prepare(location, flow_def)
             snapshot = self._run_snapshot_resolver.resolve(
                 location.events_path,
                 flow_def,
@@ -122,7 +127,11 @@ class FlowStatusReader(FlowStatusReading):
         return FlowStatusResult(
             flow=flow_def.name,
             run_id=location.run_id,
-            status=snapshot.run_state.status,
+            status=(
+                snapshot.run_state.delegations.closure.status
+                if snapshot.run_state.delegations.closure is not None
+                else snapshot.run_state.status
+            ),
             turn_count=snapshot.run_state.turn_count,
             max_turns=flow_def.max_turns,
             completed=list(snapshot.run_state.completed.keys()),
@@ -144,5 +153,9 @@ class FlowStatusReader(FlowStatusReading):
                 for skip in snapshot.run_state.skipped_instances.values()
             ],
             workflow_condition=workflow_condition,
-            error=snapshot.run_state.error,
+            error=(
+                snapshot.run_state.delegations.closure.reason
+                if snapshot.run_state.delegations.closure is not None
+                else snapshot.run_state.terminal_reason
+            ),
         )

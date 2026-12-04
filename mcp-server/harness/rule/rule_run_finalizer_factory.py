@@ -1,13 +1,16 @@
 """Composes deterministic executable-rule finalization dependencies."""
 
+from harness.delegation.delegated_rule_result_reader import DelegatedRuleResultReader
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.metric.metric_band_matcher import MetricBandMatcher
 from harness.metric.metric_scoring_evaluator import MetricScoringEvaluator
 from harness.metric.rule_metric_submission import RuleMetricSubmission
+from harness.review.review_result_artifact_reader import ReviewResultArtifactReader
 from harness.review.review_result_builder import ReviewResultBuilder
 from harness.review.review_result_persister import ReviewResultPersister
 from harness.review.review_run_finalizer import ReviewRunFinalizer
 from harness.review.worst_review_severity_selector import WorstReviewSeveritySelector
+from harness.rule.finalized_rule_result_publisher import FinalizedRuleResultPublisher
 from harness.rule.rule_assessment_observations_decoder import (
     RuleAssessmentObservationsDecoder,
 )
@@ -45,6 +48,9 @@ class RuleRunFinalizerFactory:
     ) -> RunCompletionFinalizing:
         error_factory = FlowValidationErrorFactory()
         severity_selector = WorstReviewSeveritySelector()
+        publication = FinalizedRuleResultPublisher(
+            RuleReviewResultPersister(), RuleResultEventPublisher(event_appender)
+        )
         rule_finalizer = RuleRunFinalizer(
             observation_collector=RuleObservationCollector(
                 outputs_resolver=CompletedStepOutputsResolver(error_factory),
@@ -62,17 +68,27 @@ class RuleRunFinalizerFactory:
                 scorer=MetricScoringEvaluator(MetricBandMatcher()),
                 severity_selector=severity_selector,
             ),
-            result_persister=RuleReviewResultPersister(),
-            event_publisher=RuleResultEventPublisher(event_appender),
+            publication=publication,
         )
         return ReviewRunFinalizer(
-            instances_resolver=RuleExecutionInstancesResolver(
-                RuleExecutionCompletionEvaluator(),
-                ReviewUnitSourceIdentityResolver(
-                    PydanticModelDecoder(NormalizedReviewUnit)
-                ),
-            ),
+            instances_resolver=self._instances(),
+            publication=publication,
             rule_finalizer=rule_finalizer,
             result_builder=ReviewResultBuilder(severity_selector),
             result_persister=ReviewResultPersister(),
+        )
+
+    def delegated_results(self) -> DelegatedRuleResultReader:
+        return DelegatedRuleResultReader(
+            ReviewResultArtifactReader(), self._identities(), self._instances()
+        )
+
+    def _identities(self) -> ReviewUnitSourceIdentityResolver:
+        return ReviewUnitSourceIdentityResolver(
+            PydanticModelDecoder(NormalizedReviewUnit)
+        )
+
+    def _instances(self) -> RuleExecutionInstancesResolver:
+        return RuleExecutionInstancesResolver(
+            RuleExecutionCompletionEvaluator(), self._identities()
         )

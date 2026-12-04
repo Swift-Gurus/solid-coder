@@ -31,6 +31,7 @@ class CodexCommandBuilder:
         tool_output_token_limit: int = DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT,
         allowed_tools: str = "",
         hook_arguments: CodexHookArgumentBuilding | None = None,
+        native_subagent_limit: int | None = None,
     ) -> None:
         self._model = model
         self._mcp_config = mcp_config
@@ -38,6 +39,7 @@ class CodexCommandBuilder:
         self._tool_output_token_limit = tool_output_token_limit
         self._allowed_tools = allowed_tools
         self._hook_arguments = hook_arguments
+        self._native_subagent_limit = native_subagent_limit
 
     def build(self, result_path: Path) -> list:
         """Return the codex exec command, parameterized by output file path."""
@@ -45,7 +47,7 @@ class CodexCommandBuilder:
             "codex",
             "exec",
             "--json",
-            "--dangerously-bypass-approvals-and-sandbox",
+            *self._execution_policy(),
             "--dangerously-bypass-hook-trust",
             "--skip-git-repo-check",
             "--ignore-user-config",
@@ -68,3 +70,35 @@ class CodexCommandBuilder:
         if self._model:
             cmd += ["--model", self._model]
         return cmd
+
+    def _execution_policy(self) -> list[str]:
+        if self._native_subagent_limit is None:
+            return ["--dangerously-bypass-approvals-and-sandbox"]
+        return [
+            "--sandbox",
+            "read-only",
+            "-c",
+            'approval_policy="never"',
+            "-c",
+            "features.shell_tool=false",
+            "-c",
+            "features.apps=false",
+            "-c",
+            "features.image_generation=false",
+            "-c",
+            "mcp_servers={}",
+            "-c",
+            "hooks={}",
+            "-c",
+            'mcp_servers.solid-coder-flow-engine.tools.flow_start.approval_mode="approve"',
+            "-c",
+            'mcp_servers.solid-coder-flow-engine.tools.flow_next.approval_mode="approve"',
+            "-c",
+            'web_search="disabled"',
+            "-c",
+            "features.multi_agent=true",
+            "-c",
+            "agents.enabled=true",
+            "-c",
+            f"agents.max_threads={self._native_subagent_limit}",
+        ]

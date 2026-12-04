@@ -16,8 +16,16 @@ solid-description: Supports integration verification of workflow stopping.
 
 
 class StopProcessClient(StopCalling):
-    def __init__(self, project: Path, plugin: Path) -> None:
+    def __init__(
+        self,
+        project: Path,
+        plugin: Path,
+        session_id: str = "child",
+        environment: dict[str, str] | None = None,
+    ) -> None:
         self._project = project
+        self._session_id = session_id
+        self._environment = environment or {}
         self._script = plugin / "mcp-server/hooks/on_stop.py"
 
     def stop(
@@ -30,7 +38,7 @@ class StopProcessClient(StopCalling):
             command,
             input=json.dumps(
                 {
-                    "session_id": "child",
+                    "session_id": self._session_id,
                     "cwd": str(self._project),
                     "stop_hook_active": repeated,
                     "transcript_path": str(transcript) if transcript else None,
@@ -43,6 +51,7 @@ class StopProcessClient(StopCalling):
                 **os.environ,
                 "CLAUDE_PROJECT_DIR": str(self._project),
                 "SOLID_CODER_SESSION_TYPE": "workflow",
+                **self._environment,
             },
             timeout=30,
             check=True,

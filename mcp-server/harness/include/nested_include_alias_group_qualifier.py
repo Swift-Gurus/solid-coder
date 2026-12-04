@@ -37,6 +37,7 @@ class NestedIncludeAliasGroupQualifier(IncludeAliasGroupQualifying):
                 else None
             ),
             member_ids=[f"{alias}.{member}" for member in group.member_ids],
+            member_aliases=[f"{alias}.{member}" for member in group.member_aliases],
             depends_on=[
                 self._identity.qualify(
                     alias,

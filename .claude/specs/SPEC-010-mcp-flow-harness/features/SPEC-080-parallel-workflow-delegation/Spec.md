@@ -2,7 +2,7 @@
 number: SPEC-080
 feature: parallel-workflow-delegation
 type: feature
-status: ready
+status: done
 parent: SPEC-010
 blocked-by: []
 blocking: []
@@ -113,10 +113,10 @@ sequenceDiagram
 
 ## Definition of Done
 
-- [ ] The YAML reference documents delegation for ordinary project workflows and links to the bundled file-review example.
-- [ ] The automated acceptance suite is green and the execution plan records the commands, results and any outstanding release checks.
-- [ ] Evidence from the configured host identifies the parent and child runs for session, subagent and nested execution.
-- [ ] The existing aggregate bundle, unlinked isolated runs and legacy delegate steps pass their compatibility suites.
+- [x] The YAML reference documents delegation for ordinary project workflows and links to the bundled file-review example.
+- [x] The automated acceptance suite is green and the execution plan records the commands, results and any outstanding release checks.
+- [x] Evidence from the configured host identifies the parent and child runs for session, subagent and nested execution.
+- [x] The existing aggregate bundle, unlinked isolated runs and legacy delegate steps pass their compatibility suites.
 
 ## Technical Requirements
 

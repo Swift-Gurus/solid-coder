@@ -21,6 +21,7 @@ sys.path.insert(0, str(SKILLS_ROOT / "synthesize-fixes" / "scripts"))
 sys.path.insert(0, str(SKILLS_ROOT / "prepare-review-input" / "scripts"))
 
 from common.mcp_meta import COMPLETE_FLOW_OUTPUT, LARGE_OUTPUT
+from flow_engine.delegation_failure_schema import DELEGATION_FAILURES_SCHEMA
 from pipeline.tool_callables_building import ToolCallablesBuilding
 from pipeline.tool_registry import ToolRegistering
 from stdio.message_transport_running import MessageTransportRunning
@@ -375,6 +376,7 @@ class ApplicationBootstrapper:
             "step's rendered instruction told you to.",
             {
                 "type": "object",
+                "additionalProperties": False,
                 "properties": {
                     "flow": {
                         "type": "string",
@@ -392,6 +394,10 @@ class ApplicationBootstrapper:
                         "description": (
                             "Optional key/value inputs for this run, available to step prompts via '{{params.<key>}}'."
                         ),
+                    },
+                    "delegation_id": {
+                        "type": "string",
+                        "description": "Opaque ID from an issued linked workflow start instruction.",
                     },
                     "isolated": {
                         "type": "boolean",
@@ -424,6 +430,7 @@ class ApplicationBootstrapper:
             {
                 "type": "object",
                 "properties": {
+                    "delegation_failures": DELEGATION_FAILURES_SCHEMA,
                     "outputs": {
                         "type": "object",
                         "description": (

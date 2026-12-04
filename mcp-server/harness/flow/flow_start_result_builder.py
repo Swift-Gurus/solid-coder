@@ -25,4 +25,11 @@ class FlowStartResultBuilder(FlowStartResultBuilding):
                 error=outcome.terminal.error,
                 status=outcome.terminal.status,
             )
-        return FlowStartResult(run_id=run_id, steps=outcome.steps, isolated=isolated)
+        return FlowStartResult(
+            run_id=run_id,
+            steps=outcome.steps,
+            isolated=isolated,
+            status="waiting" if outcome.wait is not None else None,
+            delegations=outcome.delegations,
+            wait=outcome.wait,
+        )

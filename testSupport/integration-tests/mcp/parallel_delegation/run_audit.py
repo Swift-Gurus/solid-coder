@@ -1,19 +1,41 @@
 """Verifies persisted bindings and parent-to-child links."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from parallel_delegation.child_workflow import DelegationChildWorkflow
 from parallel_delegation.project_fixture import DelegationProjectFixture
 
+"""
+solid-name: DelegationRunAudit
+solid-category: unit-test
+solid-spec: [SPEC-080]
+solid-description: Verifies persisted workflow output and binding evidence for a delegated parent run.
+"""
+
 
 class DelegationRunAudit:
-    def __init__(self, project: DelegationProjectFixture, parent_id: str) -> None:
+    def __init__(
+        self,
+        project: DelegationProjectFixture,
+        parent_id: str,
+        read_events: Callable[[Path], list[dict]],
+    ) -> None:
+        self._read_events = read_events
         self._project = project
         self._parent_id = parent_id
 
     def parent_events(self) -> list[dict]:
-        return self._events(self._project.runs / self._parent_id)
+        return self._read_events(self._project.runs / self._parent_id / "events.jsonl")
+
+    def attempt_events(self) -> list[dict]:
+        return [
+            event
+            for event in self.parent_events()
+            if event["event"]
+            in {"step_attempt_failed", "step_rejected", "step_started"}
+        ]
 
     def assert_bound_work(self, children: list[DelegationChildWorkflow]) -> None:
         assert self._parent_id not in [child.run_id for child in children]
@@ -64,7 +86,7 @@ class DelegationRunAudit:
             assert (directory / "run-metadata.json").is_file()
             assert [
                 event["run_id"]
-                for event in self._events(directory)
+                for event in self._read_events(directory / "events.jsonl")
                 if event["event"] == "run_completed"
             ] == [child.run_id]
             assert any(
@@ -72,9 +94,3 @@ class DelegationRunAudit:
                 and child.run_id in json.dumps(event)
                 for event in parent_events
             )
-
-    def _events(self, run_directory: Path) -> list[dict]:
-        return [
-            json.loads(line)
-            for line in (run_directory / "events.jsonl").read_text().splitlines()
-        ]

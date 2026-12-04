@@ -7,12 +7,8 @@ from harness.include.include_source_expansion_preparing import (
 )
 from harness.include.include_traversal_context import IncludeTraversalContext
 from harness.include.workflow_include_policy_resolver import (
-    WorkflowIncludePolicyResolver,
     WorkflowIncludePolicyResolving,
 )
-
-_DEFAULT_POLICY: WorkflowIncludePolicyResolving = WorkflowIncludePolicyResolver()
-
 
 """
 solid-name: IncludeSourceExpansionPreparer
@@ -26,7 +22,7 @@ class IncludeSourceExpansionPreparer(IncludeSourceExpansionPreparing):
     def __init__(
         self,
         cycle_guard: IncludeCycleGuarding,
-        policy: WorkflowIncludePolicyResolving = _DEFAULT_POLICY,
+        policy: WorkflowIncludePolicyResolving,
     ) -> None:
         self._cycle_guard = cycle_guard
         self._policy = policy

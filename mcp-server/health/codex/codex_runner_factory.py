@@ -45,6 +45,7 @@ class CodexRunnerFactory:
         tool_output_token_limit: int = DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT,
         allowed_tools: str = "",
         run_id: str | None = None,
+        native_subagent_limit: int | None = None,
     ) -> ClaudeRunning:
         temp_files = CodexTempFileManager()
         return CodexRunner(
@@ -55,6 +56,7 @@ class CodexRunnerFactory:
                     config_argument_builder=CodexMcpConfigArgumentBuilderFactory().make(),
                     tool_output_token_limit=tool_output_token_limit,
                     allowed_tools=allowed_tools,
+                    native_subagent_limit=native_subagent_limit,
                     hook_arguments=(
                         CodexStopHookArgumentBuilder(
                             run_id=run_id,

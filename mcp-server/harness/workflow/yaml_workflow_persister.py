@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from harness.models import FlowDef
+from harness.storage.atomic_file_replacing import AtomicFileReplacing
 from harness.workflow.workflow_yaml_serializing import WorkflowYamlSerializing
 
 """
@@ -16,10 +17,14 @@ solid-description: Persists durable workflow snapshots in run directories.
 
 
 class YamlWorkflowPersister:
-    def __init__(self, workflow_serializer: WorkflowYamlSerializing) -> None:
+    def __init__(
+        self, workflow_serializer: WorkflowYamlSerializing, files: AtomicFileReplacing
+    ) -> None:
         self._workflow_serializer = workflow_serializer
+        self._files = files
 
     def persist(self, run_dir: Path, flow_def: FlowDef) -> None:
-        (run_dir / "workflow.yaml").write_text(
-            self._workflow_serializer.serialize(flow_def)
+        self._files.write_replace(
+            run_dir / "workflow.yaml",
+            self._workflow_serializer.serialize(flow_def).encode(),
         )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from harness.delegation.workflow_delegation_target import WorkflowDelegationTarget
 from harness.include.workflow_include_runtime import WorkflowIncludeRuntime
 from harness.rule.included_rule_workflow import IncludedRuleWorkflow
 from harness.workflow.workflow_output_declaration import WorkflowOutputDeclaration
@@ -28,3 +29,5 @@ class IncludeSource:
     workflow_id: str | None = None
     rule_workflow: IncludedRuleWorkflow | None = None
     outputs: list[WorkflowOutputDeclaration] = field(default_factory=list)
+    selection: str | None = None
+    delegation: WorkflowDelegationTarget | None = None

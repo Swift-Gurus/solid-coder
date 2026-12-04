@@ -1,6 +1,8 @@
 """Constructs Stop dispatch for normal sessions or bound review children."""
 
 from codex_flow_failure_reader import CodexFlowFailureReader
+from delegation_stop_dispatcher import DelegationStopDispatcher
+from delegation_stop_dispatcher_factory import DelegationStopDispatcherFactory
 from flow_stop_applicability_checker import FlowStopApplicabilityChecker
 from flow_stop_evaluating import FlowStopEvaluating
 from flow_stop_evaluator import FlowStopEvaluator
@@ -27,7 +29,7 @@ solid-description: Constructs workflow Stop enforcement.
 class StopHookDispatcherFactory:
     def make(
         self, session_id: str, run_id: str | None = None
-    ) -> ParallelHookDispatcher:
+    ) -> DelegationStopDispatcher:
         evaluator: FlowStopEvaluating = FlowStopEvaluator(
             FlowTransitionGateFactory(session_id=session_id).build(), run_id
         )
@@ -50,6 +52,10 @@ class StopHookDispatcherFactory:
                 flow,
             ]
         )
-        return ParallelHookDispatcher(
-            executor=ConcurrentHandlerExecutor(handlers=handlers)
+        return DelegationStopDispatcherFactory().make(
+            session_id,
+            run_id,
+            ParallelHookDispatcher(
+                executor=ConcurrentHandlerExecutor(handlers=handlers)
+            ),
         )

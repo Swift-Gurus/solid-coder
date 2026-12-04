@@ -10,6 +10,7 @@ from harness.rule.rule_declaration import RuleDeclaration
 from harness.step.step_declaration import StepDeclaration
 from harness.step.step_def import StepDef
 from harness.workflow.workflow_execution_mode import WorkflowExecutionMode
+from harness.workflow.workflow_output_declaration import WorkflowOutputDeclaration
 from harness.workflow.workflow_presentation_mode import WorkflowPresentationMode
 
 """
@@ -37,6 +38,7 @@ class FlowDef:
     alias_groups: list[IncludeAliasGroup] = field(default_factory=list)
     include_chain: list[str] = field(default_factory=list)
     rule: RuleDeclaration | None = None
+    outputs: list[WorkflowOutputDeclaration] = field(default_factory=list)
 
     @property
     def workflow_id(self) -> str:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from harness.aggregate.aggregate_phase import AggregatePhase
+from harness.delegation.workflow_invocation import WorkflowInvocation
 from harness.models import FlowDef, RunState, StepInstance
 
 """
@@ -21,3 +22,4 @@ class RunSnapshot:
     flow_def: FlowDef
     ready: list[StepInstance] = field(default_factory=list)
     aggregate_phases: list[AggregatePhase] = field(default_factory=list)
+    invocations: list[WorkflowInvocation] = field(default_factory=list)

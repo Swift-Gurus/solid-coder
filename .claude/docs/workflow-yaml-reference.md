@@ -826,6 +826,7 @@ Execution and presentation are independent:
 |---|---|---|
 | `execution.mode: granular` | Yes | Preserve ordinary step-by-step model transitions. |
 | `execution.mode: aggregate` | No | Compile compatible model-owned steps in the same dependency phase into one model submission. Engine-owned commands, scripts, operations, and collection-backed metrics remain phase boundaries and run internally. |
+| `execution.mode: parallel` | No | Delegate each eligible included workflow invocation to a worker. The included package starts through its ordinary entry point. |
 | `presentation.mode: individual` | Yes | Present eligible child rules independently. |
 | `presentation.mode: combined` | No | Deduplicate shared authored instructions and present compatible rule contracts together while retaining each rule, metric, exception, and result identity. |
 
@@ -850,6 +851,69 @@ still wait. An MCP operation or calculated metric blocks its consumers, not
 independent ready classifiers. Partial submissions retain accepted independent
 results; a dependent result cannot be accepted while its submitted producer is
 invalid or missing.
+
+### Delegating an included workflow
+
+A parallel group delegates the workflows it includes. Each include can select its
+worker explicitly with `delegate: subagent` or `delegate: session`. An explicit
+selector also works on an include outside a parallel group. An include with no
+selector in a parallel group uses `[flow_engine].parallel_delegate`, which defaults
+to `session`. The included package runs with its own authored execution settings.
+
+`execution: {mode: parallel}` is a standard YAML flow mapping. Writing
+`execution:` followed by an indented `mode: parallel` produces the same mapping.
+
+```yaml
+- group: process_invoices
+  execution: {mode: parallel}
+  steps:
+    - include: {workflow: calculate-invoice}
+      as: invoice
+      depends_on: [prepare_batch]
+      for_each: "{{steps.prepare_batch.outputs.invoices}}"
+      with:
+        purchase: "{{item}}"
+
+- id: close_batch
+  depends_on: [process_invoices]
+  prompt: Summarize the completed invoice calculations.
+```
+
+Install an ordinary `calculate-invoice` package under
+`.solid-coder/workflows/calculate-invoice/workflow.yaml`. Its steps can use
+`{{params.purchase}}` as soon as they start. Workflow IDs and relative path
+includes both work. Each eligible item starts one worker, and a non-iterated
+include starts one worker. An empty collection or a false include condition
+starts none. Short and batch forms of `for_each` preserve the same worker count,
+instance IDs, and source order. Labels are for presentation.
+
+Session workers launch automatically. `[flow_engine].max_parallel_sessions`
+bounds productive session work for the project. A waiting session can release
+its slot while its descendants run and reacquire capacity when it has work.
+Native subagent offers use the host's reported capacity when available.
+For an MCP adapter, `_meta.solidCoderWorkflowHost` can declare
+`native_subagents` and `max_subagents`. When a native launch fails, submit
+`delegation_failures` to the owning run's `flow_next` with the offered
+`delegation_id` and a reason.
+
+A response may contain ordinary parent work and multiple isolated `flow_start`
+calls. Start each native worker with its exact issued arguments. A repeated
+`delegation_id` refers to the same attempt. Each worker continues its own
+`flow_next` calls with the returned child `run_id`. The parent can advance
+independent work and poll a waiting response without outputs after the indicated
+`retry_after_seconds`. Dependent steps can read the validated envelopes in
+`workflows.<alias>.results` after the include joins. Results retain the instance
+ID, source item, and declared output names in source order.
+
+An included workflow can delegate further workflows. Each immediate owner
+stores its child run and retry history under `logs/delegate/<delegation-id>/`,
+and Stop protects the owner while its children are outstanding. The existing
+standalone `type: delegate` step uses its own `mode` and `prompt` fields for
+prompt delegation.
+
+The bundled file-review workflow prepares the target once, delegates the
+canonical rule catalog, and writes the ordered review report with the same
+observations and scores as inline execution. [Parallel file-review bundle](../../workflows/review/bundles/solid-file-review-parallel/workflow.yaml)
 
 ## Conditions
 

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from os import getpid
 from pathlib import Path
+from time import sleep, time
 
 from harness.aggregate.aggregate_phase_audit import AggregatePhaseAuditEnvelope
 from harness.aggregate.aggregate_phase_audit_recorder import AggregatePhaseAuditRecorder
@@ -25,17 +28,96 @@ from harness.command.command_allowlist_resolving import CommandAllowlistResolvin
 from harness.concurrency.executor_item_mapper import ExecutorItemMapper
 from harness.concurrency.thread_pool_executor_factory import ThreadPoolExecutorFactory
 from harness.condition.condition_serializer_factory import make_condition_serializer
+from harness.delegation.assigned_start_call_builder import AssignedStartCallBuilder
+from harness.delegation.delegated_child_result_reader import DelegatedChildResultReader
+from harness.delegation.delegated_flow_initializer import DelegatedFlowInitializer
+from harness.delegation.delegated_run_provisioner import DelegatedRunProvisioner
+from harness.delegation.delegation_ancestry import DelegationAncestry
+from harness.delegation.delegation_attempt_policy import DelegationAttemptPolicy
+from harness.delegation.delegation_attempt_settlement import DelegationAttemptSettlement
+from harness.delegation.delegation_attempt_state_projector import (
+    DelegationAttemptStateProjector,
+)
+from harness.delegation.delegation_audit_projector import DelegationAuditProjector
+from harness.delegation.delegation_driver_adoption import DelegationDriverAdoption
+from harness.delegation.delegation_driver_store_factory import (
+    DelegationDriverStoreFactory,
+)
+from harness.delegation.delegation_entry_preparer import DelegationEntryPreparer
+from harness.delegation.delegation_failure_handler import DelegationFailureHandler
+from harness.delegation.delegation_frontier import DelegationFrontier
+from harness.delegation.delegation_journal_factory import DelegationJournalFactory
+from harness.delegation.delegation_owner_canceller import DelegationOwnerCanceller
+from harness.delegation.delegation_owner_reconciler import DelegationOwnerReconciler
+from harness.delegation.delegation_retry_policy import (
+    DELEGATION_MAX_ATTEMPTS,
+    DelegationRetryPolicy,
+)
+from harness.delegation.delegation_retry_resumer import DelegationRetryResumer
+from harness.delegation.delegation_run_paths_factory import DelegationRunPathsFactory
+from harness.delegation.delegation_settlement import DelegationSettlement
+from harness.delegation.delegation_state_reader import DelegationStateReader
+from harness.delegation.flow_delegation_reconciler import FlowDelegationReconciler
+from harness.delegation.linked_run_lookup import LinkedRunLookup
+from harness.delegation.session.detached_session_dispatch_signal import (
+    DetachedSessionDispatchSignal,
+)
+from harness.delegation.session.detached_session_process_spawner import (
+    DetachedSessionProcessSpawner,
+)
+from harness.delegation.session.injected_linked_session_runner import (
+    InjectedLinkedSessionRunner,
+)
+from harness.delegation.session.injected_session_dispatch_signal import (
+    InjectedSessionDispatchSignal,
+)
+from harness.delegation.session.injected_session_worker_launcher import (
+    InjectedSessionWorkerLauncher,
+)
+from harness.delegation.session.linked_session_delivery import LinkedSessionDelivery
+from harness.delegation.session.linked_session_prompt_builder import (
+    LinkedSessionPromptBuilder,
+)
+from harness.delegation.session.session_capacity_controller import (
+    SessionCapacityController,
+)
+from harness.delegation.session.session_capacity_reader import SessionCapacityReader
+from harness.delegation.session.session_lease_store_factory import (
+    SessionLeaseStoreFactory,
+)
+from harness.delegation.session.session_supervisor_loop import SessionSupervisorLoop
+from harness.delegation.session.session_work_supervisor_factory import (
+    SessionWorkSupervisorFactory,
+)
+from harness.delegation.session_tracking_delegation_admission import (
+    SessionTrackingDelegationAdmission,
+)
+from harness.delegation.subagent.subagent_dispatch_presenter import (
+    SubagentDispatchPresenter,
+)
+from harness.delegation.subagent.subagent_host_capability import SubagentHostCapability
+from harness.delegation.subagent.subagent_launch_failure_recorder import (
+    SubagentLaunchFailureRecorder,
+)
+from harness.delegation.turn_limited_delegation_frontier import (
+    TurnLimitedDelegationFrontier,
+)
+from harness.delegation.worker_mode import WorkerMode
 from harness.environment.startup_context_resolver import StartupContextResolver
+from harness.execution.delegation_reconciling_execution import (
+    DelegationReconcilingExecution,
+)
 from harness.execution.execution_and_readiness_coordinator import (
     ExecutionAndReadinessCoordinator,
 )
+from harness.execution.located_delegation_frontier import LocatedDelegationFrontier
 from harness.execution.turn_advancer import TurnAdvancer
 from harness.flow.flow_file_resolver import FlowFileResolver
 from harness.flow.flow_initializer import FlowInitializer
 from harness.flow.flow_start_result_builder import FlowStartResultBuilder
 from harness.flow.flow_starter import FlowStarter
 from harness.flow.flow_status_reader import FlowStatusReader
-from harness.flow.flow_stepper import FlowStepper
+from harness.flow.flow_stepper_factory import FlowStepperFactory
 from harness.flow.flow_submission_format import FlowSubmissionFormat
 from harness.flow.flow_validation_error_factory import FlowValidationErrorFactory
 from harness.flow.isolated_flow_failure_guard import IsolatedFlowFailureGuard
@@ -70,6 +152,7 @@ from harness.run.active_run_locator import ActiveRunLocator
 from harness.run.active_run_lock_clearer import ActiveRunLockClearer
 from harness.run.active_run_pointer_store import ActiveRunPointerStore
 from harness.run.event_replayer import EventParser
+from harness.run.event_run_location_assembler import EventRunLocationAssembler
 from harness.run.flow_run_orchestrator import FlowRunOrchestrator
 from harness.run.run_completion_checker import RunCompletionChecker
 from harness.run.run_context_builder import RunContextBuilder
@@ -135,6 +218,8 @@ from harness.step.step_output_validator import StepOutputValidator
 from harness.step.step_process_execution_resolver import StepProcessExecutionResolver
 from harness.step.step_result_builder import StepResultBuilder
 from harness.step.step_skip_recorder import StepSkipRecorder
+from harness.storage.posix_atomic_file_writer import POSIXAtomicFileWriter
+from harness.storage.posix_run_lock import POSIXRunLock
 from harness.submissions.flat_submission_recovery import FlatSubmissionRecovery
 from harness.validation.successful_validation_result_provider import (
     SuccessfulValidationResultProvider,
@@ -149,7 +234,14 @@ from harness.workflow.workflow_catalog_factory import WorkflowCatalogFactory
 from harness.workflow.workflow_condition_gate import WorkflowConditionGate
 from harness.workflow.workflow_condition_recorder import WorkflowConditionRecorder
 from harness.workflow.workflow_context_values_mapper import WorkflowContextValuesMapper
+from harness.workflow.workflow_output_value_resolver import WorkflowOutputValueResolver
+from harness.workflow.workflow_output_values_resolver import (
+    WorkflowOutputValuesResolver,
+)
 from harness.workflow.workflow_persister_factory import WorkflowPersisterFactory
+from harness.workflow.workflow_result_envelope_serializer import (
+    WorkflowResultEnvelopeSerializer,
+)
 from harness.workflow.workflow_results_context_builder_factory import (
     WorkflowResultsContextBuilderFactory,
 )
@@ -158,7 +250,9 @@ from mcp_config_builder import McpConfigBuilder
 from mcp_config_profile import McpConfigProfile
 from process.subprocess.subprocess_adapter import SubprocessAdapter
 from pydantic import TypeAdapter
+from review.linked_review_prompt_augmenter import LinkedReviewPromptAugmenter
 from serialization.json_serializer import JsonSerializer
+from source.source_search_target import SourceSearchTarget
 from utils.prompt_builder import PlainTextFileReader
 
 _DELEGATE_SESSION_TIMEOUT_SECONDS = 300
@@ -185,6 +279,12 @@ class FlowRunOrchestratorFactory:
         session_delegate_max_workers: int = _DELEGATE_SESSION_MAX_WORKERS,
         operation_registrations: list[OperationRegistration] | None = None,
         submission_format: FlowSubmissionFormat = FlowSubmissionFormat.NESTED,
+        parallel_delegate: Callable[[], WorkerMode] | None = None,
+        delegation_clock: Callable[[], float] = time,
+        session_capacity_limit: Callable[[], int] | None = None,
+        subagent_capabilities: Callable[
+            [], SubagentHostCapability
+        ] = SubagentHostCapability,
     ) -> None:
         self._base_dir_resolver = base_dir_resolver
         self._submission_format = submission_format
@@ -198,6 +298,10 @@ class FlowRunOrchestratorFactory:
         )
         self._session_delegate_runner = session_delegate_runner
         self._session_delegate_max_workers = session_delegate_max_workers
+        self._parallel_delegate = parallel_delegate
+        self._delegation_clock = delegation_clock
+        self._session_capacity_limit = session_capacity_limit
+        self._subagent_capabilities = subagent_capabilities
         self._operation_registrations = operation_registrations or []
 
     def build(self) -> FlowRunOrchestrator:
@@ -212,9 +316,12 @@ class FlowRunOrchestratorFactory:
             name_validator=LogicalOperationNameValidator(),
             error_factory=error_factory,
         )
+        ancestry = DelegationAncestry()
         assembly = FlowEngineAssemblyFactory().build(
             command_allowlist_resolver=self._command_allowlist_resolver,
             workflow_catalog_resolver=workflow_catalog,
+            parallel_delegate=self._parallel_delegate,
+            delegation_ancestry=ancestry,
             operation_registry=operation_registry,
             template_renderers=[
                 renderer
@@ -230,7 +337,13 @@ class FlowRunOrchestratorFactory:
                 session_id_reader=self._session_reader
             )
         )
-        metadata_store = RunMetadataStore()
+        metadata_store = RunMetadataStore(POSIXAtomicFileWriter())
+        journal = DelegationJournalFactory().make(self._delegation_clock)
+        delegation_paths = DelegationRunPathsFactory().make()
+        run_locks = POSIXRunLock()
+        location_assembler = ActiveRunLocationAssembler()
+        event_locations = EventRunLocationAssembler(location_assembler)
+        parser = EventParser()
         step_result_builder = StepResultBuilder()
         submission_assignments = RunSubmissionAssignmentAnnotator(
             metadata_store,
@@ -239,7 +352,12 @@ class FlowRunOrchestratorFactory:
             step_result_builder,
         )
         run_locator = ActiveRunLocator(
-            base_dir_resolver=self._base_dir_resolver, active_run=active_run
+            base_dir_resolver=self._base_dir_resolver,
+            active_run=active_run,
+            locations=location_assembler,
+            linked_runs=LinkedRunLookup(
+                journal.records, delegation_paths, self._project_directory
+            ),
         )
         resolving_flow_loader = NameResolvingFlowLoader(
             file_resolver=FlowFileResolver(
@@ -252,7 +370,103 @@ class FlowRunOrchestratorFactory:
         run_context_builder = RunContextBuilder(
             values_mapper=WorkflowContextValuesMapper()
         )
+        retry = DelegationRetryPolicy(DELEGATION_MAX_ATTEMPTS)
+        retries = DelegationRetryResumer(journal.retries, retry)
+        failures = DelegationFailureHandler(journal.failures, retries)
+        delegation_state = DelegationStateReader(
+            self._base_dir_resolver,
+            journal.records,
+            journal.owner_state,
+            DelegationAttemptStateProjector(retry),
+        )
+        attempt_policy = DelegationAttemptPolicy(
+            self._delegation_clock, _DELEGATE_SESSION_TIMEOUT_SECONDS
+        )
+        rule_finalizer = RuleRunFinalizerFactory()
+        settlement = DelegationSettlement(
+            root=self._base_dir_resolver,
+            project=self._project_directory,
+            owners=DelegationOwnerReconciler(
+                reader=journal.records,
+                expansions=journal.owner_state,
+                closures=journal.closures,
+                replay=assembly.event_replayer,
+                clock=self._delegation_clock,
+                timeout=_DELEGATE_SESSION_TIMEOUT_SECONDS * DELEGATION_MAX_ATTEMPTS,
+            ),
+            attempts=DelegationAttemptSettlement(
+                failures=failures,
+                retries=retries,
+                publication=journal.publication,
+                paths=delegation_paths,
+                results=DelegatedChildResultReader(
+                    replay=assembly.event_replayer,
+                    loader=resolving_flow_loader,
+                    contexts=run_context_builder,
+                    reviews=rule_finalizer.delegated_results(),
+                    outputs=WorkflowOutputValuesResolver(
+                        WorkflowOutputValueResolver(assembly.schema_validator)
+                    ),
+                ),
+                attempts=attempt_policy,
+            ),
+        )
+        reconciliation = FlowDelegationReconciler(settlement)
+        driver_store = DelegationDriverStoreFactory().make(
+            self._base_dir_resolver, self._session_reader
+        )
+        driver_adoption = DelegationDriverAdoption(
+            self._base_dir_resolver, driver_store, delegation_state
+        )
+        starts = AssignedStartCallBuilder()
+        session_leases = SessionLeaseStoreFactory().make(self._delegation_clock)
+        session_capacity = SessionCapacityController(
+            self._base_dir_resolver,
+            session_leases,
+            self._session_capacity_limit
+            or (lambda: self._session_delegate_max_workers),
+        )
+        parked_capacity = SessionCapacityReader(self._base_dir_resolver, session_leases)
+        entry_point = (
+            Path(__file__).resolve().parents[1]
+            / "delegation/session/session_supervisor_process.py"
+        )
+        if self._session_delegate_runner is None:
+            session_dispatch = DetachedSessionDispatchSignal(
+                DetachedSessionProcessSpawner(entry_point)
+            )
+        else:
+            delivery = LinkedSessionDelivery(
+                session_leases,
+                starts,
+                LinkedSessionPromptBuilder(),
+                InjectedLinkedSessionRunner(self._session_delegate_runner),
+                getpid,
+            )
+            session_dispatch = InjectedSessionDispatchSignal(
+                SessionSupervisorLoop(
+                    SessionWorkSupervisorFactory().make(
+                        work=journal.session_work,
+                        records=journal.records,
+                        reads=session_leases,
+                        writes=session_leases,
+                        scheduling=session_leases,
+                        launcher=InjectedSessionWorkerLauncher(delivery),
+                        settlement=settlement,
+                        failures=failures,
+                        retry=retry,
+                        paths=delegation_paths,
+                        clock=self._delegation_clock,
+                        live=lambda _pid: True,
+                        capacity=self._session_delegate_max_workers,
+                    ),
+                    sleep,
+                )
+            )
+        step_attempts = AttemptExhaustionEvaluator()
         run_snapshot_resolver = RunSnapshotResolver(
+            delegations=delegation_state,
+            attempts=step_attempts,
             event_replayer=assembly.event_replayer,
             context_builder=run_context_builder,
             step_resolver=assembly.dynamic_step_resolver,
@@ -274,13 +488,16 @@ class FlowRunOrchestratorFactory:
                 ),
             ),
         )
+        timeout_messages = RunTimeoutMessageBuilder()
         completion_checker = RunCompletionChecker(
+            delegations=delegation_state,
+            driver_retirement=driver_store,
             event_appender=assembly.event_appender,
             active_run=active_run,
-            exhaustion_evaluator=AttemptExhaustionEvaluator(),
+            exhaustion_evaluator=step_attempts,
             exhaustion_message_builder=AttemptExhaustionMessageBuilder(),
-            timeout_message_builder=RunTimeoutMessageBuilder(),
-            finalizer=RuleRunFinalizerFactory().build(assembly.event_appender),
+            timeout_message_builder=timeout_messages,
+            finalizer=rule_finalizer.build(assembly.event_appender),
         )
         attempt_failure_handler = AttemptFailureHandler(
             event_appender=assembly.event_appender,
@@ -294,6 +511,9 @@ class FlowRunOrchestratorFactory:
                 submission_collector=StepOutputSubmissionCollector(),
             )
         )
+        executed_step_validator = PassThroughStepSubmissionValidator(
+            SuccessfulValidationResultProvider()
+        )
         process_handler = ProcessStepHandler(
             executor=ProcessStepExecutor(
                 execution_resolver=StepProcessExecutionResolver(
@@ -304,9 +524,7 @@ class FlowRunOrchestratorFactory:
                     schema_validator=assembly.schema_validator
                 ),
             ),
-            submission_validator=PassThroughStepSubmissionValidator(
-                SuccessfulValidationResultProvider()
-            ),
+            submission_validator=executed_step_validator,
         )
         operation_handler = ProcessStepHandler(
             executor=OperationStepRunnerAdapter(
@@ -316,9 +534,7 @@ class FlowRunOrchestratorFactory:
                     error_factory=error_factory,
                 )
             ),
-            submission_validator=PassThroughStepSubmissionValidator(
-                SuccessfulValidationResultProvider()
-            ),
+            submission_validator=executed_step_validator,
         )
         session_delegate_runner = (
             self._session_delegate_runner
@@ -347,10 +563,20 @@ class FlowRunOrchestratorFactory:
                 "operation": operation_handler,
             }
         )
-        single_agent_batch = SingleInstanceStepBatchRunner(agent_handler)
-        single_process_batch = SingleInstanceStepBatchRunner(process_handler)
-        single_delegate_batch = SingleInstanceStepBatchRunner(delegate_handler)
-        single_operation_batch = SingleInstanceStepBatchRunner(operation_handler)
+        (
+            single_agent_batch,
+            single_process_batch,
+            single_delegate_batch,
+            single_operation_batch,
+        ) = (
+            SingleInstanceStepBatchRunner(handler)
+            for handler in (
+                agent_handler,
+                process_handler,
+                delegate_handler,
+                operation_handler,
+            )
+        )
         session_delegate_batch = SessionDelegateStepBatchRunner(
             ConcurrentSessionDelegateBatchRunner(
                 item_mapper=ExecutorItemMapper(ThreadPoolExecutorFactory()),
@@ -406,12 +632,45 @@ class FlowRunOrchestratorFactory:
             ),
         )
         interpolation_guard = InterpolationGuard()
+        delegation_audit = DelegationAuditProjector(
+            delegation_paths,
+            assembly.event_appender,
+            parser,
+            WorkflowResultEnvelopeSerializer(),
+        )
+        delegation_frontier = DelegationFrontier(
+            root=self._base_dir_resolver,
+            project=self._project_directory,
+            admissions=SessionTrackingDelegationAdmission(
+                journal.admission, driver_adoption
+            ),
+            history=journal.histories,
+            subagents=SubagentDispatchPresenter(
+                self._subagent_capabilities, journal.offers, starts
+            ),
+            state=delegation_state,
+            sessions=session_dispatch,
+            locks=run_locks,
+            audit=delegation_audit,
+        )
         execution_and_readiness_coordinator = ExecutionAndReadinessCoordinator(
+            capacity=session_capacity,
+            parked=parked_capacity,
             step_execution_coordinator=step_execution_coordinator,
             step_result_builder=step_result_builder,
             interpolation_guard=interpolation_guard,
             run_snapshot_resolver=run_snapshot_resolver,
             completion_checker=completion_checker,
+            delegations=LocatedDelegationFrontier(
+                event_locations,
+                TurnLimitedDelegationFrontier(
+                    delegation_frontier,
+                    self._base_dir_resolver,
+                    journal.closures,
+                    delegation_state,
+                    timeout_messages,
+                ),
+            ),
             phase_audit=AggregatePhaseAuditRecorder(
                 reader=PlainTextFileReader(),
                 parser=EventParser(),
@@ -419,45 +678,81 @@ class FlowRunOrchestratorFactory:
                 appender=assembly.event_appender,
             ),
         )
-        flow_initializer = FlowInitializer(
-            startup_context=StartupContextResolver(
-                base_dir_resolver=self._base_dir_resolver,
-                search_paths=FlowSearchPathResolver(
-                    sources=[
-                        ProjectWorkflowSearchPathResolver(self._project_directory),
-                        PluginWorkflowSearchPathResolver(self._plugin_root),
-                    ],
-                    path_filter=ExistingPathFilter(path_checker),
-                ),
+        startup = StartupContextResolver(
+            base_dir_resolver=self._base_dir_resolver,
+            search_paths=FlowSearchPathResolver(
+                sources=[
+                    ProjectWorkflowSearchPathResolver(self._project_directory),
+                    PluginWorkflowSearchPathResolver(self._plugin_root),
+                ],
+                path_filter=ExistingPathFilter(path_checker),
             ),
+        )
+        scaffolder = RunDirectoryScaffolder(WorkflowPersisterFactory().make())
+        started_events = RunStartedEventRecorder(assembly.event_appender)
+        linked_initializer = DelegatedFlowInitializer(
+            startup=startup,
+            project=self._project_directory,
+            reader=journal.records,
+            transitions=journal.starts,
+            paths=delegation_paths,
+            locations=location_assembler,
+            locks=run_locks,
+            provisioner=DelegatedRunProvisioner(
+                loader=resolving_flow_loader,
+                scaffolder=scaffolder,
+                metadata=metadata_store,
+                parser=parser,
+                start_events=started_events,
+                submission_format=self._submission_format,
+            ),
+            ancestry=ancestry,
+            parser=parser,
+            errors=error_factory,
+        )
+        flow_initializer = FlowInitializer(
+            startup_context=startup,
             flow_loader=resolving_flow_loader,
             run_provisioner=RunProvisioner(
                 run_initializer=RunInitializer(
                     active_run=active_run,
-                    scaffolder=RunDirectoryScaffolder(
-                        workflow_persister=WorkflowPersisterFactory().make(),
-                    ),
+                    scaffolder=scaffolder,
                 ),
                 metadata_store=metadata_store,
                 submission_format=self._submission_format,
             ),
             path_resolver=IsolatedRunPathResolver(),
-            location_assembler=ActiveRunLocationAssembler(),
-            event_recorder=RunStartedEventRecorder(
-                event_appender=assembly.event_appender
-            ),
+            location_assembler=location_assembler,
+            event_recorder=started_events,
         )
         starter = FlowStarter(
             initializer=flow_initializer,
-            execution_and_readiness_coordinator=execution_and_readiness_coordinator,
+            linked_initializer=linked_initializer,
+            review_prompts=LinkedReviewPromptAugmenter(
+                PydanticModelDecoder(SourceSearchTarget)
+            ),
+            run_locks=run_locks,
+            execution_and_readiness_coordinator=DelegationReconcilingExecution(
+                execution_and_readiness_coordinator, reconciliation
+            ),
             result_builder=FlowStartResultBuilder(),
             submission_assignments=submission_assignments,
         )
-        stepper = FlowStepper(
+        stepper = FlowStepperFactory().make(
+            native_failures=SubagentLaunchFailureRecorder(
+                self._base_dir_resolver,
+                self._project_directory,
+                journal.records,
+                journal.offers,
+                error_factory,
+            ),
+            capacity=session_capacity,
+            run_locks=run_locks,
             run_locator=run_locator,
             metadata_store=metadata_store,
             flow_loader=resolving_flow_loader,
             run_snapshot_resolver=run_snapshot_resolver,
+            entry=DelegationEntryPreparer(reconciliation, driver_adoption),
             submission_advancer=OutputSubmissionAdvancer(
                 step_handler_resolver=step_handler_resolver,
                 attempt_failure_handler=attempt_failure_handler,
@@ -481,11 +776,23 @@ class FlowRunOrchestratorFactory:
             metadata_store=metadata_store,
             flow_loader=resolving_flow_loader,
             run_snapshot_resolver=run_snapshot_resolver,
+            entry=DelegationEntryPreparer(reconciliation),
             condition_serializer=condition_serializer,
             event_replayer=assembly.event_replayer,
         )
         lock_clearer = ActiveRunLockClearer(
-            run_locator=run_locator, active_run=active_run
+            run_locator=run_locator,
+            active_run=active_run,
+            cancellation=DelegationOwnerCanceller(
+                self._base_dir_resolver,
+                delegation_state,
+                journal.closures,
+                journal.histories,
+                self._project_directory,
+                run_locks,
+                delegation_audit,
+                assembly.event_appender,
+            ),
         )
 
         return FlowRunOrchestrator(
@@ -495,7 +802,9 @@ class FlowRunOrchestratorFactory:
                 run_locator=run_locator,
                 event_replayer=assembly.event_replayer,
                 event_appender=assembly.event_appender,
+                run_locks=run_locks,
             ),
             status_reader=status_reader,
             lock_clearer=lock_clearer,
+            settlement=settlement,
         )

@@ -1,7 +1,8 @@
 """Carries runtime workflow steps and include groups produced by materialization."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from harness.delegation.workflow_invocation import WorkflowInvocation
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.models import StepDef
 
@@ -19,3 +20,4 @@ class DynamicWorkflowMaterialization:
     groups: list[IncludeAliasGroup]
     authored_group_aliases: set[str]
     authored_member_ids: set[str]
+    invocations: list[WorkflowInvocation] = field(default_factory=list)

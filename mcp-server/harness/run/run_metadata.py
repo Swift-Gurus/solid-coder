@@ -19,6 +19,9 @@ class RunMetadata:
     submission_format: FlowSubmissionFormat = FlowSubmissionFormat.NESTED
     submission_targets: list[BatchSubmissionTarget] = field(default_factory=list)
     presented_submission_ids: tuple[str, ...] | None = None
+    parent_run_id: str | None = None
+    delegation_id: str | None = None
+    assignment_id: str | None = None
 
     @property
     def presented_targets(self) -> list[BatchSubmissionTarget] | None:

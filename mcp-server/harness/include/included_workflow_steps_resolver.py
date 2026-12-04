@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from harness.condition.condition_decision_evaluating import ConditionDecisionEvaluating
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.include.included_workflow_dependencies_resolving import (
     IncludedWorkflowDependenciesResolving,
 )
 from harness.include.included_workflow_instance import IncludedWorkflowInstance
+from harness.include.included_workflow_invocation_context_builder import (
+    IncludedWorkflowInvocationContextBuilding,
+)
 from harness.include.included_workflow_step_identities import (
     IncludedWorkflowStepIdentities,
 )
@@ -23,12 +27,6 @@ from harness.metric.included_metric_calculation_resolving import (
 )
 from harness.models import StepDef
 from harness.step.step_reference_expression_mapper import StepReferenceExpressionMapping
-from harness.workflow.resolved_workflow_context_value import (
-    ResolvedWorkflowContextValue,
-)
-from harness.workflow.workflow_input_bindings_resolving import (
-    WorkflowInputBindingsResolving,
-)
 from harness.workflow.workflow_run_context import WorkflowRunContext
 
 """
@@ -42,13 +40,13 @@ solid-description: Materializes qualified child workflow steps for one mapped so
 class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
     def __init__(
         self,
-        input_resolver: WorkflowInputBindingsResolving,
+        invocation_context: IncludedWorkflowInvocationContextBuilding,
         identity_resolver: IncludedWorkflowStepIdentityResolving,
         dependency_resolver: IncludedWorkflowDependenciesResolving,
         metric_calculation_resolver: IncludedMetricCalculationResolving,
         condition_references: StepReferenceExpressionMapping,
     ) -> None:
-        self._input_resolver = input_resolver
+        self._invocation_context = invocation_context
         self._identity_resolver = identity_resolver
         self._dependency_resolver = dependency_resolver
         self._metric_calculation_resolver = metric_calculation_resolver
@@ -62,41 +60,14 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
         item: object,
         context: WorkflowRunContext,
     ) -> list[StepDef]:
-        item_context = replace(
-            context,
-            item=ResolvedWorkflowContextValue(present=True, value=item),
+        workflow_instance = self._resolve_instance(
+            group,
+            templates,
+            iteration_index,
+            item,
+            self._invocation_context.scope(context, item),
         )
-        child_inputs = self._input_resolver.resolve(
-            group.input_bindings,
-            item_context,
-        )
-        instance_prefix = f"{group.alias}-{iteration_index + 1}"
-        step_identities = IncludedWorkflowStepIdentities(
-            entries=[
-                self._identity_resolver.resolve(
-                    template.id,
-                    group.alias,
-                    instance_prefix,
-                )
-                for template in templates
-            ]
-        )
-        workflow_instance = IncludedWorkflowInstance(
-            alias=group.alias,
-            instance_id=instance_prefix,
-            source_index=iteration_index,
-            source_item=item,
-            owner_instance_id=group.runtime_owner_instance_id,
-            condition=group.condition,
-            condition_context=item_context,
-            inputs=child_inputs,
-            steps=step_identities,
-            rule_workflow=group.rule_workflow,
-            for_each=group.for_each,
-            execution=group.execution,
-            presentation=group.presentation,
-            combined_presentation=group.combined_presentation,
-        )
+        step_identities = workflow_instance.steps
         condition_identities = {
             entry.declaration_id: entry.local_step_id
             for entry in step_identities.entries
@@ -125,3 +96,54 @@ class IncludedWorkflowStepsResolver(IncludedWorkflowStepsResolving):
             )
             for template in templates
         ]
+
+    def resolve_owner(
+        self,
+        group: IncludeAliasGroup,
+        iteration_index: int,
+        item: object,
+        context: WorkflowRunContext,
+        conditions: ConditionDecisionEvaluating,
+    ) -> IncludedWorkflowInstance | None:
+        item_context = self._invocation_context.scope(context, item)
+        if (
+            group.condition is not None
+            and not conditions.evaluate(group.condition, item_context).matched
+        ):
+            return None
+        return self._resolve_instance(group, [], iteration_index, item, item_context)
+
+    def _resolve_instance(
+        self,
+        group: IncludeAliasGroup,
+        templates: list[StepDef],
+        iteration_index: int,
+        item: object,
+        item_context: WorkflowRunContext,
+    ) -> IncludedWorkflowInstance:
+        invocation = self._invocation_context.build(
+            group, iteration_index, item_context
+        )
+        return IncludedWorkflowInstance(
+            alias=group.alias,
+            instance_id=invocation.instance_id,
+            source_index=iteration_index,
+            source_item=item,
+            owner_instance_id=group.runtime_owner_instance_id,
+            condition=group.condition,
+            condition_context=invocation.item_context,
+            inputs=invocation.inputs,
+            steps=IncludedWorkflowStepIdentities(
+                entries=[
+                    self._identity_resolver.resolve(
+                        template.id, group.alias, invocation.instance_id
+                    )
+                    for template in templates
+                ]
+            ),
+            rule_workflow=group.rule_workflow,
+            for_each=group.for_each,
+            execution=group.execution,
+            presentation=group.presentation,
+            combined_presentation=group.combined_presentation,
+        )

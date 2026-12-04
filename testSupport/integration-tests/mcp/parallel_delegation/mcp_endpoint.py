@@ -1,6 +1,8 @@
 """Builds independent MCP clients targeting the same persisted workflow state."""
 
+from collections.abc import Callable
 from pathlib import Path
+from time import time
 
 from argument_validation.mcp_boundary_fixture_factory import McpBoundaryFixtureFactory
 from flat_review.response_decoder import ReviewResponseDecoder
@@ -23,6 +25,7 @@ class DelegationMcpEndpoint:
         project: Path,
         session_id: str,
         runner: SessionDelegateRunning | None = None,
+        clock: Callable[[], float] = time,
     ) -> None:
         boundary = McpBoundaryFixtureFactory().make()
         flow = FlowRunOrchestratorFactory(
@@ -34,6 +37,7 @@ class DelegationMcpEndpoint:
             session_reader=StaticSessionIdReader(session_id),
             session_delegate_runner=runner,
             session_delegate_max_workers=2,
+            delegation_clock=clock,
         ).build()
         FlowToolRegistration(
             ToolRegistry(boundary.server),
@@ -47,8 +51,8 @@ class DelegationMcpEndpoint:
         response = self._client.call(tool, arguments)
         return self._decoder.decode(response["result"], tool)
 
-    def next(self, run_id: str, outputs: dict | None = None) -> dict:
-        arguments: dict = {"run_id": run_id}
+    def next(self, run_id: str | None, outputs: dict | None = None) -> dict:
+        arguments: dict = {"run_id": run_id} if run_id is not None else {}
         if outputs is not None:
             arguments["outputs"] = outputs
         return self.call("flow_next", arguments)

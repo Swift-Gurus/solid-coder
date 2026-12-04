@@ -14,5 +14,9 @@ from harness.flow.flow_start_result import FlowStartResult
 
 class FlowStarting(Protocol):
     def flow_start(
-        self, flow: str, params: dict | None = None, isolated: bool = False
+        self,
+        flow: str,
+        params: dict | None = None,
+        isolated: bool = False,
+        delegation_id: str | None = None,
     ) -> FlowStartResult: ...
