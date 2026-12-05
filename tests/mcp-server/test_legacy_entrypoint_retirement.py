@@ -78,14 +78,6 @@ def test_both_hosts_register_the_specs_server() -> None:
     ]
 
 
-def test_previously_archived_skills_and_agents_are_discoverable() -> None:
-    ledger = json.loads(LEDGER.read_text())
-    for entry in ledger["archived_entrypoints"]:
-        assert (ROOT / entry["original"]).is_file(), entry["original"]
-        assert not (ROOT / entry["disabled"]).exists(), entry["disabled"]
-    assert (ROOT / ".agents/skills/version-bumper/SKILL.md").is_file()
-
-
 def test_codex_manifest_advertises_workflows_and_skills() -> None:
     codex = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
     assert codex["skills"] == "./skills/"

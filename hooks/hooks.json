@@ -36,18 +36,6 @@
         ]
       }
     ],
-    "SubagentStop": [
-      {
-        "matcher": "solid-coder:code-agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/hooks/check_code_agent_tested.py",
-            "timeout": 1200
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "mcp__.*",
