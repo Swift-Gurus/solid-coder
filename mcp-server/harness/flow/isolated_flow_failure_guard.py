@@ -5,6 +5,7 @@ from __future__ import annotations
 from harness.delegation.subagent.subagent_launch_failure import SubagentLaunchFailure
 from harness.flow.flow_next_result import FlowNextResult
 from harness.flow.flow_stepping import FlowStepping
+from harness.flow.flow_wait_cancelled import FlowWaitCancelled
 from harness.run.active_run_locating import ActiveRunLocating
 from harness.run.active_run_location import ActiveRunLocation
 from harness.run.event_appender import EventAppending
@@ -46,6 +47,8 @@ class IsolatedFlowFailureGuard(FlowStepping):
 
         try:
             return self._stepper.flow_next(outputs, run_id)
+        except FlowWaitCancelled:
+            raise
         except Exception as error:
             try:
                 terminal = self._record_failure(run_id, error)

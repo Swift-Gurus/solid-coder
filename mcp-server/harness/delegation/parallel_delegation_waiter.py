@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from harness.flow.flow_next_result import FlowNextResult
+from harness.flow.flow_wait_cancelled import FlowWaitCancelled
 from harness.run.active_run_location import ActiveRunLocation
 
 """
@@ -64,9 +65,7 @@ class ParallelDelegationWaiter(ParallelDelegationWaiting):
             result.wait is not None and result.wait.parallel and not result.delegations
         ):
             if self._cancelled(0):
-                raise RuntimeError(
-                    "MCP completion wait cancelled; the workflow can be resumed"
-                )
+                raise FlowWaitCancelled()
             before = self._progress.read(location)
             result = advance()
             if (
@@ -80,6 +79,4 @@ class ParallelDelegationWaiter(ParallelDelegationWaiting):
     def _observe_change(self, location: ActiveRunLocation, before: tuple) -> None:
         while self._progress.read(location) == before:
             if self._cancelled(self._interval):
-                raise RuntimeError(
-                    "MCP completion wait cancelled; the workflow can be resumed"
-                )
+                raise FlowWaitCancelled()
