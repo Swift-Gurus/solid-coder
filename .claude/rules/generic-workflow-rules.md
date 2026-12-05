@@ -13,7 +13,7 @@ When making changes to a module (skill, agent, or principle):
 
 # Spec Lifecycle
 
-Specs start in `.claude/specs/` as drafts. Each spec is a folder (e.g. `SPEC-NNN-slug/`) containing `Spec.md` and an optional `resources/` directory for designs, images, and other materials. When a spec is implemented and its module has a `.claude/CLAUDE.md`, the spec content moves into that module spec — **including the YAML frontmatter** (number, feature, status, blocked-by, blocking). Update `status` to `done` when moving. Then delete the original spec folder from `.claude/specs/`.
+Specs start in `.agents/specs/` as drafts. Each spec is a folder (e.g. `SPEC-NNN-slug/`) containing `SPEC-NNN.spec` and an optional `resources/` directory for designs, images, and other materials. When a spec is implemented and its module has a `.claude/CLAUDE.md`, the spec content moves into that module spec — **including the YAML frontmatter** (number, feature, status, blocked-by, blocking). Update `status` to `done` when moving. Then delete the original spec folder from `.agents/specs/`.
 
 This keeps the spec traceable (the number and dependency chain stay with the module) while eliminating the duplicate.
 
@@ -23,13 +23,13 @@ This keeps the spec traceable (the number and dependency chain stay with the mod
 
 Before starting implementation of any spec, validate that all `blocked-by` dependencies have `status: done`. Specs may live in two places:
 
-1. `.claude/specs/**/Spec.md` — draft specs not yet implemented (each in its own folder)
+1. `.agents/specs/**/*.spec` — draft specs not yet implemented (each in its own folder)
 2. `*/.claude/CLAUDE.md` — implemented specs (moved into their module)
 
 **Validation procedure:**
 
 For each `SPEC-NNN` in the spec's `blocked-by` list:
-1. Grep for `number: SPEC-NNN` across both `.claude/specs/` and all `*/.claude/CLAUDE.md` files
+1. Grep for `number: SPEC-NNN` across both `.agents/specs/` and all `*/.claude/CLAUDE.md` files
 2. Read the matched file's frontmatter and check `status:`
 3. If status is NOT `done` → **stop execution** and report: "Blocked: SPEC-NNN (status: {status}) must be done before this spec can be implemented."
 

@@ -12,9 +12,9 @@
 
 ## Related specs
 
-- [SPEC-055 — Count-Based Bundled Rule Workflow Migration](../specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-055-count-based-rule-workflow-migration/Spec.md) is the closest owning migration spec; the live harness references it. It is marked `done`, but its Unit Testing checkpoint describes the earlier single `classify_test_observations` step. That checkpoint does not describe or close out this later split-workflow refinement.
-- [SPEC-039 — Executable Rule Workflows and Review Policy](../specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-039-executable-rule-workflows-and-review-policy/Spec.md) defines the public workflow packaging and file-scoped review contract, and is also referenced by the harness.
-- [SPEC-024 — Unit Testing Fixtures and Expectations](../specs/SPEC-001-solid-coder/features/SPEC-013-principle-review-test-harness/subtasks/SPEC-024-unit-testing-fixtures/Spec.md) is the older fixture spec, currently marked `draft`; its paths predate the newly agreed organization rules.
+- [SPEC-055 — Count-Based Bundled Rule Workflow Migration](../../.agents/specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-055-count-based-rule-workflow-migration/SPEC-055.spec) is the closest owning migration spec; the live harness references it. It is marked `done`, but its Unit Testing checkpoint describes the earlier single `classify_test_observations` step. That checkpoint does not describe or close out this later split-workflow refinement.
+- [SPEC-039 — Executable Rule Workflows and Review Policy](../../.agents/specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-039-executable-rule-workflows-and-review-policy/SPEC-039.spec) defines the public workflow packaging and file-scoped review contract, and is also referenced by the harness.
+- [SPEC-024 — Unit Testing Fixtures and Expectations](../../.agents/specs/SPEC-001-solid-coder/features/SPEC-013-principle-review-test-harness/subtasks/SPEC-024-unit-testing-fixtures/SPEC-024.spec) is the older fixture spec, currently marked `draft`; its paths predate the newly agreed organization rules.
 
 No separate spec specifically recording this latest TEST-1 prompt/fixture refinement was found in the spec search. This handover is the explicit continuation checkpoint. Spec contents/statuses have not been changed; reconcile them separately when resuming the workflow work.
 

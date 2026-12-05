@@ -14,6 +14,11 @@ exclude = [
     "testSupport/evaluation/**",
 ]
 
+# ── Specs ───────────────────────────────────────────────────────────────────
+# Where spec folders live (prefix SPEC, extension .spec and width 3 are defaults).
+[specs]
+root = ".agents/specs"
+
 # ── Flow engine ─────────────────────────────────────────────────────────────
 # Executables the flow engine may run for `type: script` steps.
 [flow_engine]

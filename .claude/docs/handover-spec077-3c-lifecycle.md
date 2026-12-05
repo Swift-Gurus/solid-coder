@@ -7,7 +7,7 @@ Updated 2026-11-02. Groups 3a–3c and the permanent step-4 real-client loopback
 - Step 4 was explicitly authorized after group 3c. Its implementation and validation used local scripted responses only, with no external inference or prompt/scoring changes. Separate earlier authorized live/probe results are recorded below. The user subsequently authorized the SPEC-077 checkpoint commit with normal hooks. No push is authorized.
 - Write review stayed enabled; `.solid-coder/config.toml` is unchanged. No 3c bypass was used.
 - Previous checkpoint: `3f9839b4`. The user authorized committing SPEC-077 groups 3b/3c/4 with all normal hooks. The separate review-context validation fix and unrelated SPEC-076 draft are preserved outside this commit. The guard files are temporarily shelved for isolated validation and must be restored byte-for-byte afterward.
-- Follow the [execution plan](../specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-050-health-check-mode-selection/bugs/SPEC-077-codex-session-tool-policy/resources/ExecutionPlan.md). SPEC-077 has no remaining implementation group. Further real-model runs or deployment require their own task authorization.
+- Follow the [execution plan](../../.agents/specs/SPEC-001-solid-coder/features/SPEC-036-bundled-solid-workflows/subtasks/SPEC-050-health-check-mode-selection/bugs/SPEC-077-codex-session-tool-policy/resources/ExecutionPlan.md). SPEC-077 has no remaining implementation group. Further real-model runs or deployment require their own task authorization.
 
 ## Step 4 — complete
 

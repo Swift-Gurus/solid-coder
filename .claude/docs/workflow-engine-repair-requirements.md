@@ -2,7 +2,7 @@
 
 Date: 2026-11-26, America/Toronto.
 
-Status: requirements recorded using Matt Pocock's `grill-with-docs` skill. [SPEC-079](../specs/SPEC-010-mcp-flow-harness/features/SPEC-079-workflow-health-check-review/Spec.md) and the three local tickets under `.scratch/workflow-health-check-review/issues/` carry these decisions into implementation planning. This document is separate from the paused November 9 rewrite and prompt redesign.
+Status: requirements recorded using Matt Pocock's `grill-with-docs` skill. [SPEC-079](../../.agents/specs/SPEC-010-mcp-flow-harness/features/SPEC-079-workflow-health-check-review/SPEC-079.spec) and the three local tickets under `.scratch/workflow-health-check-review/issues/` carry these decisions into implementation planning. This document is separate from the paused November 9 rewrite and prompt redesign.
 
 ## Confirmed decisions
 
