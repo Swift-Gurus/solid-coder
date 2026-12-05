@@ -34,12 +34,15 @@ solid-description: Verifies that new workflows with distinct outputs can share a
 class TestGenericWorkflowDelegation:
     @pytest.fixture(autouse=True)
     def setup_assertions(self):
-        self.acknowledgement = GenericDelegationAcknowledgement()
         check_start = DelegationStartAssertions().check
         self.offers = GenericDelegationOffers(check_start)
         self.bindings = GenericDelegationBindings(check_start)
         self.records = GenericDelegationRecords(FlowRunEventReader(EventParser()).read)
-        self.join = GenericDelegationJoin(DelegationWaitingAssertions(), self.records)
+        self.join = GenericDelegationJoin(
+            DelegationWaitingAssertions(),
+            self.records,
+            GenericDelegationAcknowledgement(),
+        )
         self.inline = GenericDelegationInline(self.records)
 
     @pytest.mark.parametrize("mode", ["inline", "session", "subagent"])
@@ -60,7 +63,6 @@ class TestGenericWorkflowDelegation:
 
         if mode == "subagent":
             ready = parent.next(run_id, batch.submissions(started))
-            self.acknowledgement.check(ready)
             children = self.offers.start_subagents(batch, ready)
             self.bindings.assert_children(batch, run_id, children)
             self.join.drive_join(
@@ -75,7 +77,6 @@ class TestGenericWorkflowDelegation:
                 ready = executor.submit(
                     parent.next, run_id, batch.submissions(started)
                 ).result(timeout=5)
-                self.acknowledgement.check(ready)
                 assert not ready.get("delegations")
                 children = {
                     child.call["arguments"]["flow"]: child

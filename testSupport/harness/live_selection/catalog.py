@@ -56,6 +56,11 @@ class LiveCaseCatalog:
             return list(self._components.gates.gates())
         found = self._components.configured.read(category, backend, workflow)
         if category == "live_protocol_debug" and not workflow:
+            if backend == "codex":
+                found.update(
+                    (case.id, case)
+                    for case in self._components.gates.gates(parallel=True)
+                )
             flat = self._components.gate_factory.gate(
                 "workflow",
                 Path("testSupport/shared/review-comparison/fixture-1.swift"),

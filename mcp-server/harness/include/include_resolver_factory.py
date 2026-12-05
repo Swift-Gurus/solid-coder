@@ -20,7 +20,11 @@ from harness.identity.local_nested_identity_qualifier import (
 from harness.include.dataclass_include_alias_group_replacer import (
     DataclassIncludeAliasGroupReplacer,
 )
+from harness.include.delegated_include_resolution_merger import (
+    DelegatedIncludeResolutionMerger,
+)
 from harness.include.include_cycle_guard import IncludeCycleGuard
+from harness.include.include_group_dynamic_checker import IncludeGroupDynamicChecker
 from harness.include.include_resolution_merger import IncludeResolutionMerger
 from harness.include.include_resolver import IncludeResolver
 from harness.include.include_source_expansion_preparer import (
@@ -164,7 +168,9 @@ class IncludeResolverFactory:
             step_appender=IncludeStepAppender(),
             nested_merger=NestedIncludeResolutionMerger(
                 ordered_strings=OrderedStringCollector(),
-                dynamic_group_checker=RuntimeIncludeGroupDynamicChecker(),
+                dynamic_group_checker=RuntimeIncludeGroupDynamicChecker(
+                    IncludeGroupDynamicChecker()
+                ),
                 child_group_transformer=NestedIncludeChildGroupTransformer(
                     policy_selector=NestedIncludeChildGroupPolicySelector(),
                     presentation_factory=CombinedRulePresentationFactory(),
@@ -237,6 +243,6 @@ class IncludeResolverFactory:
                         identity=LocalNestedIdentityQualifier()
                     ),
                 ),
-                resolution_merger=resolution_merger,
+                resolution_merger=DelegatedIncludeResolutionMerger(resolution_merger),
             ),
         )

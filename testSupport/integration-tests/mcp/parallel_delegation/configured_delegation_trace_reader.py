@@ -35,12 +35,20 @@ class ConfiguredDelegationTraceReader:
             ),
         )
 
+    def native_spawn(self, trace: list[dict]) -> dict:
+        source = self.metadata(trace).get("source")
+        return (
+            source.get("subagent", {}).get("thread_spawn", {})
+            if isinstance(source, dict)
+            else {}
+        )
+
     def child_trace(
         self, traces: list[list[dict]], record: dict, launcher: str | None
     ) -> list[dict]:
         return self._matcher.find(
             traces,
-            lambda trace: self.metadata(trace).get("forked_from_id") == launcher,
+            lambda trace: self.native_spawn(trace).get("parent_thread_id") == launcher,
             "flow_start",
             lambda args, result: (
                 args.get("delegation_id") == record["delegation_id"]

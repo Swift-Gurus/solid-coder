@@ -38,8 +38,11 @@ class BundledReviewParityCase:
         self._drive(self._parent, started)
         return self._result(started["run_id"])
 
+    def start_parallel(self) -> dict:
+        return self._begin("solid-file-review-parallel")
+
     def run_parallel(self, damage: str | None = None) -> tuple[dict, list[dict]]:
-        parent = self._begin("solid-file-review-parallel")
+        parent = self.start_parallel()
         for offer in reversed(parent["delegations"]):
             self._complete_rule(offer)
             if offer["arguments"]["flow"] == "frontmatter" and damage is not None:

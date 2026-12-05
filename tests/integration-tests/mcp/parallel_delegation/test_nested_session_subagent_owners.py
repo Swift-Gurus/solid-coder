@@ -71,12 +71,7 @@ class TestNestedSessionSubagentOwners:
                 calls = workflow_harness.frontier.subagent_calls(
                     launched, len(project.units)
                 )
-                workflow_harness.waiting.check(
-                    workflow_harness.driver.submit(
-                        coordinator.endpoint, coordinator.run_id, launched
-                    ),
-                    len(calls),
-                )
+                workflow_harness.waiting.check(launched, len(calls))
                 stop = StopProcessClient(project.root, _REPOSITORY)
                 assert stop.stop(outer_id).get("decision") == "block"
                 assert stop.stop(coordinator.run_id).get("decision") == "block"
@@ -89,9 +84,13 @@ class TestNestedSessionSubagentOwners:
                     DelegationChildWorkflow(endpoint, call, started).finish(
                         workflow_harness.script
                     )
+                released = workflow_harness.join.wait(
+                    coordinator.endpoint, coordinator.run_id
+                )
+                workflow_harness.frontier.assert_independent_step(released)
                 assert (
-                    workflow_harness.join.wait(
-                        coordinator.endpoint, coordinator.run_id
+                    workflow_harness.driver.submit(
+                        coordinator.endpoint, coordinator.run_id, released
                     )["status"]
                     == "done"
                 )

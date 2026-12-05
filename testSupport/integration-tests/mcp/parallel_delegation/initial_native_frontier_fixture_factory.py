@@ -21,7 +21,11 @@ solid-description: Builds a configured native client for checking workflow initi
 
 
 class InitialNativeFrontierFixtureFactory:
-    def make(self, project: Path, *, plain: bool) -> InitialNativeFrontierFixture:
+    def make(
+        self, project: Path, *, plain: bool, parallel: bool = False
+    ) -> InitialNativeFrontierFixture:
         case = LinkedDelegationCaseFactory().make(project, isolated=True)
-        InitialNativeFrontierConfiguration().write(project, plain=plain)
+        InitialNativeFrontierConfiguration().write(
+            project, plain=plain, parallel=parallel
+        )
         return InitialNativeFrontierFixture(case.parent)

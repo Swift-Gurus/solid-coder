@@ -30,3 +30,5 @@ class WorkflowIncludeRuntime:
     execution_declared: bool = False
     presentation_declared: bool = False
     delegate: WorkerMode | None = None
+    execution_override: WorkflowExecutionMode | None = None
+    parallel_boundary: bool = False

@@ -20,7 +20,7 @@ class ParallelDelegationFrontier:
         self.assert_independent_step = assert_ready
 
     def subagent_calls(self, ready, count):
-        self.assert_independent_step(ready)
+        assert ready.get("error") is None, ready
         calls = ready["delegations"]
         assert len(calls) == count
         self._assert_start_calls(calls)

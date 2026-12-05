@@ -1,3 +1,5 @@
+from collections.abc import Hashable
+from collections.abc import Set as AbstractSet
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Protocol
@@ -61,12 +63,14 @@ class LiveGateArtifactScopeCreating(Protocol):
 """
 solid-name: LiveGateRuleCoverageVerifying
 solid-category: abstraction
-solid-description: Contract for comparing observed and required rule families.
+solid-description: Contract for comparing observed and required rule coverage.
 """
 
 
 class LiveGateRuleCoverageVerifying(Protocol):
-    def verify(self, observed: set[str], required: set[str]) -> None: ...
+    def verify(
+        self, observed: AbstractSet[Hashable], required: AbstractSet[Hashable]
+    ) -> None: ...
 
 
 """

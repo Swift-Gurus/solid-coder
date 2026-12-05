@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from harness.aggregate.aggregate_phase import AggregatePhase
 from harness.delegation.workflow_invocation import WorkflowInvocation
+from harness.include.parallel_group_scope import ParallelGroupScope
 from harness.models import FlowDef, RunState, StepInstance
 
 """
@@ -23,3 +24,5 @@ class RunSnapshot:
     ready: list[StepInstance] = field(default_factory=list)
     aggregate_phases: list[AggregatePhase] = field(default_factory=list)
     invocations: list[WorkflowInvocation] = field(default_factory=list)
+    parallel_group: ParallelGroupScope | None = None
+    withheld_delegations: frozenset[str] = frozenset()

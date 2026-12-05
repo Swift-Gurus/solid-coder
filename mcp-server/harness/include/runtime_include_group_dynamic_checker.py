@@ -12,7 +12,12 @@ solid-description: Identifies executable include groups requiring runtime instan
 
 
 class RuntimeIncludeGroupDynamicChecker(IncludeGroupDynamicChecking):
+    def __init__(self, declarations: IncludeGroupDynamicChecking) -> None:
+        self._declarations = declarations
+
     def is_dynamic(self, group: IncludeAliasGroup) -> bool:
+        if group.parallel_boundary and not self._declarations.is_dynamic(group):
+            return False
         has_runtime_controls = bool(
             group.depends_on
             or group.for_each is not None

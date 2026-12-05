@@ -4,7 +4,11 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+
+from parallel_delegation.linked_flow_connection import LinkedFlowConnection
 
 _REPOSITORY = Path(__file__).resolve().parents[4]
 _SERVER = _REPOSITORY / "mcp-server/flow_engine/server.py"
@@ -60,6 +64,21 @@ class LinkedFlowProcess:
             timeout=15,
         )
         return json.loads(completed.stdout)
+
+    @contextmanager
+    def connect(self) -> Iterator[LinkedFlowConnection]:
+        with subprocess.Popen(
+            [sys.executable, str(_SERVER)],
+            cwd=self._project,
+            env={**os.environ, **self._environment},
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        ) as process:
+            try:
+                yield LinkedFlowConnection(process, self._session, self._host)
+            finally:
+                process.terminate()
 
     def call(self, name: str, arguments: dict) -> dict:
         response = self.exchange(name, arguments)

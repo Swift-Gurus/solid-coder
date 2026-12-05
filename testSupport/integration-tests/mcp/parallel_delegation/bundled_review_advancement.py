@@ -13,8 +13,8 @@ solid-description: Completes a bundled review by submitting deterministic model 
 
 
 class BundledReviewAdvancement:
-    def __init__(self, submission: Callable[[str], dict]) -> None:
-        self._submission = submission
+    def __init__(self, format_outputs: Callable[[list[dict]], dict]) -> None:
+        self._format_outputs = format_outputs
 
     def drive(self, endpoint: LinkedFlowProcess, started: dict) -> None:
         current = started
@@ -26,10 +26,7 @@ class BundledReviewAdvancement:
                 "flow_next",
                 {
                     "run_id": started["run_id"],
-                    "outputs": {
-                        step["instance_id"]: self._submission(step["step_id"])
-                        for step in current["steps"]
-                    },
+                    "outputs": self._format_outputs(current["steps"]),
                 },
             )
         raise AssertionError(f"Review did not finish: {current}")

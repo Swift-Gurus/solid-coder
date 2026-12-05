@@ -23,7 +23,7 @@ def main() -> None:
         flow_run_creator=FlowRunCreator(
             _PLUGIN_ROOT, config_loader=SolidCoderConfigLoader()
         ),
-        flow_renderer_creator=FlowResultRendererCreator(),
+        flow_renderer_creator=FlowResultRendererCreator(completion_wait=True),
     ).make().run()
 
 

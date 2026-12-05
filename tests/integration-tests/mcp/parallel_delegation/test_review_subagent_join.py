@@ -36,6 +36,7 @@ class TestReviewSubagentJoin:
         prepared = workflow_harness.script.preparation(parent)
         parent_id = prepared["run_id"]
         ready = workflow_harness.dispatch.submit(parent, prepared, project)
+        workflow_harness.frontier.assert_independent_step(ready)
         calls = workflow_harness.frontier.subagent_calls(ready, len(project.units))
 
         audit = DelegationRunAudit(project, parent_id, workflow_harness.read_events)

@@ -38,6 +38,9 @@ class NestedIncludeAliasGroupQualifier(IncludeAliasGroupQualifying):
             ),
             member_ids=[f"{alias}.{member}" for member in group.member_ids],
             member_aliases=[f"{alias}.{member}" for member in group.member_aliases],
+            parallel_ancestors=[
+                f"{alias}.{ancestor}" for ancestor in group.parallel_ancestors
+            ],
             depends_on=[
                 self._identity.qualify(
                     alias,

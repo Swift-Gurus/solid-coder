@@ -1,5 +1,7 @@
 """Merges qualified nested includes into aggregate resolutions."""
 
+from dataclasses import replace
+
 from harness.include.include_alias_group import IncludeAliasGroup
 from harness.include.include_group_dynamic_checking import IncludeGroupDynamicChecking
 from harness.include.include_resolution import IncludeResolution
@@ -59,6 +61,7 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
                 or group.outputs
                 or group.execution_declared
                 or group.presentation_declared
+                or group.parallel_boundary
             )
         }
         transparent_aliases.update(rule_fragment_aliases)
@@ -79,6 +82,13 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
             source.source_path is None
             and source.runtime.execution is WorkflowExecutionMode.PARALLEL
         )
+        if source.runtime.parallel_boundary:
+            owned_groups = [
+                replace(
+                    group, parallel_ancestors=[source.alias, *group.parallel_ancestors]
+                )
+                for group in owned_groups
+            ]
         source_group = IncludeAliasGroup(
             alias=source.alias,
             member_ids=[
@@ -110,6 +120,7 @@ class NestedIncludeResolutionMerger(NestedIncludeResolutionMerging):
             execution_declared=source.runtime.execution_declared
             and not parallel_policy,
             presentation_declared=source.runtime.presentation_declared,
+            parallel_boundary=source.runtime.parallel_boundary,
         )
         alias_groups = [
             group for group in resolution.alias_groups if group.alias != source.alias

@@ -31,6 +31,7 @@ class DynamicWorkflowMaterializationBuilder(DynamicWorkflowMaterializationBuildi
                 invocation for tree in trees for invocation in tree.invocations
             ],
             groups=[group for tree in trees for group in tree.groups],
+            blocked_groups=[group for tree in trees for group in tree.blocked_groups],
             authored_group_aliases={group.alias for group in hierarchy.groups},
             authored_member_ids={
                 member_id

@@ -49,9 +49,16 @@ class LiveGateProjectPreparation(LiveGatePreparing):
         case.project.review_target.unlink()
         configuration = case.project.root / ".solid-coder" / "config.toml"
         configuration.parent.mkdir()
+        parallel = (
+            "flow_plain_text_response = false\n"
+            "[flow_engine]\n"
+            f'parallel_delegate = "{case.PARALLEL_DELEGATE}"\n'
+            if case.PARALLEL_DELEGATE
+            else ""
+        )
         configuration.write_text(
             "code_review_on_write_enabled = true\n"
             f'[feature_flags]\nhealth_check_mode = "{case.HEALTH_CHECK_MODE}"\n'
-            f'flow_submission_format = "{case.SUBMISSION_FORMAT}"\n',
+            f'flow_submission_format = "{case.SUBMISSION_FORMAT}"\n' + parallel,
             encoding="utf-8",
         )

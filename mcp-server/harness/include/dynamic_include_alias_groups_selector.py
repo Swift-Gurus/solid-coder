@@ -10,7 +10,7 @@ from harness.include.include_group_dynamic_checking import IncludeGroupDynamicCh
 solid-name: DynamicIncludeAliasGroupsSelector
 solid-category: service
 solid-spec: [SPEC-035, SPEC-037]
-solid-description: Applies the configured dynamic-group policy to an authored include collection.
+solid-description: Retains authored parallel boundaries and groups requiring runtime work.
 """
 
 
@@ -25,4 +25,8 @@ class DynamicIncludeAliasGroupsSelector(DynamicIncludeAliasGroupsSelecting):
         self,
         groups: list[IncludeAliasGroup],
     ) -> list[IncludeAliasGroup]:
-        return [group for group in groups if self._dynamic_checker.is_dynamic(group)]
+        return [
+            group
+            for group in groups
+            if group.parallel_boundary or self._dynamic_checker.is_dynamic(group)
+        ]

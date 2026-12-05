@@ -93,7 +93,13 @@ class FlowTurnAdvancement(FlowTurnAdvancing):
         ):
             return FlowNextResult(
                 status="waiting",
-                wait=DelegationWait(snapshot.run_state.delegations.outstanding),
+                wait=DelegationWait(
+                    snapshot.run_state.delegations.outstanding,
+                    parallel=any(
+                        group.parallel_boundary
+                        for group in snapshot.flow_def.alias_groups
+                    ),
+                ),
             )
         metadata, ready = self._submission_assignments.restore(
             location.run_dir, metadata, snapshot.ready, snapshot.flow_def

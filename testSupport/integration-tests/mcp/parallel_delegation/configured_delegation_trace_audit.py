@@ -61,11 +61,13 @@ class ConfiguredDelegationTraceAudit:
         worker_ids = [self._traces.metadata(trace)["id"] for trace in workers]
         assert len(set(worker_ids)) == 2
         if launcher is not None:
-            launched_paths = {
-                self._decode(output).get("task_name")
-                for _, _, output in self._calls.calls(
-                    coordinator, "spawn_agent", "collaboration"
+            launches = self._calls.calls(coordinator, "spawn_agent", "collaboration")
+            for arguments, _, _ in launches:
+                assert arguments.get("fork_turns") == "none", (
+                    "Codex spawn_agent must explicitly pass fork_turns='none'"
                 )
+            launched_paths = {
+                self._decode(output).get("task_name") for _, _, output in launches
             }
             assert {
                 self._traces.metadata(trace)["source"]["subagent"]["thread_spawn"][

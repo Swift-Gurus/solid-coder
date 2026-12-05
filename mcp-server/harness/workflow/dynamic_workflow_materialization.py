@@ -21,3 +21,4 @@ class DynamicWorkflowMaterialization:
     authored_group_aliases: set[str]
     authored_member_ids: set[str]
     invocations: list[WorkflowInvocation] = field(default_factory=list)
+    blocked_groups: list[IncludeAliasGroup] = field(default_factory=list)

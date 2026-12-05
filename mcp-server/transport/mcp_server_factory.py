@@ -1,9 +1,13 @@
+from contextvars import ContextVar
+from threading import Event, Lock, Thread
+
 from harness.schema.json_schema_validating import JsonSchemaValidator
 from rpc.initialize_handler import InitializeHandler
 from rpc.json_rpc_response_builder import JsonRpcResponseBuilder
 from rpc.rpc_dispatcher import RpcDispatcher
 from serialization.json_serializer import JsonSerializer
 from serialization.jsonschema_error_formatter import format_schema_errors
+from stdio.concurrent_stdio_requests import ConcurrentStdioRequests
 from stdio.framing.transport_format_detector import TransportFormatDetector
 from stdio.incoming.raw_stdin_source import RawStdinSource
 from stdio.incoming.stdin_source import StdinSource
@@ -11,11 +15,14 @@ from stdio.incoming.stdio_incoming_messages import StdioIncomingMessages
 from stdio.outgoing.raw_stdout_sink import RawStdoutSink
 from stdio.outgoing.stdio_outgoing_message_factory import StdioOutgoingMessageFactory
 from stdio.outgoing.stdout_sink import StdoutSink
+from stdio.request_cancellation import RequestCancellation
 from stdio.stdio_message_transport_runner import StdioMessageTransportRunner
 from tool.formatting.tool_argument_rejection_formatter import (
     ToolArgumentRejectionFormatter,
 )
 from tool.formatting.tool_result_formatter import ToolResultFormatter
+from tool.handling.contextual_tools_call_handler import ContextualToolsCallHandler
+from tool.handling.request_tool_metadata import RequestToolMetadata
 from tool.handling.schema_validating_tools_call_handler import (
     SchemaValidatingToolsCallHandler,
 )
@@ -55,9 +62,13 @@ class MCPServerFactory:
         version: str = "1.0.0",
         instructions: str | None = None,
         enabled_tools: frozenset[str] | None = None,
+        request_cancellation: RequestCancellation | None = None,
     ) -> MCPServer:
         format_detector = TransportFormatDetector()
-        tools_call_handler = ToolsCallHandler(self._handlers, ToolResultFormatter())
+        tool_metadata = RequestToolMetadata(ContextVar("mcp_call_meta", default=None))
+        tools_call_handler = ContextualToolsCallHandler(
+            ToolsCallHandler(self._handlers, ToolResultFormatter()), tool_metadata
+        )
         validated_calls = SchemaValidatingToolsCallHandler(
             delegate=tools_call_handler,
             schemas=self._metadata,
@@ -76,6 +87,13 @@ class MCPServerFactory:
             format_detector=format_detector,
             dispatcher=dispatcher,
             outgoing_factory=StdioOutgoingMessageFactory(),
+            concurrent_requests=(
+                ConcurrentStdioRequests(
+                    dispatcher, request_cancellation, "flow_next", Lock(), Event, Thread
+                )
+                if request_cancellation is not None
+                else None
+            ),
         )
         return MCPServer(
             name=name,
@@ -85,6 +103,6 @@ class MCPServerFactory:
                     self._metadata, self._handlers, enabled_tools=enabled_tools
                 )
             ),
-            call_meta_provider=tools_call_handler,
+            call_meta_provider=tool_metadata,
             transport_runner=transport_runner,
         )

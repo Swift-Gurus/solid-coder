@@ -371,6 +371,7 @@ from harness.workflow.workflow_config_resource_loader import (
     WorkflowConfigResourceLoader,
 )
 from harness.workflow.workflow_execution_declaration import WorkflowExecutionDeclaration
+from harness.workflow.workflow_execution_mode import WorkflowExecutionMode
 from harness.workflow.workflow_expression_parser import WorkflowExpressionParser
 from harness.workflow.workflow_input_binding_snapshot_parser import (
     WorkflowInputBindingSnapshotParser,
@@ -388,6 +389,7 @@ from harness.workflow.workflow_package_root_locator import WorkflowPackageRootLo
 from harness.workflow.workflow_presentation_declaration import (
     WorkflowPresentationDeclaration,
 )
+from harness.workflow.workflow_presentation_mode import WorkflowPresentationMode
 from harness.workflow.workflow_resource_directory import WorkflowResourceDirectory
 from harness.workflow.workflow_resource_path_classifier import (
     WorkflowResourcePathClassifier,
@@ -717,6 +719,8 @@ class FlowEngineAssemblyFactory:
                         delegation_decoder=PydanticModelDecoder(
                             model_type=WorkflowDelegationTarget,
                         ),
+                        execution_default=WorkflowExecutionMode.GRANULAR,
+                        presentation_default=WorkflowPresentationMode.INDIVIDUAL,
                     )
                 ),
                 script_file_resolver=ScriptFileResolver(
@@ -988,7 +992,7 @@ class FlowEngineAssemblyFactory:
         dynamic_step_resolver = DynamicWorkflowStepsResolver(
             materializer=HierarchicalDynamicWorkflowMaterializer(
                 hierarchy_resolver=DynamicIncludeGroupHierarchyResolver(
-                    RuntimeIncludeGroupDynamicChecker()
+                    RuntimeIncludeGroupDynamicChecker(dynamic_group_checker)
                 ),
                 group_expander=RecursiveDynamicIncludeGroupExpander(
                     group_materializer=RecursiveDynamicIncludeGroupMaterializer(

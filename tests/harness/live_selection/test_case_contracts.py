@@ -60,6 +60,30 @@ def test_default_gate_matrix_is_shared_across_profiles(catalog):
     ]
 
 
+@pytest.mark.parametrize("mode", ["session", "subagent"])
+def test_parallel_review_reuses_gate_fixtures_and_expectations(catalog, mode):
+    gate_cases = {
+        case.fixture: case
+        for case in catalog.cases("live_gate", "codex")
+        if case.configuration["HEALTH_CHECK_MODE"] == "workflow"
+    }
+    cases = {
+        case.fixture: case
+        for case in catalog.cases("live_protocol_debug", "codex")
+        if case.id.startswith(f"gate:parallel-{mode}:")
+    }
+    assert cases.keys() == gate_cases.keys()
+    for fixture, case in cases.items():
+        gate = gate_cases[fixture]
+        assert case.case_type is gate.case_type
+        assert case.workflow == "solid-file-review-parallel"
+        assert case.configuration["PARALLEL_DELEGATE"] == mode
+        assert (
+            case.configuration["EXPECTATION_PATHS"]
+            == gate.configuration["EXPECTATION_PATHS"]
+        )
+
+
 @pytest.mark.parametrize(
     "category",
     ["live_gate", "live_rule_debug", "live_protocol_debug", "live_benchmark"],

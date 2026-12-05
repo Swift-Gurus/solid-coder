@@ -50,6 +50,9 @@ class IncludeResolver(IncludeResolving):
             if target is None
             else list(target.ancestor_labels)
         )
+        root_execution = execution
+        if target is not None and root_path == target.source_path:
+            root_execution = target.execution_override or execution
         return self._traverser.traverse(
             raw_steps,
             search_paths or [],
@@ -58,8 +61,8 @@ class IncludeResolver(IncludeResolving):
                 ancestor_identities=ancestor_identities,
                 ancestor_labels=ancestor_labels,
                 runtime=WorkflowIncludeRuntime(
-                    execution=execution,
+                    execution=root_execution,
                     presentation=presentation,
                 ),
             ),
-        )
+        ).with_root_execution(root_execution)

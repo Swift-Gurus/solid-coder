@@ -13,6 +13,8 @@ from testSupport.harness.live_review.gate.solid_gate_on_write_e2e_live_base impo
 from testSupport.harness.live_selection.case_definition import LiveCaseDefinition
 from testSupport.harness.principle.models import ModelProfile
 
+PARALLEL_REVIEW_WORKFLOW = "solid-file-review-parallel"
+
 """
 solid-name: LiveReviewCaseFactory
 solid-category: unit-test
@@ -77,6 +79,8 @@ class LiveReviewCaseFactory:
         fixture: Path,
         expectation: Path,
         submission_format: str | None = None,
+        *,
+        parallel_delegate: str | None = None,
     ) -> LiveCaseDefinition:
         if mode not in {"legacy", "workflow"}:
             raise ValueError(f"Unknown write-gate mode: {mode}")
@@ -92,23 +96,31 @@ class LiveReviewCaseFactory:
             raise ValueError(
                 "Gate expectations require a decision and normalized unit names"
             )
+        case_mode = f"parallel-{parallel_delegate}" if parallel_delegate else mode
         return LiveCaseDefinition(
-            id=f"gate:{mode}:"
+            id=f"gate:{case_mode}:"
             + ("flat:" if submission_format == "flat_array" else "")
             + fixture.stem,
             category="live_protocol_debug"
-            if submission_format == "flat_array"
+            if submission_format == "flat_array" or parallel_delegate
             else "live_gate",
-            workflow=None,
+            workflow=PARALLEL_REVIEW_WORKFLOW if parallel_delegate else None,
             fixture=fixture,
             case_type=SolidGateOnWriteE2ELiveBase,
             method="runTest",
-            execution="aggregate" if mode == "workflow" else None,
+            execution="aggregate"
+            if mode == "workflow" and not parallel_delegate
+            else None,
             configuration={
                 "HEALTH_CHECK_MODE": mode,
                 "SUBMISSION_FORMAT": effective_format,
                 "EXPECTED_DECISION": expected.decision,
                 "EXPECTATION_PATHS": (expectation,),
+                **(
+                    {"PARALLEL_DELEGATE": parallel_delegate}
+                    if parallel_delegate
+                    else {}
+                ),
             },
             case_builder=self._build,
         )

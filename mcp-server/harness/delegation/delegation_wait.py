@@ -14,3 +14,4 @@ solid-description: Reports how many child assignments are outstanding and when t
 class DelegationWait:
     outstanding: int
     retry_after_seconds: float = 1.0
+    parallel: bool = False

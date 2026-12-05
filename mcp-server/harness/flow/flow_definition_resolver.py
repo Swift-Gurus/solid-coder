@@ -155,7 +155,7 @@ class FlowDefinitionResolver:
             max_turns=self._config_extractor.extract_max_turns(raw),
             steps=[],
             condition=condition,
-            execution=execution,
+            execution=inclusion.root_execution or execution,
             presentation=presentation,
             step_declarations=normalization.steps,
             top_level_step_ids=normalization.top_level_step_ids,

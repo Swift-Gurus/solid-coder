@@ -22,7 +22,8 @@
         "mcp-server/runtime/run-python.sh",
         "mcp-server/flow_engine/server.py"
       ],
-      "cwd": "."
+      "cwd": ".",
+      "tool_timeout_sec": 950
     },
     "solid-coder-pipeline": {
       "command": "sh",

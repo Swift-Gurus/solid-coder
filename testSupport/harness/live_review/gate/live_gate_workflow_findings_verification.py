@@ -1,18 +1,17 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from harness.review.review_result import ReviewResult
 from harness.rule.rule_review_result import RuleReviewResult
+from health_violation_block_formatter import HealthViolationBlockFormatter
+from scored_review_violation_selector import ScoredReviewViolationSelector
 
-from testSupport.harness.live_review.assertions.expectation import FULL_HEALTH_RULES
 from testSupport.harness.live_review.gate.live_gate_findings_contracts import (
     LiveGateChecksVerifying,
     LiveGateWorkflowEvidenceBuilding,
 )
 from testSupport.harness.live_review.gate.live_gate_findings_verifying import (
     LiveGateWorkflowFindingsVerifying,
-)
-from testSupport.harness.live_review.gate.live_gate_fixture_contracts import (
-    LiveGateRuleCoverageVerifying,
 )
 
 """
@@ -27,12 +26,12 @@ class LiveGateWorkflowFindingsVerification(LiveGateWorkflowFindingsVerifying):
     def __init__(
         self,
         case,
-        coverage: LiveGateRuleCoverageVerifying,
+        verify_coverage: Callable[[Path | None, dict, ReviewResult], None],
         evidence: LiveGateWorkflowEvidenceBuilding,
         checks: LiveGateChecksVerifying,
     ) -> None:
         self._case = case
-        self._coverage = coverage
+        self._verify_coverage = verify_coverage
         self._evidence = evidence
         self._checks = checks
 
@@ -42,13 +41,12 @@ class LiveGateWorkflowFindingsVerification(LiveGateWorkflowFindingsVerifying):
         result = ReviewResult.model_validate_json(
             (review_directory / "result.json").read_text()
         )
-        case.assertions.assertEqual(result.workflow_id, "solid-gate-on-write")
+        expected_workflow = getattr(case, "REVIEW_WORKFLOW_ID", "solid-gate-on-write")
+        case.assertions.assertEqual(result.workflow_id, expected_workflow)
         case.assertions.assertEqual(
             result.severity,
             "SEVERE" if case.EXPECTED_DECISION == "deny" else "COMPLIANT",
         )
-        observed = {rule.workflow_id for rule in result.rule_results}
-        self._coverage.verify(observed, set(FULL_HEALTH_RULES))
         case.assertions.assertEqual(
             len({rule.rule_instance_id for rule in result.rule_results}),
             len(result.rule_results),
@@ -69,6 +67,19 @@ class LiveGateWorkflowFindingsVerification(LiveGateWorkflowFindingsVerifying):
             case.assertions.assertTrue(
                 all(rule.severity == "COMPLIANT" for rule in result.rule_results)
             )
-        document = self._evidence.build(run_directory, case.content, denial, result)
+        if getattr(case, "PARALLEL_DELEGATE", None):
+            blocking = ScoredReviewViolationSelector().select(result)
+            denial = (
+                HealthViolationBlockFormatter().format_block_reason(blocking)
+                if blocking
+                else ""
+            )
+        document = self._evidence.build(
+            run_directory,
+            case.content,
+            denial,
+            result,
+        )
+        self._verify_coverage(getattr(case, "PROJECT_ROOT", None), document, result)
         for expected in case._expectations:
             self._checks.verify_checks(document, expected.checks)
