@@ -427,12 +427,12 @@ shows the settings chosen for this repository.
 ## Development and release checks
 
 ```bash
-mise run lint
+mise run lint:check
 mise run test
 mise run release:check
 ```
 
-`lint` applies Ruff's safe autofixes, then checks remaining findings. `test` runs non-live groups in separate
+`lint:check` runs Ruff's lint and format checks without modifying files. `test` runs non-live groups in separate
 processes. Live model checks require their own profiles, authentication, and
 MCP setup and run separately after non-live checks pass.
 

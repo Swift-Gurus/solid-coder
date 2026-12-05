@@ -1,23 +1,9 @@
 # Project tools and tasks. Run `mise install`, then `mise run install`.
 # https://mise.jdx.dev/mise-cookbook/python.html
 
-[tools]
-python = "3.12.15"
-lefthook = "latest"
-ruff = "0.17.1"
-
 [env]
-_.python.venv = { path = ".venv", create = true }
-# Keep Solid Coder's Git hooks on the repository test and lint tasks.
-LEFTHOOK_EXCLUDE = "skills-eval"
-
-[tasks.install]
-description = "Install Python dependencies into the project virtualenv"
-run = "python -m pip install -r requirements.txt"
-
-[tasks.lint]
-description = "Apply Ruff safe fixes, then check remaining Python findings"
-run = ["ruff check --fix .", "ruff check ."]
+_.python.venv = { path = ".venv", create = false }
+PROJECT_LANGUAGES = "python"
 
 [tasks.test]
 description = "Run all non-live test groups in separate processes"
@@ -37,7 +23,7 @@ run = "python .evaluation/prepare.py"
 [tasks."release:check"]
 description = "Block release on lint, non-live regressions, and a clean installed-plugin smoke check"
 run = [
-    "mise run lint",
+    "mise run lint:check",
     "mise run test",
     "python scripts/release-smoke.py",
 ]
