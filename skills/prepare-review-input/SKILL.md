@@ -1,7 +1,7 @@
 ---
 name: prepare-review-input
 description: Normalize input (changes, folder, files, class, buffer) into structured review-input.json for review agents.
-argument-hint: "[changes|folder|file|files|buffer] [target]"
+argument-hint: "[changes|folder|file|files|buffer] [target] [--base <ref>] [--since <dir>]"
 allowed-tools: Read, Grep, Glob, Bash, Write, mcp__plugin_solid-coder_pipeline__get_output_path
 user-invocable: false
 ---
@@ -12,6 +12,8 @@ user-invocable: false
 - SOURCE_TYPE: $ARGUMENTS[0] — one of: changes, folder, file, files, buffer
   - If $ARGUMENTS[0] is not a known type you must stop and show an error message. Unknown Type
   - If NO arguments provided → default to `changes` (staged + unstaged + untracked)
+- BASE: optional — a `--base <ref>` argument, or a `base: <ref>` line from the orchestrator (only meaningful for `changes`) — a git commit/SHA/ref. When present, changes mode covers everything since BASE (commits made after it + staged + unstaged + untracked) instead of only uncommitted work.
+- SINCE: optional — a `--since <dir>` argument, or a `since: <dir>` line from the orchestrator (only for `changes`, not combinable with BASE) — a folder containing `git-marker.json`. When present, changes mode reviews only the committed range marker..HEAD.
 - OUTPUT_ROOT: $ARGUMENTS[1] — output root; if not provided call `mcp__plugin_solid-coder_pipeline__get_output_path` with `{operation: "review"}` to get the default
 - CANDIDATE_TAGS: optional list of tags from the orchestrator (extracted from rule.md frontmatters)
 - OUTPUT_PATH: {OUTPUT_ROOT}/prepare
@@ -43,7 +45,15 @@ Create Preparation task list and execute it.
     ```bash
         sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/prepare-changes.py -o OUTPUT_PATH/review-input.json
     ```
-  - Collects staged + unstaged + untracked changes, parses diffs, writes per-file `changed_ranges`.
+    If BASE is provided, append `--base {BASE}`:
+    ```bash
+        sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/prepare-changes.py --base {BASE} -o OUTPUT_PATH/review-input.json
+    ```
+    If SINCE is provided, append `--since {SINCE}` instead:
+    ```bash
+        sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/prepare-changes.py --since {SINCE} -o OUTPUT_PATH/review-input.json
+    ```
+  - Parses diffs and writes per-file `changed_ranges`. If the script exits non-zero, fail with its message.
 - [ ] 2.1.2 **Extract units + compute has_changes** — Run:
     ```bash
         sh {SKILL_ROOT}/../../mcp-server/runtime/run-python.sh {SKILL_ROOT}/scripts/extract-units.py OUTPUT_PATH/review-input.json

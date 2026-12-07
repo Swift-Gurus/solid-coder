@@ -18,7 +18,7 @@ The main flow is: **review -> synthesize fixes -> implement -> iterate**.
 3. Parallel per-principle reviews produce findings per file
 4. Findings are validated and reorganized by file
 5. Synthesizer reads ALL findings, cross-checks fixes against ALL principles, produces a unified plan per file
-6. Code agent implements the plan
+6. Code agent implements the plan, committing each completed item on a feature branch with repository hooks verifying each commit
 7. Iteration loop re-reviews modified files (up to N iterations)
 
 ## Skills
@@ -37,6 +37,7 @@ These are invoked directly by the user via slash commands:
 | `code`                 | `/code <prompt or spec>`                              | Writes code with principle rules loaded as constraints                                                   |
 | `review`               | `/review <target>`                                    | Thin wrapper: runs `/refactor --review-only` then emits aggregated MD + HTML report                      |
 | `build-spec-from-code` | `/build-spec-from-code <path>`                        | Analyzes existing code, extracts functionalities as stories, produces rewrite spec with subtasks         |
+| `install-cli`          | `/install-cli`                                        | Installs the `solid-coder-build` command (apple-build CLI) into `~/.local/bin`; refreshed on SessionStart |
 
 ### Internal (used by workflows and agents)
 

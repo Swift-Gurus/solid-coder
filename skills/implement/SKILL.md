@@ -84,7 +84,9 @@ Accepts a feature spec file and coordinates sub-skills to architect, validate, s
 
 ## Phase 4: Code Implementation
 
-- [ ] 4.1 Prepare a Task call:
+- [ ] 4.0 If on the default branch, create a branch named after the spec. Branch names follow the repository's conventional-commit conventions; use its tooling where it has some.
+- [ ] 4.1 Save the git marker: `sh ${CLAUDE_PLUGIN_ROOT}/mcp-server/runtime/run-python.sh ${CLAUDE_PLUGIN_ROOT}/skills/prepare-review-input/scripts/git-marker.py save {OUTPUT_ROOT}`
+- [ ] 4.2 Prepare a Task call:
   - subagent_type: `solid-coder:code-agent`
   - prompt:
     ```
@@ -92,9 +94,9 @@ Accepts a feature spec file and coordinates sub-skills to architect, validate, s
     plan: {OUTPUT_ROOT}/implementation-plan/
     matched-tags: {MATCHED_TAGS}
     ```
-- [ ] 4.2 Launch Task
-- [ ] 4.3 If VERBOSE: capture timestamps and update `implement-log.json` with `{ "phase": "code", "status": "success" }`
-- [ ] 4.4 If the Task failed → report which plan items completed, which failed, and which remain. Do NOT rollback completed items. STOP.
+- [ ] 4.3 Launch Task
+- [ ] 4.4 If VERBOSE: capture timestamps and update `implement-log.json` with `{ "phase": "code", "status": "success" }`
+- [ ] 4.5 If the Task failed → report which plan items completed, which failed, and which remain. Do NOT rollback completed items. STOP.
 
 ## Phase 5: Validate Implementation
 SKIP THIS STEP MOVE TO PHASE 6
@@ -118,11 +120,10 @@ SKIP THIS STEP MOVE TO PHASE 6
 ## Phase 6: Safety Review (conditional)
 
 - [ ] 6.0 If ITERATIONS == 0: **skip this phase entirely** — go to Phase 7.
-- [ ] 6.1 Stage all files created/modified by Phase 4 and 5: run `git add -A` to capture all changes
-- [ ] 6.2 Invoke skill **solid-coder:refactor** with: `changes --iterations {ITERATIONS}` (if VERBOSE: append `--verbose`)
-- [ ] 6.3 If VERBOSE: capture timestamps and update `implement-log.json` with `{ "phase": "refactor", "status": "success" }`
-- [ ] 6.4 If refactor found violations that persist → report remaining violations to the user. This is informational — the implementation is complete.
-- [ ] 6.5 If refactor found all code compliant → continue.
+- [ ] 6.1 Invoke skill **solid-coder:refactor** with: `changes --since {OUTPUT_ROOT} --iterations {ITERATIONS}` (if VERBOSE: append `--verbose`). If `{OUTPUT_ROOT}/git-marker.json` does not exist, use `changes --iterations {ITERATIONS}`.
+- [ ] 6.2 If VERBOSE: capture timestamps and update `implement-log.json` with `{ "phase": "refactor", "status": "success" }`
+- [ ] 6.3 If refactor found violations that persist → report remaining violations to the user. This is informational — the implementation is complete.
+- [ ] 6.4 If refactor found all code compliant → continue.
 
 ## Phase 7: Final Summary
 

@@ -188,6 +188,29 @@ class TestTestDispatch(unittest.TestCase):
                 )
                 self.assertEqual(msg, "✓ 1 tests passed")
 
+    def _tuist_test_command(self, target):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            with (
+                patch.object(server, "_run_logged_step", return_value=(0, "")),
+                patch.object(
+                    server,
+                    "_run_with_watchdog",
+                    return_value=(0, "", None, None),
+                ) as watchdog,
+                patch.object(server, "_finalize_test_result", return_value="✓"),
+            ):
+                server._run_tuist_test(root, target, [], False, False, [])
+                return watchdog.call_args.args[0]
+
+    def test_tuist_runner_omits_empty_target(self):
+        cmd = self._tuist_test_command("")
+        self.assertEqual(cmd[:3], ["tuist", "test", "--result-bundle-path"])
+
+    def test_tuist_runner_passes_non_empty_target(self):
+        cmd = self._tuist_test_command("MyApp")
+        self.assertEqual(cmd[:4], ["tuist", "test", "MyApp", "--result-bundle-path"])
+
     def test_unknown_system_reports_not_supported(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

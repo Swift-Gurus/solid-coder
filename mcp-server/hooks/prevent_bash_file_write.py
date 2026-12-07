@@ -51,10 +51,11 @@ from hooks.shell_write.shell_python_program_reader import (
     ShellPythonProgramReader,
 )
 from hooks.support.hook_utils import GateHandling, HookGateFactory, parse_hook_event
+from hooks.support.shell_command_fields import ShellCommandFields
 
 _gate = HookGateFactory().build()
 
-_SHELL_COMMAND_FIELDS = {"Bash": "command", "exec_command": "cmd"}
+_shell_fields = ShellCommandFields({"Bash": "command", "exec_command": "cmd"})
 _python_ast_values = PythonAstValueResolver()
 _event_parser = DefaultHookEventParser(parse_hook_event)
 
@@ -81,7 +82,7 @@ class BashGateCoordinator:
         self._gate = gate
 
     def run(self, tool_name: str, command: str) -> None:
-        if tool_name not in _SHELL_COMMAND_FIELDS or not command:
+        if not _shell_fields.supports(tool_name) or not command:
             self._gate.allow()
             return
 
@@ -149,7 +150,7 @@ def main(
         return
     tool_name, tool_input, _, _, _ = parsed
     name = str(tool_name or "")
-    command = str(tool_input.get(_SHELL_COMMAND_FIELDS.get(name, "")) or "")
+    command = _shell_fields.command(name, tool_input)
     coordinator.run(name, command)
 
 

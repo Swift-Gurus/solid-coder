@@ -8,6 +8,11 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/hooks/on_agent_start.py",
             "timeout": 1200
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/cli_install/install_cli.py refresh",
+            "timeout": 1200
           }
         ]
       }
@@ -75,6 +80,11 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/hooks/prevent_bash_file_write.py",
+            "timeout": 1200
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT}}/mcp-server/runtime/run-python.sh\" mcp-server/hooks/prevent_git_hook_bypass.py",
             "timeout": 1200
           }
         ]

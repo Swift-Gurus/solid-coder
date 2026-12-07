@@ -42,7 +42,7 @@ spec file → Phase 1: /plan → arch.json
                       ↓ approved        ↓ has_fixes
                       ↓           code-agent fixes → re-validate
                       ↓                ↓
-           Phase 5: /refactor changes --iterations 1 → safety review
+           Phase 5: /refactor changes --since {OUTPUT_ROOT} --iterations 1 → safety review
 ```
 
 ## Connects To
@@ -62,7 +62,8 @@ spec file → Phase 1: /plan → arch.json
 - **Orchestrator never reads phase outputs** — only passes file paths between phases. This keeps the orchestrator thin and decoupled from schema changes.
 - **No loopback** — the synthesizer reconciles arch/validation conflicts. The orchestrator is strictly sequential.
 - **No short-circuit** — even when `plan_items[]` is empty (all reuse), all phases run. This keeps the orchestrator simple and predictable. Short-circuiting is a future improvement.
-- **Phase 5 defaults to 1 iteration** — safety review runs by default. Use `--iterations 0` to skip. Stages all Phase 4 output via `git add`, then runs `/refactor changes --iterations N`.
+- **Feature branch** — Phase 4 creates a branch named after the spec when run on the default branch; the code agent only commits.
+- **Phase 5 defaults to 1 iteration** — safety review runs by default. Use `--iterations 0` to skip. It reviews everything committed since the marker saved before coding.
 - **Logging is opt-in** — per-phase timestamps and `implement-log.json` only written when `--verbose` is passed. Default: off.
 - **One code-agent per chunk** — each chunk file gets its own code-agent Task call, run sequentially. Fresh context per chunk prevents context accumulation across foundations → implementations → tests → ui-tests.
 - **Partial failure preserved** — if a code-agent fails on a chunk, completed chunks are kept. No rollback.

@@ -1,7 +1,7 @@
 ---
 name: refactor
 description: Run refactor using SOLID principles. First conducts review of the code, then generates a holistic cross-principle fix plan, then implements it.
-argument-hint: "[changes|folder|file|files|buffer] [target] [--iterations N] [--verbose] [--review-only] [--output-root <path>]"
+argument-hint: "[changes|folder|file|files|buffer] [target] [--iterations N] [--verbose] [--review-only] [--output-root <path>] [--base <ref>] [--since <dir>]"
 allowed-tools: Read, Glob, Bash, Write, Edit, Skill, mcp__plugin_solid-coder_pipeline__get_output_path
 tools: Read, Glob, Bash, Write, Edit, Skill, mcp__plugin_solid-coder_pipeline__get_output_path
 user-invocable: true
@@ -22,7 +22,7 @@ user-invocable: true
 When VERBOSE is enabled, capture timestamps at phase boundaries using `date -u +%Y-%m-%dT%H:%M:%SZ` and include them in `refactor-log.json` as the `phase_timings` object. When VERBOSE is off, skip all timestamp captures and omit `phase_timings` from logs.
 
 ## Phase 1: Discover Principles
-- [ ] 1.1 Parse $ARGUMENTS: extract `--iterations N` if present set MAX_ITERATIONS, else default MAX_ITERATIONS to 2. Extract `--verbose` flag → set VERBOSE. Extract `--review-only` flag → set REVIEW_ONLY. Extract `--output-root <path>` if present → override OUTPUT_ROOT.
+- [ ] 1.1 Parse $ARGUMENTS: extract `--iterations N` if present set MAX_ITERATIONS, else default MAX_ITERATIONS to 2. Extract `--verbose` flag → set VERBOSE. Extract `--review-only` flag → set REVIEW_ONLY. Extract `--output-root <path>` if present → override OUTPUT_ROOT. Extract `--base <ref>` if present → set BASE and remove it from the input forwarded in Phase 2. Extract `--since <dir>` if present → set SINCE and remove it from the input forwarded in Phase 2.
 - [ ] 1.2 Call `mcp__plugin_solid-coder_docs__discover_principles`. Extract `all_candidate_tags` and the full principle list.
 
 ## Phase 2: Prepare Input (wait for phase 1)
@@ -31,6 +31,8 @@ When VERBOSE is enabled, capture timestamps at phase boundaries using `date -u +
   - prompt:
    ```
     input: $ARGUMENTS
+    base: {BASE, only if --base was given}
+    since: {SINCE, only if --since was given}
     output_root: {OUTPUT_ROOT}/{ITERATION}
     candidate_tags: {all_candidate_tags from Phase 1}
     ```
@@ -137,7 +139,7 @@ When VERBOSE is enabled, capture timestamps at phase boundaries using `date -u +
     - Each log's `file_path` (the plan target)
     - Each log's `files_created[]` entries (new types, protocols, extracted classes)
   - Store as CHANGED_FILES (used in Phase 8) — excludes `files_modified[]` (call site side effects don't need re-review)
-  - Run: `git add <CHANGED_FILES + all files_modified entries>` (for git hygiene)
+  - If inside a git repo (`git rev-parse --is-inside-work-tree`): run `git status --porcelain -- <CHANGED_FILES + all files_modified entries>`. If any file is listed, STOP and report "refactor round left uncommitted files: {list}".
 - [ ] 7.9 Go to Phase 8
 
 ## Phase 8: Iteration loop

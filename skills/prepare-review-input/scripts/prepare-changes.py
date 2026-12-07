@@ -15,6 +15,7 @@ from pathlib import Path
 
 DIFF_FILE_RE = re.compile(r"^diff --git a/(.*) b/(.*)$")
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+MARKER_FILE = "git-marker.json"
 IMPORT_RE = re.compile(r"^\s*import\s+(\w+)", re.MULTILINE)
 
 
@@ -111,10 +112,45 @@ def extract_imports(file_paths: list[str]) -> list[str]:
     return sorted(imports)
 
 
-def build_output(output_path: str | None) -> None:
+def resolve_base(base: str) -> bool:
+    """Return True when `base` resolves to a commit."""
+    result = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def read_marker(directory: str) -> str | None:
+    """Return the commit saved in `<directory>/git-marker.json`, or None."""
+    try:
+        data = json.loads((Path(directory) / MARKER_FILE).read_text())
+    except (OSError, ValueError):
+        return None
+    commit = data.get("commit") if isinstance(data, dict) else None
+    return commit if isinstance(commit, str) and commit else None
+
+
+def build_output(
+    output_path: str | None,
+    base: str | None = None,
+    since: str | None = None,
+    marker: str | None = None,
+) -> None:
     # 1. Collect diffs
-    staged = run_git("diff", "--staged")
-    unstaged = run_git("diff")
+    if marker:
+        # committed range marker..HEAD only — working tree content is ignored
+        staged = ""
+        unstaged = run_git("diff", marker, "HEAD")
+    elif base:
+        # base..working tree = committed-since-base + staged + unstaged
+        staged = ""
+        unstaged = run_git("diff", base)
+    else:
+        staged = run_git("diff", "--staged")
+        unstaged = run_git("diff")
 
     staged_ranges = parse_diff(staged)
     unstaged_ranges = parse_diff(unstaged)
@@ -133,7 +169,7 @@ def build_output(output_path: str | None) -> None:
             merged[fp] = ranges
 
     # 2. Untracked files — entire file is changed
-    for uf in untracked_files():
+    for uf in [] if marker else untracked_files():
         if uf not in merged:
             count = file_line_count(uf)
             if count > 0:
@@ -174,6 +210,12 @@ def build_output(output_path: str | None) -> None:
         },
     }
 
+    if marker:
+        output["metadata"]["base_ref"] = marker
+        output["metadata"]["since_marker"] = since
+    elif base:
+        output["metadata"]["base_ref"] = base
+
     text = json.dumps(output, indent=2)
 
     if output_path:
@@ -182,6 +224,11 @@ def build_output(output_path: str | None) -> None:
         print(f"Written to {output_path}", file=sys.stderr)
     else:
         print(text)
+
+
+def fail(message: str) -> None:
+    print(f"error: {message}", file=sys.stderr)
+    sys.exit(2)
 
 
 def main() -> None:
@@ -193,8 +240,26 @@ def main() -> None:
         "-o",
         help="Write JSON to file instead of stdout",
     )
+    parser.add_argument(
+        "--base",
+        help="Diff against this commit (committed-since-base + staged + unstaged + untracked)",
+    )
+    parser.add_argument(
+        "--since",
+        help="Folder holding git-marker.json; review only the committed range marker..HEAD",
+    )
     args = parser.parse_args()
-    build_output(args.output)
+    if args.since and args.base:
+        fail("--since and --base are mutually exclusive")
+    marker = None
+    if args.since:
+        marker = read_marker(args.since)
+        if marker is None:
+            fail(f"--since '{args.since}' has no valid {MARKER_FILE}")
+    for flag, ref in (("--base", args.base), ("--since marker", marker)):
+        if ref and not resolve_base(ref):
+            fail(f"{flag} '{ref}' does not resolve to a commit")
+    build_output(args.output, args.base, args.since, marker)
 
 
 if __name__ == "__main__":

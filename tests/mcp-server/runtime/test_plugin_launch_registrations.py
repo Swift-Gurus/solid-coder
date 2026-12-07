@@ -61,7 +61,7 @@ class TestPluginLaunchRegistrations:
         for command, arguments in launches:
             assert command == "sh", (command, arguments)
             assert self._plugin_relative(arguments[0]) == LAUNCHER, arguments
-            assert len(arguments) == 2, arguments
+            assert len(arguments) >= 2, arguments
 
     def test_no_registration_mentions_a_bare_python(self) -> None:
         for command, arguments in self._all_launches():

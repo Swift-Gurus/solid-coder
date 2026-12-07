@@ -68,15 +68,22 @@ Apply every constraint from the Phase 2 summary to every line of code. Do NOT de
   - [ ] 3.1.1 - summarize your idea what you are going to implement based on `directive` and `acceptance_criteria`. Print it out
   - [ ] 3.1.2 - validate your idea using loaded rules, if it violates, redesign approach by repeating 3.1.1 and 3.1.2 until it doesn't violate
   - [ ] 3.1.3 - write code following your polished idea
-  - [ ] 3.1.4 - validate your code using loaded rules, if it violates repeat from 3.1.1 by choosing different approach
+  - [ ] 3.1.4 - validate your code using loaded rules, if it violates repeat from 3.1.1 by choosing different approach. Apply 3.2 and 3.3 to this item's files now, so their changes are part of the item's commit
   - [ ] 3.1.5 - summarize what was done, what violations where found, how they were resolved
-- [ ] 3.2 For each plan item with `design_references`: re-read the design screenshots and verify your code matches the layout, spacing, colors, and element sizes before moving to the next item.
+  - [ ] 3.1.6 - commit the item. Commit unit: each plan item in `implement` mode, each plan file in `refactor` mode, each coherent change in `code` mode.
+    - Run the self-check (the per-file parts of Phase 4) on this item's files first
+    - Commit only when the item is green — never commit a red TDD test
+    - Stage only this item's files: `git add <paths>`. Never `git add -A`; never stage unrelated pre-existing changes
+    - If a hook rejects the commit: read the hook output, fix the cause (including pre-existing failures — "pre-existing" is no excuse), re-stage, and commit again
+    - If the same item still cannot be committed after 3 attempts, stop and report the hook output, the item, and what you tried
+    - Record the commit (short SHA + subject) for Phase 6
+- [ ] 3.2 For each plan item with `design_references` (within 3.1.4, before its commit): re-read the design screenshots and verify your code matches the layout, spacing, colors, and element sizes before moving to the next item.
 
-- [ ] 3.3 After creating or extracting any new type, static function, helpers, use skill **solid-coder:create-type** on the file(s) to enforce naming conventions, file organization, and `/** solid-... */` frontmatter. Pass `--spec {spec_number}` if `spec_number` is present in the loaded plan.
+- [ ] 3.3 (within 3.1.4, before the item's commit) After creating or extracting any new type, static function, helpers, use skill **solid-coder:create-type** on the file(s) to enforce naming conventions, file organization, and `/** solid-... */` frontmatter. Pass `--spec {spec_number}` if `spec_number` is present in the loaded plan.
 
 ## Phase 4: Self-Check
 
-After writing all code, verify your output against every loaded rule:
+After writing all code, verify your output against every loaded rule (the per-file parts already ran before each commit in 3.1.6; fixes found here are committed the same way):
 
 - [ ] 4.1 For every file you created or modified, run through each loaded `rule.md`'s metrics against your code
 - [ ] 4.2 If any metric crosses a severity threshold into SEVERE, fix it inline
@@ -93,29 +100,22 @@ After writing all code, verify your output against every loaded rule:
 - [ ] 4.7 **Cross-cutting acceptance criteria** — if the implementation plan had top-level `acceptance_criteria[]`, verify each one is satisfied across the full set of files created/modified. If any is not met, fix it inline.
 Do NOT spawn another agent. Do NOT produce intermediate artifacts. Fix problems in place.
 
-## Phase 5: Build & Test
+## Phase 5: Final Verification
 
-**STOP. Before running any build command: have you finished writing ALL files for every plan item in this chunk?**
-- If NO → return to Phase 3 and complete all writes first. Do not build yet.
-- If YES → proceed to 5.1.
+This phase covers UI tests and the final state. Fixes found here are committed the same way as in 3.1.6.
 
-Do not interleave write → build → fix → write → build. Write everything first, then build once. One build surfaces all errors together.
+Use `mcp__plugin_solid-coder_apple-build__test` and `__get_test_failures`. Always pass `project_path: CURRENT_PROJECT`.
 
-Use `mcp__plugin_solid-coder_apple-build__build`, `__lint`, and `__test`. Always pass `project_path: CURRENT_PROJECT`.
-
-- [ ] 5.1 **Build** — call `mcp__plugin_solid-coder_apple-build__build`. Fix all errors and warnings. Repeat until clean.
-- [ ] 5.2 **Lint** — call `mcp__plugin_solid-coder_apple-build__lint`. Fix all violations. Repeat until clean.
-- [ ] 5.3 **Unit tests (component)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_ui_tests: true`, for the component you modified. Fix and re-run until green.
-- [ ] 5.4 **Unit tests (full suite)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_ui_tests: true`, full target. Fix and re-run until green.
-- [ ] 5.5 **UI tests (component)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_unit_tests: true`, `only_testing: ["UITestTarget/SuiteForComponent"]`. If no UI tests exist for your component → skip to 5.6. If broken: call `mcp__plugin_solid-coder_apple-build__get_test_failures` for activity logs. Fix and re-run until green.
-- [ ] 5.6 **UI tests (full suite)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_unit_tests: true`, full target. If no UI test suite exists → skip to 5.7. Fix and re-run until green.
-  - [ ] 5.6.5 If green → move to 5.7
-- [ ] 5.7 If any step was skipped, explicitly state which step and why.
+- [ ] 5.1 **UI tests (component)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_unit_tests: true`, `only_testing: ["UITestTarget/SuiteForComponent"]`. If no UI tests exist for your component → skip to 5.2. If broken: call `mcp__plugin_solid-coder_apple-build__get_test_failures` for activity logs. Fix and re-run until green.
+- [ ] 5.2 **UI tests (full suite)** — call `mcp__plugin_solid-coder_apple-build__test`, `skip_unit_tests: true`, full target. If no UI test suite exists → skip to 5.3. Fix and re-run until green.
+- [ ] 5.3 If any step was skipped, explicitly state which step and why.
+- [ ] 5.4 Run `git status` and confirm none of this run's files are left uncommitted. Commit any leftovers as in 3.1.6.
 
 ## Phase 6: Output
 
 - [ ] 6.1 List every file created or modified
-- [ ] 6.2 Brief summary of what was done and key design decisions made
+- [ ] 6.2 List the commits created (short SHA + subject)
+- [ ] 6.3 Brief summary of what was done and key design decisions made
 
 ## Constraints
 
@@ -138,6 +138,8 @@ Use `mcp__plugin_solid-coder_apple-build__build`, `__lint`, and `__test`. Always
 - Fix all compiler errors, compiler warnings, and linter errors/warnings — including pre-existing ones unrelated to your changes. "Pre-existing" is not a valid reason to leave a warning or error unfixed.
 - NEVER run build or test commands as background tasks — always run in foreground and wait for completion before proceeding.
 - NEVER run Phase 5 steps in parallel — always sequential, one step at a time.
+- NEVER skip git hooks (`--no-verify`, `-n`, `LEFTHOOK=0`, changing `core.hooksPath`).
+- NEVER push.
+- NEVER stage files that are not part of the current item.
 - NEVER truncate output — no `head`, `tail`, `| head -N`, or line limits on any command, script, or file read. Always read the full content.
 - NEVER use `cat`, `head`, `tail`, `less`, or any shell command to inspect source files — use the Read tool. Reading a file you just wrote via `cat` duplicates it in context through a separate channel and wastes tokens.
-- **Write before building**: see Phase 5 gate — all writes must complete before the first build.

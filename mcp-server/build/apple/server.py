@@ -10,6 +10,10 @@ All raw output is written to {project}/.solid_coder/logs/.
 Console output (tool response) is filtered to signal lines only:
   file:line:col: severity: message  (one line per issue)
   ✓ succeeded  |  ** FAILED **
+
+A command-line entry for non-LLM callers (hooks, mise tasks) lives in apple_build_cli.py.
+Exit codes: 0 passed, 1 build/test failed, 2 usage error / missing scheme,
+3 unsupported or no build system.
 """
 
 import json
@@ -698,7 +702,10 @@ def _run_tuist_test(
         shutil.rmtree(str(xcresult))
     _clear_crash_info(root, kind)
 
-    cmd = ["tuist", "test", target, "--result-bundle-path", str(xcresult)]
+    cmd = ["tuist", "test"]
+    if target:
+        cmd.append(target)
+    cmd += ["--result-bundle-path", str(xcresult)]
     if test_targets:
         cmd += ["--test-targets", ",".join(test_targets)]
     if skip_ui:
