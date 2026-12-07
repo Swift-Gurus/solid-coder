@@ -35,6 +35,7 @@ As the system, when a worker runs an assignment, every item is answered in one a
 - **AC4** For the same input, the parent's joined results (instance IDs, items, outputs and scores) equal the inline aggregate bundle's results, whatever order children finish in.
 - **AC5** When a workflow was split into several assignments, the parent publishes one result set for that workflow, in prepared item order.
 - **AC6** A child that exhausts its attempt budget fails only its own assignment. Other assignments, including other slices of the same workflow, keep their published results. The parent reports the failed assignment after the remaining children settle, as SPEC-080 AC12 defines.
+- **AC7** When an assignment is retried after a lost worker, timeout or rejection, the new attempt carries only the items not yet accepted. Accepted items keep their results and are not re-sent.
 
 ## Technical Requirements
 
@@ -94,6 +95,7 @@ sequenceDiagram
 ### Unit Tests — Join
 - When children complete in reverse order, the joined results equal the inline aggregate bundle's results for the same input.
 - When a workflow is split into 3 assignments, the parent publishes one result set in prepared order.
+- When a worker is lost after 3 of 5 items were accepted, the retry attempt carries only the 2 unaccepted items and the 3 accepted results are unchanged.
 - When one slice exhausts its attempts, the other slices and workflows keep their results, and the parent reports the failed slice after the rest settle.
 
 ### Live e2e — Codex and Claude
