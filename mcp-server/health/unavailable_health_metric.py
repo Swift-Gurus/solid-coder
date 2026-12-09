@@ -1,5 +1,5 @@
 from harness.metric.unavailable_rule_metric import UnavailableRuleMetric
-from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_outcome import RuleExceptionOutcome
 from harness.rule.rule_review_provenance import RuleReviewProvenance
 from pydantic import BaseModel, ConfigDict
 
@@ -18,5 +18,5 @@ class UnavailableHealthMetric(BaseModel):
     rule_instance_id: str
     provenance: RuleReviewProvenance
     metric: UnavailableRuleMetric
-    exception: RuleExceptionDecision
+    exception: RuleExceptionOutcome
     blocks_write: bool

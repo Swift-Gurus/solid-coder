@@ -5,12 +5,17 @@ import textwrap
 import pytest
 import test_isp_validation_flow as isp_validation
 from harness.project_context import ProjectDirectory
+from harness.run.event_replayer import EventParser
+from review.normalized_review_unit import NormalizedReviewUnit
 from source.analysis.operations.discover_source_declaration_input import (
     DiscoverSourceDeclarationInput,
 )
 from source.analysis.operations.source_declaration_discovery_operation_factory import (
     SourceDeclarationDiscoveryOperationFactory,
 )
+from source.source_search_context import SourceSearchContext
+
+from testSupport.harness.workflow.event_reader import FlowRunEventReader
 
 
 @pytest.fixture
@@ -23,10 +28,16 @@ def scenario():
         case.doCleanups()
 
 
+def read_events(scenario, run_id):
+    return FlowRunEventReader(EventParser()).read(
+        scenario.harness.project_root / "runs" / run_id / "events.jsonl"
+    )
+
+
 def coverage_payload(scenario, run_id, step):
     matches = next(
         event["outputs"]["matches"]
-        for event in scenario._events(run_id)
+        for event in read_events(scenario, run_id)
         if event.get("event") == "step_completed"
         and event.get("step_id")
         == step.step_id.removesuffix("classify_candidate") + "match"
@@ -70,19 +81,23 @@ def add_submission(submissions, step, payload):
 def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
     scenario, fault, aggregate
 ):
+    parameters = scenario.harness.starter.parameters()
+    review_unit = NormalizedReviewUnit.model_validate(parameters["review_unit"])
     discovery = (
         SourceDeclarationDiscoveryOperationFactory(
-            ProjectDirectory(path=scenario.project_root),
+            ProjectDirectory(path=scenario.harness.project_root),
         )
         .make()
         .execute(
             DiscoverSourceDeclarationInput(
-                target=scenario._parameters.review_unit.target,
-                context=scenario._parameters.source_context,
+                target=review_unit.target,
+                context=SourceSearchContext.model_validate(
+                    parameters["source_context"]
+                ),
             )
         )
     )
-    wrapper = scenario.project_root / "coverage.yaml"
+    wrapper = scenario.harness.project_root / "coverage.yaml"
     child = """- include: {workflow: isp-candidate-review}
   as: candidate_reviews
   depends_on: [seed]
@@ -105,16 +120,16 @@ def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
         + textwrap.indent(steps, "  "),
         encoding="utf-8",
     )
-    started = scenario.sut.flow_start(
+    started = scenario.harness.orchestrator.flow_start(
         str(wrapper),
         {
             "inventory": discovery.inventory.model_dump(mode="json"),
-            "protocol_name": scenario._parameters.review_unit.target.name,
+            "protocol_name": review_unit.target.name,
         },
     )
     assert started.error is None
     run_id = started.run_id
-    started = scenario.sut.flow_next(
+    started = scenario.harness.orchestrator.flow_next(
         {
             started.steps[0].instance_id: {
                 "candidates": [
@@ -149,7 +164,7 @@ def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
             submissions, sibling, coverage_payload(scenario, run_id, sibling)
         )
     add_submission(submissions, step, {**payload, "coverage_entries": invalid})
-    rejected = scenario.sut.flow_next(submissions)
+    rejected = scenario.harness.orchestrator.flow_next(submissions)
 
     assert rejected.error is None
     retry = next(item for item in rejected.steps if item.step_id == step.step_id)
@@ -161,18 +176,18 @@ def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
         event.get("event") == "step_completed"
         and event.get("step_id")
         == step.step_id.removesuffix("classify_candidate") + "coverage_ratio"
-        for event in scenario._events(run_id)
+        for event in read_events(scenario, run_id)
     )
 
     corrected = {}
     add_submission(corrected, retry, payload)
-    accepted = scenario.sut.flow_next(corrected)
+    accepted = scenario.harness.orchestrator.flow_next(corrected)
 
     assert accepted.error is None
     assert all(item.step_id != step.step_id for item in accepted.steps)
     ratio = next(
         event["outputs"]
-        for event in scenario._events(run_id)
+        for event in read_events(scenario, run_id)
         if event.get("event") == "step_completed"
         and event.get("step_id")
         == step.step_id.removesuffix("classify_candidate") + "coverage_ratio"
@@ -184,7 +199,7 @@ def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
         len(
             [
                 event
-                for event in scenario._events(run_id)
+                for event in read_events(scenario, run_id)
                 if event.get("event") == "step_completed"
                 and event.get("step_id") == match_id
             ]
@@ -195,7 +210,7 @@ def test_rejects_invalid_requirement_accounting_before_scoring_and_recovers(
         assert all(item.step_id != sibling.step_id for item in accepted.steps)
         completions = [
             event
-            for event in scenario._events(run_id)
+            for event in read_events(scenario, run_id)
             if event.get("event") == "step_completed"
             and event.get("step_id") == sibling.step_id
         ]

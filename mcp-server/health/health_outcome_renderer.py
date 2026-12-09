@@ -53,7 +53,7 @@ class HealthOutcomeRenderer(HealthOutcomeRendering):
         warnings = [
             self._unavailable.render(metric)
             for metric in outcome.unavailable_metrics
-            if not metric.blocks_write and not metric.exception.is_exception
+            if not metric.blocks_write and not metric.exception.is_excepted
         ]
         if reasons:
             reasons.append(

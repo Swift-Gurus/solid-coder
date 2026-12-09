@@ -10,11 +10,6 @@ rule:
       included: [.swift]
     tags:
       included: [unit-test]
-  exception:
-    is_exception: false
-    additional_info:
-      reasoning: Exceptions apply to individual classifications, not the entire file.
-      evidence: Integration calls, performance structure, parameterized loops, reset fixtures, and UI framework usage have scoped treatment.
 
 steps:
   - include: test-1/workflow.yaml

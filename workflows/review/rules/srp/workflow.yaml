@@ -29,7 +29,44 @@ steps:
          collection operations, cache operations, formatting primitives, or
          storage primitives that merely implement another action.
       4. Record distinct primary actions from different methods separately, even when their verbs are synonyms.
+
+      ## Facade or Coordinator Exception
+
+      Also decide whether the unit qualifies as an SRP facade or coordinator
+      exception, as described in the `exception` output.
     outputs:
+      - name: exception
+        type: data
+        schema:
+          type: object
+          description: Whether the assigned unit qualifies as an SRP facade or coordinator exception.
+          additionalProperties: false
+          required:
+            - is_exception
+            - reasoning
+            - evidence
+          properties:
+            is_exception:
+              type: boolean
+              description: >-
+                A class that only coordinates protocol-typed subsystems has one
+                responsibility: coordination. True only when all of these conditions
+                hold: (1) every stored property and initializer parameter is
+                protocol-typed; (2) every method body performs pure delegation without
+                business logic or branching on the unit's own mutable state; (3) the
+                unit creates no collaborators internally, and every dependency is
+                injected through its initializer. False otherwise.
+
+            reasoning:
+              type: string
+              minLength: 1
+              description: Explain which exception conditions hold or fail for the unit.
+
+            evidence:
+              type: string
+              minLength: 1
+              description: Direct source evidence supporting the exception decision.
+
       - name: actions
         type: data
         schema:
@@ -85,8 +122,12 @@ steps:
           source: actions
 
           when:
-            ref: "{{item.is_lifecycle}}"
-            equals: false
+            all:
+              - ref: "{{steps.classify_actions.outputs.exception.is_exception}}"
+                equals: false
+
+              - ref: "{{item.is_lifecycle}}"
+                equals: false
 
           minor:
             operator: greater_than_or_equal
@@ -164,35 +205,41 @@ steps:
                 minLength: 1
                 description: Direct source evidence for the method's variable usage and classification.
 
-    metrics:
-      - id: cohesion_groups
-        metric_id: SRP-2
+  - id: cohesion_groups
+    type: metric
+    metric_id: SRP-2
+    depends_on:
+      - classify_variable_usage
+      - classify_actions
 
-        value:
-          type: integer
-          minimum: 0
+    value:
+      type: integer
+      minimum: 0
 
-        scoring:
-          source: method_variable_usage
+    scoring:
+      source: "{{steps.classify_variable_usage.outputs.method_variable_usage}}"
 
-          when:
-            all:
-              - ref: "{{item.is_lifecycle}}"
-                equals: false
+      when:
+        all:
+          - ref: "{{steps.classify_actions.outputs.exception.is_exception}}"
+            equals: false
 
-              - ref: "{{item.is_orchestrator}}"
-                equals: false
+          - ref: "{{item.is_lifecycle}}"
+            equals: false
 
-          reducer:
-            type: component_count
-            relation:
-              operator: intersects
-              left: "{{left.variables}}"
-              right: "{{right.variables}}"
+          - ref: "{{item.is_orchestrator}}"
+            equals: false
 
-          severe:
-            operator: greater_than_or_equal
-            value: 2
+      reducer:
+        type: component_count
+        relation:
+          operator: intersects
+          left: "{{left.variables}}"
+          right: "{{right.variables}}"
+
+      severe:
+        operator: greater_than_or_equal
+        value: 2
 
   - id: classify_stakeholders
     type: agent
@@ -261,41 +308,24 @@ steps:
                 minLength: 1
                 description: Direct source evidence of the behavior that supports this stakeholder classification.
 
-    metrics:
-      - id: stakeholder_count
-        metric_id: SRP-3
-
-        value:
-          type: integer
-          minimum: 0
-
-        scoring:
-          source: stakeholders
-
-          severe:
-            operator: greater_than_or_equal
-            value: 2
-
-  - id: classify_exception
-    type: exception
+  - id: stakeholder_count
+    type: metric
+    metric_id: SRP-3
     depends_on:
-      - verb_count
-      - cohesion_groups
-      - stakeholder_count
+      - classify_stakeholders
+      - classify_actions
 
-    presentation:
-      context: "Reviewed unit: {{params.review_unit.target.name}}"
-    prompt: |
-      Use the assigned unit's source to determine whether it qualifies as an
-      SRP facade or coordinator exception.
+    value:
+      type: integer
+      minimum: 0
 
-      A class that only coordinates protocol-typed subsystems has one
-      responsibility: coordination.
+    scoring:
+      source: "{{steps.classify_stakeholders.outputs.stakeholders}}"
 
-      Classify it as an exception only when all of these conditions hold:
+      when:
+        ref: "{{steps.classify_actions.outputs.exception.is_exception}}"
+        equals: false
 
-      1. Every stored property and initializer parameter is protocol-typed.
-      2. Every method body performs pure delegation without business logic or
-         branching on the unit's own mutable state.
-      3. The unit creates no collaborators internally; every dependency is
-         injected through its initializer.
+      severe:
+        operator: greater_than_or_equal
+        value: 2

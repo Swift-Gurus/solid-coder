@@ -27,11 +27,12 @@ class RuleResultEventPublisher(RuleResultEventPublishing):
                 "metric_scored",
                 metric.model_dump(mode="json"),
             )
-        self._event_appender.append(
-            events_path,
-            "exception_classified",
-            result.exception.model_dump(mode="json"),
-        )
+        if result.exception is not None:
+            self._event_appender.append(
+                events_path,
+                "exception_classified",
+                result.exception.model_dump(mode="json"),
+            )
         self._event_appender.append(
             events_path,
             "rule_result_published",

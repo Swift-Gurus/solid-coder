@@ -5,11 +5,6 @@ max_turns: 12
 
 rule:
   scope: file
-  exception:
-    is_exception: false
-    additional_info:
-      reasoning: This rule has structural metric exclusions, not a rule-wide exception.
-      evidence: FM-1 excludes short private helpers and conformance-only extensions without new members.
 
 steps:
   - id: analyze_source

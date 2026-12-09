@@ -303,6 +303,23 @@ class TestISPExtensionReviewFlow(unittest.TestCase):
             [0, 0],
         )
 
+    def test_excepted_members_are_excluded_from_classification_but_not_from_width(
+        self,
+    ) -> None:
+        ready = self.start_review(["func read()"], ["func save() {}"])
+
+        result = self.finish(self.classify(ready, excepted=True))
+
+        self.assertEqual(
+            [(metric.metric_id, metric.value) for metric in result.metrics],
+            [("ISP-1", 2), ("ISP-3", 0), ("ISP-5", 0)],
+        )
+        self.assertEqual(
+            [metric.severity.value for metric in result.metrics],
+            ["COMPLIANT"] * 3,
+        )
+        self.assertFalse(result.exception.is_exception)
+
     def test_private_and_conformer_only_members_do_not_reach_judgment_or_width(
         self,
     ) -> None:

@@ -38,3 +38,5 @@ class RuleValidationScenario(BaseModel):
     included_unit_kinds: list[ReviewUnitKind] = Field(default_factory=list)
     included_tags: list[str] = Field(default_factory=list)
     has_authored_exceptions: bool = True
+    has_exception_step: bool = True
+    extra_model_steps: list[str] = Field(default_factory=list)

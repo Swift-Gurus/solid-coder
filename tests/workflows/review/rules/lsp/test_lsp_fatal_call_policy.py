@@ -1,17 +1,18 @@
 import pytest
 import test_lsp_validation_flow as validation
 import yaml
-from harness.aggregate.aggregate_batch_step_presentation import (
-    AggregateBatchStepPresentation,
+from harness.run.event_replayer import EventParser
+
+from testSupport.harness.workflow.event_reader import FlowRunEventReader
+from testSupport.workflows.review.rules.lsp.lsp_unit_preparer import LspUnitPreparer
+from testSupport.workflows.review.validation.parameters_rule_workflow_starter import (
+    ParametersRuleWorkflowStarter,
 )
-from review.prepare_review_input import PrepareReviewInput
-from review.prepare_review_operation_factory import PrepareReviewOperationFactory
-from source.text_analysis_source import TextAnalysisSource
 
 """
 solid-name: test_lsp_fatal_call_policy
 solid-category: integration-test
-solid-spec: [SPEC-067]
+solid-spec: [SPEC-067, SPEC-083]
 solid-description: Exercises deterministic fatal-call findings in the real LSP workflow even when model classifications omit crashing helpers or claim a NoOp exception.
 """
 
@@ -55,25 +56,13 @@ def scenario():
 def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
     scenario, source, expected, is_exception, aggregate
 ):
-    scenario.prepared = (
-        PrepareReviewOperationFactory()
-        .make()
-        .execute(
-            PrepareReviewInput(
-                target=TextAnalysisSource(
-                    text=source,
-                    virtual_path=str(scenario.project_root / "Loader.swift"),
-                ),
-            )
-        )
+    orchestrator = scenario.harness.orchestrator
+    prepared = LspUnitPreparer(scenario.harness.project_root).prepare(
+        source, "Loader.swift", {"Loader", "NoOpLoader"}
     )
-    scenario.unit = next(
-        unit
-        for unit in scenario.prepared.units
-        if unit.target.name in {"Loader", "NoOpLoader"}
-    )
+    unit_name = prepared.unit.name
     if aggregate:
-        workflow = scenario.project_root / "workflow.yaml"
+        workflow = scenario.harness.project_root / "workflow.yaml"
         workflow.write_text(
             yaml.safe_dump(
                 {
@@ -95,32 +84,27 @@ def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
                 }
             )
         )
-        started = scenario.sut.flow_start(
-            str(workflow),
-            {
-                "review_unit": scenario.unit.model_dump(mode="json"),
-                "source_context": scenario.prepared.source_context.model_dump(
-                    mode="json"
-                ),
-            },
-        )
+        started = orchestrator.flow_start(str(workflow), prepared.parameters)
     else:
-        started = scenario._start()
+        started = ParametersRuleWorkflowStarter(orchestrator, "lsp", prepared).start()
     assert started.error is None, started.error
-    ready = scenario.sut.flow_next(
+    ready = orchestrator.flow_next(
         _submission(
             started.steps[0],
             {
                 "has_inheritance": False,
-                "relationship_terms": [scenario.unit.target.name],
+                "relationship_terms": [unit_name],
                 "contract_implementations": [],
             },
         )
     )
     assert ready.error is None, ready.error
+    events = FlowRunEventReader(EventParser()).read(
+        scenario.harness.project_root / "runs" / started.run_id / "events.jsonl"
+    )
     inventory = next(
         event["outputs"]
-        for event in scenario._events(started.run_id)
+        for event in events
         if event.get("event") == "step_completed"
         and (event.get("local_step_id") or event["step_id"])
         == "prepare_contract_members"
@@ -132,12 +116,12 @@ def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
             if aggregate
             else ready.steps[0].step_id
         ) == "analyze_substitutability"
-        ready = scenario.sut.flow_next(
+        ready = orchestrator.flow_next(
             _submission(
                 ready.steps[0],
                 {
                     "has_inheritance": False,
-                    "relationship_terms": [scenario.unit.target.name],
+                    "relationship_terms": [unit_name],
                     "contract_implementations": [
                         {
                             "member": inventory["members"][0]["identity"],
@@ -155,7 +139,7 @@ def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
         if aggregate
         else ready.steps[0].step_id
     ) == "classify_exception"
-    done = scenario.sut.flow_next(
+    done = orchestrator.flow_next(
         _submission(
             ready.steps[0],
             {
@@ -167,7 +151,9 @@ def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
     assert done.status == "done", done.error
     result = next(
         rule
-        for rule in scenario._aggregate_result(started.run_id).rule_results
+        for rule in scenario.harness.results.aggregate_result(
+            started.run_id
+        ).rule_results
         if rule.workflow_id == "lsp"
     )
     metric = next(
@@ -180,7 +166,7 @@ def test_actual_fatal_calls_cannot_be_hidden_by_an_empty_model_inventory(
 
 
 def _submission(step, outputs):
-    if isinstance(step.batch, AggregateBatchStepPresentation):
+    if step.batch is not None and step.batch.mode.value == "aggregate":
         batch = step.batch
         return {
             batch.label: {batch.workflow_alias: {batch.authored_step.step_id: outputs}}

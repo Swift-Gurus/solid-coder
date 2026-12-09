@@ -51,7 +51,7 @@ class RuleReviewResultBuilder(RuleReviewResultBuilding):
                     value=observation.value,
                     severity=(
                         ReviewSeverity.COMPLIANT
-                        if observations.exception.is_exception
+                        if observations.exception.is_excepted
                         else raw_severity
                     ),
                     additional_info=observation.additional_info,
@@ -69,7 +69,7 @@ class RuleReviewResultBuilder(RuleReviewResultBuilding):
             rule_instance_id=rule_instance_id,
             provenance=provenance,
             severity=self._severity_selector.select(decisions) if decisions else None,
-            exception=observations.exception,
+            exception=observations.exception.decision,
             metrics=decisions,
             unavailable_metrics=observations.unavailable_metrics,
         )

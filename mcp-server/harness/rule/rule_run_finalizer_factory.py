@@ -15,6 +15,10 @@ from harness.rule.rule_assessment_observations_decoder import (
     RuleAssessmentObservationsDecoder,
 )
 from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_declaration_resolver import (
+    RuleExceptionDeclarationResolver,
+)
+from harness.rule.rule_exception_resolver_factory import RuleExceptionResolverFactory
 from harness.rule.rule_execution_completion_evaluator import (
     RuleExecutionCompletionEvaluator,
 )
@@ -36,8 +40,8 @@ from review.review_unit_source_identity_resolver import ReviewUnitSourceIdentity
 """
 solid-name: RuleRunFinalizerFactory
 solid-category: factory
-solid-spec: [SPEC-039, SPEC-044]
-solid-description: Composes the deterministic scoring, persistence, and audit collaborators for rule-run completion.
+solid-spec: [SPEC-039, SPEC-044, SPEC-083]
+solid-description: Assembles rule-run completion so finished executable review rules are scored, persisted, and audited deterministically.
 """
 
 
@@ -47,13 +51,14 @@ class RuleRunFinalizerFactory:
         event_appender: EventAppending,
     ) -> RunCompletionFinalizing:
         error_factory = FlowValidationErrorFactory()
+        outputs_resolver = CompletedStepOutputsResolver(error_factory)
         severity_selector = WorstReviewSeveritySelector()
         publication = FinalizedRuleResultPublisher(
             RuleReviewResultPersister(), RuleResultEventPublisher(event_appender)
         )
         rule_finalizer = RuleRunFinalizer(
             observation_collector=RuleObservationCollector(
-                outputs_resolver=CompletedStepOutputsResolver(error_factory),
+                outputs_resolver=outputs_resolver,
                 assessment_decoder=RuleAssessmentObservationsDecoder(
                     metric_submission_decoder=PydanticModelDecoder(
                         model_type=RuleMetricSubmission,
@@ -62,7 +67,8 @@ class RuleRunFinalizerFactory:
                         model_type=RuleExceptionDecision,
                     ),
                 ),
-                error_factory=error_factory,
+                declaration_resolver=RuleExceptionDeclarationResolver(),
+                exception_resolvers=RuleExceptionResolverFactory(outputs_resolver),
             ),
             result_builder=RuleReviewResultBuilder(
                 scorer=MetricScoringEvaluator(MetricBandMatcher()),
@@ -90,5 +96,6 @@ class RuleRunFinalizerFactory:
 
     def _instances(self) -> RuleExecutionInstancesResolver:
         return RuleExecutionInstancesResolver(
-            RuleExecutionCompletionEvaluator(), self._identities()
+            RuleExecutionCompletionEvaluator(RuleExceptionDeclarationResolver()),
+            self._identities(),
         )

@@ -7,9 +7,6 @@ from defaults.constants import DEFAULT_TOOL_OUTPUT_TOKEN_LIMIT
 
 from testSupport.harness.session.command_fixture import codex_output_budget
 
-pytest_plugins = ["testSupport.harness.session.command_fixture"]
-
-
 """
 solid-name: test_gate_and_workflow_use_the_same_effective_output_budget
 solid-category: unit-test

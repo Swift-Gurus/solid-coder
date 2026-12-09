@@ -2,7 +2,7 @@
 
 from harness.metric.rule_metric_observation import RuleMetricObservation
 from harness.metric.unavailable_rule_metric import UnavailableRuleMetric
-from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_outcome import RuleExceptionOutcome
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 """
@@ -18,7 +18,7 @@ class RuleObservations(BaseModel):
 
     metrics: list[RuleMetricObservation]
     unavailable_metrics: list[UnavailableRuleMetric] = Field(default_factory=list)
-    exception: RuleExceptionDecision
+    exception: RuleExceptionOutcome
 
     @model_validator(mode="after")
     def require_metric_outcomes(self) -> "RuleObservations":

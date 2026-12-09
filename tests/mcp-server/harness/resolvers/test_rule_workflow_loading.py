@@ -320,7 +320,7 @@ class TestRuleWorkflowLoading(unittest.TestCase):
             "included and excluded",
         )
 
-    def test_rejects_rule_without_exactly_one_exception_step(self) -> None:
+    def test_rejects_rule_with_more_than_one_exception_step(self) -> None:
         self._assert_invalid(
             """
             id: duplicate-exception
@@ -345,7 +345,7 @@ class TestRuleWorkflowLoading(unittest.TestCase):
                 type: exception
                 prompt: Classify the second exception.
             """,
-            "exactly one 'exception' step",
+            "at most one 'exception' step",
         )
 
     def test_rejects_duplicate_metric_ids(self) -> None:

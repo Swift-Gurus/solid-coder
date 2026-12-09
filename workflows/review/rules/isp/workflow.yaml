@@ -67,12 +67,6 @@ steps:
       A member marked implementation supplies a declared requirement. A member
       marked additional adds exposed functionality. Consider what both do when
       classifying their responsibilities and stakeholders.
-
-      Interface exceptions: marker protocols used only for type discrimination;
-      composition protocols that only compose already narrow, compliant
-      protocols; framework-constrained @objc requirements; and test code,
-      mocks, stubs, fakes, or test helpers. Default implementations alone do
-      not exempt additional extension functionality.
     outputs:
       - name: assessment
         type: data
@@ -100,7 +94,16 @@ steps:
               description: Who would request a change to the capability or the independent business concern driving that change.
             is_exception:
               type: boolean
-              description: True if a framework mandate or applicable interface exception explains this member's behavior.
+              description: >-
+                Marker protocols have zero requirements and serve type discrimination.
+                Composition protocols are exempt when they only compose already narrow,
+                compliant protocols. Prefer a nominal composition protocol to a typealias
+                when direct conformance and decorators are needed.
+                Framework-constrained @objc protocols may require specific method sets.
+                Test code, mocks, stubs, fakes, and test helpers are exempt.
+                Default implementations do not exempt additional exposed behavior.
+                Missing source evidence is not an exception or measured compliance.
+                An ISP exception is not a judgment that an empty interface is good design.
             additional_info:
               type: object
               description: Reasoning and direct source evidence for the member's assessment, including an inability to verify.
@@ -180,6 +183,9 @@ steps:
         value: "{{item.stakeholder}}"
       severe: {operator: greater_than_or_equal, value: 2}
 
+  # TEMPORARY (SPEC-083): this step's `when` is also ISP's applicability gate —
+  # it runs only for protocols or incomplete discovery, so non-protocol extensions
+  # publish nothing. Remove once rule selection can condition on step outputs.
   - id: classify_exception
     type: exception
     depends_on: [width, responsibilities, stakeholders]

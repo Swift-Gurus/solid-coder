@@ -1,13 +1,15 @@
 """Collects typed observations from completed executable rule steps."""
 
 from findings.metric_additional_info import MetricAdditionalInfo
-from harness.flow.flow_validation_error_creating import FlowValidationErrorCreating
 from harness.metric.rule_metric_observation import RuleMetricObservation
 from harness.metric.unavailable_rule_metric import UnavailableRuleMetric
 from harness.rule.rule_assessment_observations_decoding import (
     RuleAssessmentObservationsDecoding,
 )
-from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_declaration_resolving import (
+    RuleExceptionDeclarationResolving,
+)
+from harness.rule.rule_exception_resolver_making import RuleExceptionResolverMaking
 from harness.rule.rule_execution_instance import RuleExecutionInstance
 from harness.rule.rule_observation_collecting import RuleObservationCollecting
 from harness.rule.rule_observations import RuleObservations
@@ -17,8 +19,8 @@ from harness.step.completed_step_outputs_resolving import CompletedStepOutputsRe
 """
 solid-name: RuleObservationCollector
 solid-category: service
-solid-spec: [SPEC-039, SPEC-066]
-solid-description: Collects validated observations and authored or model-classified exception decisions for one executable review rule.
+solid-spec: [SPEC-039, SPEC-066, SPEC-083]
+solid-description: Collects validated metric observations, unavailable metrics, and the optional exception decision for one executable review rule. The exception is model-classified by a step, authored as a fixed decision, or absent and treated as not excepted.
 """
 
 
@@ -27,11 +29,13 @@ class RuleObservationCollector(RuleObservationCollecting):
         self,
         outputs_resolver: CompletedStepOutputsResolving,
         assessment_decoder: RuleAssessmentObservationsDecoding,
-        error_factory: FlowValidationErrorCreating,
+        declaration_resolver: RuleExceptionDeclarationResolving,
+        exception_resolvers: RuleExceptionResolverMaking,
     ) -> None:
         self._outputs_resolver = outputs_resolver
         self._assessment_decoder = assessment_decoder
-        self._error_factory = error_factory
+        self._declaration_resolver = declaration_resolver
+        self._exception_resolvers = exception_resolvers
 
     def collect(
         self,
@@ -50,7 +54,6 @@ class RuleObservationCollector(RuleObservationCollecting):
 
         metrics: list[RuleMetricObservation] = []
         unavailable_metrics: list[UnavailableRuleMetric] = []
-        exception = instance.workflow.declaration.exception
 
         for step in instance.steps:
             if step.metric is not None:
@@ -77,21 +80,14 @@ class RuleObservationCollector(RuleObservationCollecting):
                         derivation=run_state.metric_derivations.get(step.id),
                     )
                 )
-            elif step.type == "exception":
-                outputs = self._outputs_resolver.resolve(step.id, run_state)
-                exception = RuleExceptionDecision.model_validate(
-                    {
-                        "is_exception": outputs.get("is_exception"),
-                        "additional_info": outputs.get("additional_info"),
-                    }
-                )
 
-        if exception is None:
-            raise self._error_factory.create(
-                f"Rule workflow '{instance.workflow.workflow_id}' has no completed exception observation"
-            )
+        exception_declaration = self._declaration_resolver.resolve(
+            instance.workflow.declaration, instance.steps
+        )
         return RuleObservations(
             metrics=metrics,
             unavailable_metrics=unavailable_metrics,
-            exception=exception,
+            exception=self._exception_resolvers.make(exception_declaration).resolve(
+                run_state
+            ),
         )

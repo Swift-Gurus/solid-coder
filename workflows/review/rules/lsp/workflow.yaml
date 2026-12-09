@@ -3,12 +3,7 @@ name: Liskov Substitution Principle Review
 description: Measures type checks, inheritance contract violations, and unsupported protocol behavior from durable typed evidence.
 max_turns: 24
 
-rule:
-  exception:
-    is_exception: false
-    additional_info:
-      reasoning: NoOp exclusions apply to individual observations; actual fatalError calls are never exempt.
-      evidence: The fatal_calls observation uses source-backed call facts independently of model classifications.
+rule: {}
 
 steps:
   - id: discover_contracts

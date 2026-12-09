@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from harness.review.review_result import ReviewResult
+from harness.rule.rule_exception_outcome import RuleExceptionOutcome
 from health_check_outcome import HealthCheckOutcome
 from review_violation_selecting import ReviewViolationSelecting
 from source.analysis.operations.source_introduction_evidence import (
@@ -36,23 +37,26 @@ class HealthReviewAssessor(HealthReviewAssessing):
     def assess(
         self, result: ReviewResult, introductions: SourceIntroductionEvidence
     ) -> HealthCheckOutcome:
+        unavailable_metrics: list[UnavailableHealthMetric] = []
+        for rule in result.rule_results:
+            outcome = RuleExceptionOutcome(decision=rule.exception)
+            blocks_write = (
+                not outcome.is_excepted
+                and rule.provenance.source_unit not in introductions.verified_interfaces
+            )
+            for metric in rule.unavailable_metrics:
+                unavailable_metrics.append(
+                    UnavailableHealthMetric(
+                        workflow_id=rule.workflow_id,
+                        rule_instance_id=rule.rule_instance_id,
+                        provenance=rule.provenance,
+                        metric=metric,
+                        exception=outcome,
+                        blocks_write=blocks_write,
+                    )
+                )
         return HealthCheckOutcome(
             violations=self._violations.select(result),
-            unavailable_metrics=[
-                UnavailableHealthMetric(
-                    workflow_id=rule.workflow_id,
-                    rule_instance_id=rule.rule_instance_id,
-                    provenance=rule.provenance,
-                    metric=metric,
-                    exception=rule.exception,
-                    blocks_write=(
-                        not rule.exception.is_exception
-                        and rule.provenance.source_unit
-                        not in introductions.verified_interfaces
-                    ),
-                )
-                for rule in result.rule_results
-                for metric in rule.unavailable_metrics
-            ],
+            unavailable_metrics=unavailable_metrics,
             introduction_evidence=introductions,
         )

@@ -7,6 +7,7 @@ from harness.rule.rule_assessment_observations_decoding import (
     RuleAssessmentObservationsDecoding,
 )
 from harness.rule.rule_exception_decision import RuleExceptionDecision
+from harness.rule.rule_exception_outcome import RuleExceptionOutcome
 from harness.rule.rule_observations import RuleObservations
 from harness.serialization.structured_model_decoding import StructuredModelDecoding
 from harness.step.step_outputs import StepOutputs
@@ -48,9 +49,11 @@ class RuleAssessmentObservationsDecoder(RuleAssessmentObservationsDecoding):
             )
         return RuleObservations(
             metrics=metrics,
-            exception=self._exception_decoder.decode(
-                outputs.get(assessment.exception_observation_id),
-                f"aggregate exception observation "
-                f"'{assessment.exception_observation_id}'",
+            exception=RuleExceptionOutcome(
+                decision=self._exception_decoder.decode(
+                    outputs.get(assessment.exception_observation_id),
+                    f"aggregate exception observation "
+                    f"'{assessment.exception_observation_id}'",
+                )
             ),
         )

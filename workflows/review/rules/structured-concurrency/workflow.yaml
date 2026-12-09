@@ -265,20 +265,3 @@ steps:
             equals: true
       reducer: {type: distinct_count, value: "{{item.location}}"}
       severe: {operator: greater_than_or_equal, value: 1}
-
-  - id: classify_exception
-    type: exception
-    depends_on:
-      - model_mixing
-      - orphaned_tasks
-      - safety_bypasses
-      - independent_sequential_awaits
-      - blocking_bridges
-      - raw_duration_count
-    presentation: *unit_context
-    prompt: |
-      This rule has no rule-wide exception. For the assigned unit,
-      classify is_exception as false.
-      Necessary bridges, framework-managed task lifecycles, test lifecycle
-      checks, and synchronization primitives are handled only by their
-      corresponding metric conditions. They do not exempt unrelated metrics.

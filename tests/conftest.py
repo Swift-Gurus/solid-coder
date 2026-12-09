@@ -28,7 +28,10 @@ for directory in (
 # Initialize existing runtime compatibility paths before importing the live plugin.
 import _path_bootstrap  # noqa: F401
 
-pytest_plugins = ["testSupport.harness.live_selection.pytest_plugin"]
+pytest_plugins = [
+    "testSupport.harness.live_selection.pytest_plugin",
+    "testSupport.harness.session.command_fixture",
+]
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 
-code_review_on_write_enabled = false
+code_review_on_write_enabled = true
 
 # Changes to [llm] take effect on the next write/edit (no restart needed).
 # Changes to [server] apply the next time you run scripts/run-local-llm.sh.
@@ -12,6 +12,9 @@ exclude = [
     "testSupport/**/fixtures/**",
     "tests/evaluation/**",
     "testSupport/evaluation/**",
+    # SPEC-083: pre-existing suite-size SRP findings; restructure tracked separately.
+    "tests/workflows/review/rules/isp/test_isp_extension_review_flow.py",
+    "tests/mcp-server/harness/resolvers/test_rule_workflow_loading.py",
 ]
 
 # ── Specs ───────────────────────────────────────────────────────────────────

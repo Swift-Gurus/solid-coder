@@ -25,7 +25,7 @@ class RuleReviewResult(BaseModel):
     provenance: RuleReviewProvenance
     severity: ReviewSeverity | None
     scoring_authority: Literal["mcp"] = "mcp"
-    exception: RuleExceptionDecision
+    exception: RuleExceptionDecision | None = None
     metrics: list[RuleMetricDecision]
     unavailable_metrics: list[UnavailableRuleMetric] = Field(default_factory=list)
 

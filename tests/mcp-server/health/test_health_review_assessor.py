@@ -194,5 +194,5 @@ def test_whole_interface_exception_is_retained_and_does_not_require_newness(cate
 
     assert outcome.violations == []
     assert outcome.unavailable_metrics[0].blocks_write is False
-    assert outcome.unavailable_metrics[0].exception == exception
+    assert outcome.unavailable_metrics[0].exception.decision == exception
     assert outcome.unavailable_metrics[0].metric.status == "unavailable"

@@ -1,17 +1,25 @@
 """Exercises the approved CS-2 policy through the real bundled workflow."""
 
 import pytest
-import test_code_smells_validation_flow as validation
+import test_code_smells_classification_flow as classification
+
+from testSupport.workflows.review.rules.code_smells.selected_declaration_reader import (
+    SelectedDeclarationReader,
+)
 
 
 @pytest.fixture
 def scenario():
-    subject = validation.TestCodeSmellsValidationFlow(methodName="runTest")
+    subject = classification.TestCodeSmellsClassificationFlow(methodName="runTest")
     subject.setUp()
     try:
         yield subject
     finally:
         subject.doCleanups()
+
+
+def selected_declarations(scenario, run_id):
+    return SelectedDeclarationReader(scenario.harness.project_root).read(run_id)
 
 
 @pytest.mark.parametrize(
@@ -78,11 +86,10 @@ def scenario():
 def test_boundary_policy_is_computed_from_source_and_evidenced_relationships(
     scenario, source, associations, expected
 ):
-    scenario.review_unit = source
-    ready = scenario._start()
+    ready = scenario.harness.starter.start_for(source)
     assert ready.error is None
-    output = scenario._response(ready.run_id)
-    declarations = scenario._selection(ready.run_id).declarations
+    output = scenario.responses.response(ready.run_id)
+    declarations = selected_declarations(scenario, ready.run_id).declarations
     for name, kind, related in associations:
         declaration = next(entry for entry in declarations if entry.unit.name == name)
         owner = next(entry for entry in declarations if entry.unit.name == related)
@@ -100,11 +107,11 @@ def test_boundary_policy_is_computed_from_source_and_evidenced_relationships(
                 "evidence": name + " and " + related,
             },
         }
-    done = scenario.sut.flow_next({ready.steps[0].instance_id: output})
+    done = scenario.harness.orchestrator.flow_next({ready.steps[0].instance_id: output})
     assert done.status == "done", done.error
     metric = next(
         entry
-        for entry in scenario._rule_result(ready.run_id).metrics
+        for entry in scenario.harness.results.rule_result(ready.run_id).metrics
         if entry.metric_id == "CS-2"
     )
     assert metric.value == expected
@@ -123,14 +130,14 @@ def test_boundary_policy_is_computed_from_source_and_evidenced_relationships(
     ],
 )
 def test_structural_candidate_scopes_and_literals(scenario, source, expected):
-    scenario.review_unit = source
-    ready = scenario._start()
-    done = scenario.sut.flow_next(
-        {ready.steps[0].instance_id: scenario._response(ready.run_id)}
+    ready = scenario.harness.starter.start_for(source)
+    done = scenario.harness.orchestrator.flow_next(
+        {ready.steps[0].instance_id: scenario.responses.response(ready.run_id)}
     )
     assert done.status == "done", done.error
     assert [
-        metric.value for metric in scenario._rule_result(ready.run_id).metrics
+        metric.value
+        for metric in scenario.harness.results.rule_result(ready.run_id).metrics
     ] == expected
 
 
@@ -138,11 +145,12 @@ def test_structural_candidate_scopes_and_literals(scenario, source, expected):
 def test_reversed_contract_relationship_rejects_then_corrected_submission_scores(
     scenario, relationship
 ):
-    scenario.review_unit = "protocol Loading {}\nclass Loader: Loading {}"
-    ready = scenario._start()
-    declarations = scenario._selection(ready.run_id).declarations
+    ready = scenario.harness.starter.start_for(
+        "protocol Loading {}\nclass Loader: Loading {}"
+    )
+    declarations = selected_declarations(scenario, ready.run_id).declarations
     contract, implementation = declarations
-    output = scenario._response(ready.run_id)
+    output = scenario.responses.response(ready.run_id)
     output["classifications"][1] = {
         "kind": relationship,
         "declaration_id": implementation.identity,
@@ -153,7 +161,9 @@ def test_reversed_contract_relationship_rejects_then_corrected_submission_scores
         },
     }
 
-    rejected = scenario.sut.flow_next({ready.steps[0].instance_id: output})
+    rejected = scenario.harness.orchestrator.flow_next(
+        {ready.steps[0].instance_id: output}
+    )
 
     assert rejected.status == "ready", rejected.error
     assert [step.step_id for step in rejected.steps] == ["classify_declarations"]
@@ -163,7 +173,7 @@ def test_reversed_contract_relationship_rejects_then_corrected_submission_scores
         scenario.project_root / "runs" / ready.run_id / "results/review/result.json"
     ).exists()
 
-    corrected = scenario._response(ready.run_id)
+    corrected = scenario.responses.response(ready.run_id)
     corrected["classifications"][0] = {
         "kind": "implemented_contract",
         "declaration_id": contract.identity,
@@ -173,12 +183,14 @@ def test_reversed_contract_relationship_rejects_then_corrected_submission_scores
             "evidence": "class Loader: Loading",
         },
     }
-    completed = scenario.sut.flow_next({rejected.steps[0].instance_id: corrected})
+    completed = scenario.harness.orchestrator.flow_next(
+        {rejected.steps[0].instance_id: corrected}
+    )
 
     assert completed.status == "done", completed.error
     metric = next(
         entry
-        for entry in scenario._rule_result(ready.run_id).metrics
+        for entry in scenario.harness.results.rule_result(ready.run_id).metrics
         if entry.metric_id == "CS-2"
     )
     assert metric.value == 1

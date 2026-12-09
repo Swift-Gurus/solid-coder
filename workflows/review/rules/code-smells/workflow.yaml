@@ -5,11 +5,6 @@ max_turns: 10
 
 rule:
   scope: file
-  exception:
-    is_exception: false
-    additional_info:
-      reasoning: This rule has metric-specific exclusions, not a rule-wide exception.
-      evidence: CS-1 and CS-3 exclude build-system DSL; CS-2 applies evidenced declaration relationships and file-private helper exclusions.
 
 steps:
   - id: analyze_source

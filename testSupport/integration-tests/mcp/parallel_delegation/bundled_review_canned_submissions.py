@@ -22,7 +22,14 @@ class BundledReviewCannedSubmissions:
             for action in ("read", "write", "validate", "publish", "collect", "count")
         ]
         return {
-            "classify_actions": {"actions": actions},
+            "classify_actions": {
+                "actions": actions,
+                "exception": {
+                    "is_exception": False,
+                    "reasoning": "This synthetic unit is not a facade.",
+                    "evidence": "struct Twin",
+                },
+            },
             "classify_variable_usage": {"method_variable_usage": []},
             "classify_stakeholders": {"stakeholders": []},
             "classify_exception": {

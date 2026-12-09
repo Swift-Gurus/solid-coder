@@ -50,9 +50,9 @@ class RuleWorkflowStructureValidator(RuleWorkflowStructureValidating):
             raise self._error_factory.create(
                 f"Rule workflow '{scope.workflow_id}' must declare at least one 'metric' step"
             )
-        if fixed_exception is None and len(exception_steps) != 1:
+        if len(exception_steps) > 1:
             raise self._error_factory.create(
-                f"Rule workflow '{scope.workflow_id}' must declare exactly one 'exception' step"
+                f"Rule workflow '{scope.workflow_id}' must declare at most one 'exception' step"
             )
         missing_declaration = next(
             (step for step in metric_steps if step.metric is None),
