@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produces a fast, deterministic LOC estimate for a spec using the AC + screen heuristic. Runs in parallel with `predict-loc-skeleton` so the synthesizer always has two independent size signals — the heuristic for cheap baseline, the skeleton for accuracy.
+Produces a deterministic LOC estimate for a spec using the AC and screen counts. Runs in parallel with `cohesion-cluster` under Phase C.
 
 ## Inputs / Outputs
 
@@ -18,7 +18,7 @@ Produces a fast, deterministic LOC estimate for a spec using the AC + screen heu
 |-----------|--------|-------------|
 | Wrapped by | `predict-loc-heuristic-agent` | Haiku wrapper for parallel execution under Phase C |
 | Upstream | `validate-spec` | Spawns this skill in Phase 4 (Scope & Cohesion) |
-| Downstream | `scope-synthesize` | Reads `heuristic.json` to compute consensus LOC |
+| Downstream | `scope-synthesize` | Reads `heuristic.json` to classify spec size |
 
 ## Key Design Decisions
 
@@ -31,4 +31,3 @@ Produces a fast, deterministic LOC estimate for a spec using the AC + screen heu
 
 - Don't count ACs that appear under non-story headings (e.g., test plan, DoD). The script is heading-aware.
 - Empty spec files produce `predicted_loc: 0, severity: COMPLIANT`. That's correct behavior for a brand-new draft.
-- The skeleton agent's output uses a different shape (`projected_loc` vs `predicted_loc`); don't conflate the two when reading them in synthesis.

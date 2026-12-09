@@ -92,18 +92,16 @@ Rules applied by `validate-spec` to feature-type specs. Structural checks verify
 
 ## Phase C — Scope & Cohesion
 
-Applies the metrics from [README § Scope Metrics](../../README.md#scope-metrics). The validate-spec orchestrator runs four subagents under this phase: three measurement subagents in parallel, then one synthesis pass.
+Applies the metrics from [README § Scope Metrics](../../README.md#scope-metrics). Validate-spec runs two measurement subagents in parallel and starts synthesis after both succeed.
 
 * [ ] C.0 **Applicability gate** — skip Phase C entirely if the spec has `## Subtasks` AND no `## Technical Requirements` AND no own acceptance criteria. The feature is acting as an index for subtasks; size and cohesion live in the children. If skipped, emit no Phase C findings and proceed to Reporting.
 
-* [ ] C.1 **Measurement (parallel)** — three subagents, launched in a single message:
+* [ ] C.1 **Measurement (parallel)** — launch both subagents:
   * `predict-loc-heuristic-agent` (Haiku) — counts ACs + screens, applies `(AC × 12) + (screens × 80)`, emits `heuristic.json`.
-
-  * `predict-loc-skeleton-agent` (Sonnet) — sketches declaration-only code in the project's language (default Swift), counts skeleton LOC, applies a per-language multiplier, emits `skeleton.json`.
 
   * `cohesion-cluster-agent` (Sonnet) — extracts 4 signals per AC (data type, screen, integration, lifecycle phase), runs 2-signal transitive clustering, labels each group, emits `cohesion.json`.
 
-* [ ] C.2 **Synthesis (sequential)** — `scope-synthesize-agent` (Haiku) reads all three measurement JSONs, computes `consensus_loc = max(heuristic, skeleton × multiplier)`, derives the verdict per the truth table below, generates split candidates from cohesion groups, and emits `scope-assessment.json` (the public contract).
+* [ ] C.2 **Synthesis (sequential)** — `scope-synthesize-agent` (Haiku) requires `heuristic.json` and `cohesion.json`. It classifies size from heuristic LOC, derives the verdict from size and cohesion severity, generates split candidates from cohesion groups, and emits `scope-assessment.json`.
 
 * [ ] C.3 **Findings emission** — translate `scope-assessment.json` into Phase C findings:
 
@@ -113,11 +111,10 @@ Applies the metrics from [README § Scope Metrics](../../README.md#scope-metrics
   | `cohesion.severity == MINOR` or `SEVERE`          | `incohesive`            | from `cohesion.severity`                           |
   | `verdict == needs_split` AND `driver == size`     | `oversized_cohesive`    | SEVERE                                             |
   | `verdict == needs_split` AND `driver == cohesion` | `split_recommendation`  | SEVERE — body lists `candidate_subtasks`           |
-  | `size.calibration_drift == true`                  | `loc_calibration_drift` | MINOR — flags formula vs skeleton divergence > 50% |
 
 ## Reporting
 
-* Group findings by category: `structural`, `user_story_quality`, `vague_term`, `undefined_type`, `intent_described`, `implicit_contract`, `unverified_api`, `ambiguous_scope`, `implementation_leaking`, `ac_architecture_disconnect`, `scope_oversized`, `incohesive`, `oversized_cohesive`, `split_recommendation`, `loc_calibration_drift`.
+* Group findings by category: `structural`, `user_story_quality`, `vague_term`, `undefined_type`, `intent_described`, `implicit_contract`, `unverified_api`, `ambiguous_scope`, `implementation_leaking`, `ac_architecture_disconnect`, `scope_oversized`, `incohesive`, `oversized_cohesive`, `split_recommendation`.
 
 * Per finding: `category`, `location` (section or phrase), `question` (what needs to be answered), and for Phase C: `severity` (MINOR / SEVERE) plus the per-input counts that produced the metric.
 
