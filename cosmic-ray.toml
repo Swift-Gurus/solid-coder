@@ -1,0 +1,15 @@
+[cosmic-ray]
+module-path = ["mcp-server/harness/rule", "mcp-server/health"]
+timeout = 120
+test-command = """
+python -m pytest \
+  tests/mcp-server/harness/rule \
+  tests/mcp-server/harness/resolvers/test_rule_workflow_loading.py \
+  tests/mcp-server/harness/test_fixed_rule_exception.py \
+  tests/mcp-server/harness/test_undeclared_rule_exception.py \
+  tests/mcp-server/health \
+  -m 'not live' --ignore-glob='*live.py' -q --tb=short\
+"""
+
+[cosmic-ray.distributor]
+name = "local"
