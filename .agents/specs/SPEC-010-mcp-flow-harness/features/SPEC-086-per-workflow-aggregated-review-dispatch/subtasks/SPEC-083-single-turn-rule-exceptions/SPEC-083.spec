@@ -2,7 +2,7 @@
 number: SPEC-083
 feature: single-turn-rule-exceptions
 type: subtask
-status: ready
+status: done
 parent: SPEC-086
 blocked-by: []
 blocking: [SPEC-085]
@@ -88,8 +88,8 @@ flowchart TD
 
 ## Definition of Done
 
-- [ ] The execution plan lists every fixture changed because an exception step was removed.
-- [ ] `mise run lint:check` and `mise run test` pass.
+- [x] The execution plan lists every fixture changed because an exception step was removed.
+- [x] `mise run lint:check` and `mise run test` pass.
 
 ## Execution Plan
 
