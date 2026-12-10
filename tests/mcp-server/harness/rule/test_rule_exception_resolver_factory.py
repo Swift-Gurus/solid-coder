@@ -4,10 +4,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "mcp-server"))
 
+from harness.flow.flow_validation_error import FlowValidationError
 from harness.rule.rule_exception_decision import RuleExceptionDecision
 from harness.rule.rule_exception_declaration import RuleExceptionDeclaration
 from harness.rule.rule_exception_resolver_factory import RuleExceptionResolverFactory
 from harness.run.run_state import RunState
+from harness.serialization.pydantic_model_decoder import PydanticModelDecoder
 
 from testSupport.harness.rule.fake_completed_step_outputs_resolver import (
     FakeCompletedStepOutputsResolver,
@@ -30,8 +32,12 @@ class TestRuleExceptionResolverFactory(unittest.TestCase):
         )
         self.sut = RuleExceptionResolverFactory(
             FakeCompletedStepOutputsResolver(
-                {"classify": {"is_exception": True, "additional_info": _INFO}}
-            )
+                {
+                    "classify": {"is_exception": True, "additional_info": _INFO},
+                    "broken": {"is_exception": "maybe", "additional_info": _INFO},
+                }
+            ),
+            PydanticModelDecoder(model_type=RuleExceptionDecision),
         )
 
     def test_undeclared_source_is_not_excepted_and_has_no_decision(self) -> None:
@@ -71,3 +77,13 @@ class TestRuleExceptionResolverFactory(unittest.TestCase):
 
         self.assertTrue(outcome.is_excepted)
         self.assertEqual(outcome.decision.additional_info.reasoning, "Because.")
+
+    def test_step_source_with_invalid_output_raises_flow_validation_error_naming_the_step(
+        self,
+    ) -> None:
+        resolver = self.sut.make(
+            RuleExceptionDeclaration(kind="step", step_id="broken")
+        )
+
+        with self.assertRaisesRegex(FlowValidationError, "exception step 'broken'"):
+            resolver.resolve(self.run_state)

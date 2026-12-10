@@ -90,6 +90,9 @@ class FlowTransitionGateFactory:
         from harness.operation.operation_registry import OperationRegistry
         from harness.path.path_checking import PathChecker
         from harness.project_context import McpRequestContextProjectDirectoryReader
+        from harness.rule.rule_execution_instances_resolver_factory import (
+            RuleExecutionInstancesResolverFactory,
+        )
         from harness.rule.rule_run_finalizer_factory import RuleRunFinalizerFactory
         from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
         from harness.run.active_run_locator import ActiveRunLocator
@@ -116,6 +119,9 @@ class FlowTransitionGateFactory:
         from pending_step_failure_recorder import PendingStepFailureRecorder
         from review.review_operation_registrations_factory import (
             ReviewOperationRegistrationsFactory,
+        )
+        from review.review_unit_source_identity_resolver_factory import (
+            ReviewUnitSourceIdentityResolverFactory,
         )
         from session.project_context import (
             DEFAULT_SESSION_ROOT,
@@ -190,7 +196,11 @@ class FlowTransitionGateFactory:
             exhaustion_evaluator=AttemptExhaustionEvaluator(),
             exhaustion_message_builder=AttemptExhaustionMessageBuilder(),
             timeout_message_builder=RunTimeoutMessageBuilder(),
-            finalizer=RuleRunFinalizerFactory().build(assembly.event_appender),
+            finalizer=RuleRunFinalizerFactory(
+                RuleExecutionInstancesResolverFactory().make(
+                    ReviewUnitSourceIdentityResolverFactory().make()
+                )
+            ).build(assembly.event_appender),
         )
         attempt_failure_handler = AttemptFailureHandler(
             event_appender=assembly.event_appender,

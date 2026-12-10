@@ -32,6 +32,9 @@ from harness.condition.condition_serializer_factory import make_condition_serial
 from harness.delegation.assigned_start_call_builder import AssignedStartCallBuilder
 from harness.delegation.delegated_child_result_reader import DelegatedChildResultReader
 from harness.delegation.delegated_flow_initializer import DelegatedFlowInitializer
+from harness.delegation.delegated_rule_result_reader_factory import (
+    DelegatedRuleResultReaderFactory,
+)
 from harness.delegation.delegated_run_provisioner import DelegatedRunProvisioner
 from harness.delegation.delegation_ancestry import DelegationAncestry
 from harness.delegation.delegation_attempt_policy import DelegationAttemptPolicy
@@ -153,6 +156,9 @@ from harness.project_context import (
     ProjectDirectoryReading,
 )
 from harness.review.review_policy_loader_factory import ReviewPolicyLoaderFactory
+from harness.rule.rule_execution_instances_resolver_factory import (
+    RuleExecutionInstancesResolverFactory,
+)
 from harness.rule.rule_run_finalizer_factory import RuleRunFinalizerFactory
 from harness.run.active_run_location_assembler import ActiveRunLocationAssembler
 from harness.run.active_run_locator import ActiveRunLocator
@@ -264,6 +270,9 @@ from mcp_config_profile import McpConfigProfile
 from process.subprocess.subprocess_adapter import SubprocessAdapter
 from pydantic import TypeAdapter
 from review.linked_review_prompt_augmenter import LinkedReviewPromptAugmenter
+from review.review_unit_source_identity_resolver_factory import (
+    ReviewUnitSourceIdentityResolverFactory,
+)
 from serialization.json_serializer import JsonSerializer
 from source.source_search_target import SourceSearchTarget
 from utils.prompt_builder import PlainTextFileReader
@@ -397,7 +406,9 @@ class FlowRunOrchestratorFactory:
         attempt_policy = DelegationAttemptPolicy(
             self._delegation_clock, _DELEGATE_SESSION_TIMEOUT_SECONDS
         )
-        rule_finalizer = RuleRunFinalizerFactory()
+        rule_identities = ReviewUnitSourceIdentityResolverFactory().make()
+        rule_instances = RuleExecutionInstancesResolverFactory().make(rule_identities)
+        rule_finalizer = RuleRunFinalizerFactory(rule_instances)
         settlement = DelegationSettlement(
             root=self._base_dir_resolver,
             project=self._project_directory,
@@ -418,7 +429,9 @@ class FlowRunOrchestratorFactory:
                     replay=assembly.event_replayer,
                     loader=resolving_flow_loader,
                     contexts=run_context_builder,
-                    reviews=rule_finalizer.delegated_results(),
+                    reviews=DelegatedRuleResultReaderFactory().make(
+                        rule_identities, rule_instances
+                    ),
                     outputs=WorkflowOutputValuesResolver(
                         WorkflowOutputValueResolver(assembly.schema_validator)
                     ),
