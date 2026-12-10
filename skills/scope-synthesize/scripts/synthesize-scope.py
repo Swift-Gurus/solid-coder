@@ -1,10 +1,10 @@
-"""Merge heuristic.json, skeleton.json, and cohesion.json into scope-assessment.json.
+"""Merge heuristic.json and cohesion.json into scope-assessment.json.
 
 Usage:
     synthesize-scope.py <output-dir>
 
-Reads the three measurement JSONs from <output-dir> and writes scope-assessment.json
-to the same directory. Pure deterministic logic — no LLM, no judgment.
+Reads both measurement JSONs from <output-dir> and writes scope-assessment.json
+to the same directory.
 """
 
 import json
@@ -13,7 +13,6 @@ from pathlib import Path
 
 MINOR_THRESHOLD = 200
 SEVERE_THRESHOLD = 400
-CALIBRATION_DRIFT_RATIO = 0.5
 
 SIZE_BAND_TINY = 50
 SIZE_BAND_SMALL = 150
@@ -49,20 +48,9 @@ def estimated_size_band(loc: int) -> str:
     return "large"
 
 
-def synthesize(heuristic: dict, skeleton: dict, cohesion: dict) -> dict:
+def synthesize(heuristic: dict, cohesion: dict) -> dict:
     heuristic_loc = heuristic.get("predicted_loc", 0)
-    skeleton_loc = skeleton.get("skeleton_loc", 0)
-    skeleton_projected = skeleton.get("projected_loc", 0)
-
-    consensus_loc = max(heuristic_loc, skeleton_projected)
-
-    if consensus_loc == 0:
-        calibration_delta = 0.0
-    else:
-        calibration_delta = abs(heuristic_loc - skeleton_projected) / consensus_loc
-    calibration_drift = calibration_delta > CALIBRATION_DRIFT_RATIO
-
-    size_severity = severity_for_loc(consensus_loc)
+    size_severity = severity_for_loc(heuristic_loc)
     cohesion_severity = cohesion.get("severity", "COMPLIANT")
     cohesion_groups = cohesion.get("groups", [])
     cohesion_group_count = cohesion.get("group_count", len(cohesion_groups))
@@ -84,9 +72,7 @@ def synthesize(heuristic: dict, skeleton: dict, cohesion: dict) -> dict:
     # Candidate subtasks
     candidate_subtasks: list[dict] = []
     if driver == "cohesion" and cohesion_group_count > 0:
-        per_group_loc = (
-            consensus_loc // cohesion_group_count if cohesion_group_count else 0
-        )
+        per_group_loc = heuristic_loc // cohesion_group_count
         for group in cohesion_groups:
             candidate_subtasks.append(
                 {
@@ -101,12 +87,7 @@ def synthesize(heuristic: dict, skeleton: dict, cohesion: dict) -> dict:
         "verdict": verdict,
         "size": {
             "heuristic_loc": heuristic_loc,
-            "skeleton_loc": skeleton_loc,
-            "skeleton_projected_loc": skeleton_projected,
-            "consensus_loc": consensus_loc,
             "severity": size_severity,
-            "calibration_drift": calibration_drift,
-            "calibration_delta": round(calibration_delta, 3),
         },
         "cohesion": {
             "group_count": cohesion_group_count,
@@ -132,10 +113,9 @@ def main() -> int:
         return 2
 
     heuristic = load_json(out_dir / "heuristic.json")
-    skeleton = load_json(out_dir / "skeleton.json")
     cohesion = load_json(out_dir / "cohesion.json")
 
-    assessment = synthesize(heuristic, skeleton, cohesion)
+    assessment = synthesize(heuristic, cohesion)
 
     output_path = out_dir / "scope-assessment.json"
     output_path.write_text(json.dumps(assessment, indent=2) + "\n", encoding="utf-8")

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Detects architectural seams in a spec by extracting structured signals from each AC and clustering them. Each resulting group is a candidate subtask boundary if a split is recommended. Runs in parallel with `predict-loc-heuristic` and `predict-loc-skeleton` under Phase C.
+Detects architectural seams in a spec by extracting structured signals from each AC and clustering them. Each resulting group is a candidate subtask boundary if a split is recommended. Runs in parallel with `predict-loc-heuristic` under Phase C.
 
 ## Inputs / Outputs
 

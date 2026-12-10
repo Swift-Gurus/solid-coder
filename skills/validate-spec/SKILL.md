@@ -60,7 +60,7 @@ Runs **Phase C** from the loaded `<type>/review/instructions.md`. Skip this enti
 
 - [ ] 4.2 **Compute output directory** — call `mcp__plugin_solid-coder_pipeline__get_output_path` with `{operation: "validate-spec"}`, then set `SCOPE_OUT = {output_root}/scope/`. Create it (and any parents) before launching subagents.
 
-- [ ] 4.3 **Launch THREE measurement Tasks in a SINGLE message (parallel):**
+- [ ] 4.3 **Launch both measurement Tasks in parallel:**
 
     Task 1 — heuristic LOC:
     - subagent_type: `solid-coder:predict-loc-heuristic-agent`
@@ -70,15 +70,7 @@ Runs **Phase C** from the loaded `<type>/review/instructions.md`. Skip this enti
       output-dir: <SCOPE_OUT>
       ```
 
-    Task 2 — skeleton LOC:
-    - subagent_type: `solid-coder:predict-loc-skeleton-agent`
-    - prompt:
-      ```
-      spec-path: <SPEC_FILE>
-      output-dir: <SCOPE_OUT>
-      ```
-
-    Task 3 — cohesion clusters:
+    Task 2 — cohesion clusters:
     - subagent_type: `solid-coder:cohesion-cluster-agent`
     - prompt:
       ```
@@ -86,9 +78,9 @@ Runs **Phase C** from the loaded `<type>/review/instructions.md`. Skip this enti
       output-dir: <SCOPE_OUT>
       ```
 
-- [ ] 4.4 **Wait for all three to complete.** If any failed, stop and report the error. If 1–2 succeeded, you may continue with `partial: true` annotation on the eventual finding — but synthesis requires all three, so a single failure aborts Phase 4.
+- [ ] 4.4 **Wait for both measurements.** Confirm that both Tasks succeeded and wrote `<SCOPE_OUT>/heuristic.json` and `<SCOPE_OUT>/cohesion.json`. If a Task failed or its output is missing, stop Phase 4 and report the error.
 
-- [ ] 4.5 **Launch the synthesis Task** (sequential, after the three above complete):
+- [ ] 4.5 **Launch the synthesis Task** after both measurements are ready:
     - subagent_type: `solid-coder:scope-synthesize-agent`
     - prompt:
       ```
@@ -114,11 +106,10 @@ Runs **Phase C** from the loaded `<type>/review/instructions.md`. Skip this enti
     | `cohesion.severity` is `MINOR` or `SEVERE`    | `incohesive` at that severity                                |
     | `verdict == needs_split` AND `driver == size` | `oversized_cohesive` at SEVERE — body includes `split-plan.json` extraction candidates |
     | `verdict == needs_split` AND `driver == cohesion` | `split_recommendation` at SEVERE — body includes the full `split-plan.json` (parent residue + per-candidate plans + dependency order) |
-    | `size.calibration_drift == true`              | `loc_calibration_drift` at MINOR                             |
 
 ## Phase 5: Report
 
-- [ ] 5.1 Group findings by category (structural, user_story_quality, vague_term, undefined_type, intent_described, implicit_contract, unverified_api, ambiguous_scope, implementation_leaking, ac_architecture_disconnect, duplication, scope_oversized, incohesive, oversized_cohesive, split_recommendation, loc_calibration_drift).
+- [ ] 5.1 Group findings by category (structural, user_story_quality, vague_term, undefined_type, intent_described, implicit_contract, unverified_api, ambiguous_scope, implementation_leaking, ac_architecture_disconnect, duplication, scope_oversized, incohesive, oversized_cohesive, split_recommendation).
 - [ ] 5.2 For each finding, include:
   - `category`: which check caught it
   - `location`: the phrase or section in the spec

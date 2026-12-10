@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Scope Assessment",
-  "description": "Public contract for validate-spec Phase C. Synthesises the three measurement subagent outputs (heuristic, skeleton, cohesion) into a single artifact: verdict, consensus size, cohesion summary, and split recommendation.",
+  "description": "Public contract for validate-spec Phase C. Combines heuristic LOC and cohesion measurements to report the verdict, size, cohesion summary, and split recommendation.",
   "type": "object",
   "required": ["verdict", "size", "cohesion", "split_recommendation"],
   "additionalProperties": false,
@@ -12,16 +12,11 @@
     },
     "size": {
       "type": "object",
-      "required": ["heuristic_loc", "skeleton_loc", "skeleton_projected_loc", "consensus_loc", "severity", "calibration_drift", "calibration_delta"],
+      "required": ["heuristic_loc", "severity"],
       "additionalProperties": false,
       "properties": {
         "heuristic_loc": { "type": "integer", "minimum": 0 },
-        "skeleton_loc": { "type": "integer", "minimum": 0 },
-        "skeleton_projected_loc": { "type": "integer", "minimum": 0, "description": "skeleton_loc × multiplier_used." },
-        "consensus_loc": { "type": "integer", "minimum": 0, "description": "max(heuristic_loc, skeleton_projected_loc)." },
-        "severity": { "enum": ["COMPLIANT", "MINOR", "SEVERE"] },
-        "calibration_drift": { "type": "boolean", "description": "True when |heuristic - skeleton_projected| / max > 0.5." },
-        "calibration_delta": { "type": "number", "minimum": 0, "description": "Relative delta between the two LOC estimates." }
+        "severity": { "enum": ["COMPLIANT", "MINOR", "SEVERE"] }
       }
     },
     "cohesion": {
