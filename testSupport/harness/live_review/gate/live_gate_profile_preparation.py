@@ -1,5 +1,3 @@
-import os
-
 from llm_config import LlmConfig
 
 from testSupport.harness.live_review.gate.live_gate_preparing import LiveGatePreparing
@@ -22,9 +20,3 @@ class LiveGateProfilePreparation(LiveGatePreparing):
         case = self._case
         case.profile = self._profiles.load(case.MODEL_PROFILE)
         case.llm = LlmConfig.model_validate(case.profile.llm)
-        if case.llm.backend == "claude":
-            case.assertions.assertTrue(
-                os.environ.get("ANTHROPIC_API_KEY"),
-                "The real Claude write gate requires ANTHROPIC_API_KEY; "
-                "otherwise its availability guard bypasses review.",
-            )

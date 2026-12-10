@@ -1,8 +1,3 @@
-"""
-solid-description: Validates that configuration settings control whether code review runs on write.
-solid-category: unit-test
-"""
-
 import os
 import tempfile
 import unittest
@@ -22,6 +17,12 @@ from test_utils import write_toml
 
 pytestmark = pytest.mark.usefixtures("isolated_configuration_home")
 
+"""
+solid-name: TestTomlRootKeyIntegration
+solid-category: unit-test
+solid-description: Validates that root-level settings in a real project configuration file control whether code review runs on write.
+"""
+
 
 class TestTomlRootKeyIntegration(unittest.TestCase):
     """End-to-end: a real .solid-coder/config.toml file on disk drives the gate, with no
@@ -32,14 +33,13 @@ class TestTomlRootKeyIntegration(unittest.TestCase):
     [server] keys never picked up the real project's config file.
     """
 
-    def _run_with_real_toml(self, toml_content: str, env: dict):
+    def _run_with_real_toml(self, toml_content: str):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             write_toml(tmp_path, toml_content)
             full_env = {
                 "HOME": os.environ["HOME"],
                 "CLAUDE_PROJECT_DIR": str(tmp_path),
-                **env,
             }
             with (
                 patch.dict(os.environ, full_env, clear=True),
@@ -52,14 +52,12 @@ class TestTomlRootKeyIntegration(unittest.TestCase):
     def test_flag_true_in_real_toml_runs_health_check(self):
         _, _, hc, _ = self._run_with_real_toml(
             'code_review_on_write_enabled = true\n\n[llm]\nbackend = "claude"\n',
-            {"ANTHROPIC_API_KEY": "sk-test"},
         )
         hc.assert_called_once()
 
     def test_flag_false_in_real_toml_skips_health_check(self):
         _, _, hc, fm = self._run_with_real_toml(
             'code_review_on_write_enabled = false\n\n[llm]\nbackend = "claude"\n',
-            {"ANTHROPIC_API_KEY": "sk-test"},
         )
         hc.assert_not_called()
         fm.assert_not_called()
@@ -67,7 +65,6 @@ class TestTomlRootKeyIntegration(unittest.TestCase):
     def test_flag_absent_in_real_toml_defaults_to_skip(self):
         _, _, hc, fm = self._run_with_real_toml(
             '[llm]\nbackend = "claude"\n',
-            {"ANTHROPIC_API_KEY": "sk-test"},
         )
         hc.assert_not_called()
         fm.assert_not_called()
@@ -79,7 +76,6 @@ class TestTomlRootKeyIntegration(unittest.TestCase):
         _, out, hc, _ = self._run_with_real_toml(
             "[hooks.pre_write_gate]\nexclude = []\ncode_review_on_write_enabled = true\n\n"
             '[llm]\nbackend = "claude"\n',
-            {"ANTHROPIC_API_KEY": "sk-test"},
         )
         hc.assert_not_called()
         self.assertIn("deny", out)
